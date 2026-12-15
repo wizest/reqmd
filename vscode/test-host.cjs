@@ -96,7 +96,13 @@ async function run() {
   assert(
     v.languages
       .getDiagnostics(doc.uri)
-      .some((x) => x.source === "ReqMd" && x.code === "REQMD001"),
+      .some(
+        (x) =>
+          x.source === "ReqMd" &&
+          x.code === "REQMD001" &&
+          x.message.includes("수정") &&
+          x.message.includes("전체 검증"),
+      ),
     "diagnostics",
   );
   await v.commands.executeCommand("workbench.action.files.revert");

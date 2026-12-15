@@ -332,3 +332,24 @@ class MCPTest(unittest.TestCase):
             "task_context", selector="LONG_TEXT", draft=complete + " 추가"
         )
         self.assertEqual(result["status"], "draft_checked")
+
+    def test_guidance_prioritizes_source_errors_and_preserves_budget(self):
+        (self.root / "Guide.md").write_text(
+            "## [GUIDE](@)\n[signal](=#wrong)\n" + "[Bad](=)\n" * 20, encoding="utf8"
+        )
+        result = self.call("task_context", selector=TARGET)
+        self.assertTrue(result["truncated"])
+        self.assertLessEqual(len(json.dumps(result, ensure_ascii=False).encode()), 4096)
+        item = result["diagnostics"][0]
+        self.assertEqual(item["rule"], "label_fragment")
+        self.assertEqual(item["priority"], 1)
+        self.assertEqual(item["line"], 2)
+        self.assertEqual(item["example"], "[signal](=#signal)")
+        detail = self.call("validate_requirements", limit=1)["items"][0]
+        for field in ("rule", "fix", "example", "verify", "nextAction"):
+            self.assertEqual(item[field], detail[field])
+        self.assertTrue(detail["evidence"])
+        self.assertEqual(
+            self.call("validate_requirements", limit=1, offset=1)["items"][0]["rule"],
+            "helper_name",
+        )

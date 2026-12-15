@@ -270,3 +270,65 @@ class Protocol(unittest.TestCase):
         self.assertIn("Status: Pending", value["section"])
         self.assertNotIn("Status: Pending", self.file.read_text(encoding="utf-8"))
         self.assertGreater(value["direct"], 0)
+
+    def test_diagnostic_guides_are_specific_and_positioned(self):
+        uri = (self.root / "Guide.md").as_uri()
+        text = """## [GUIDE](@)
+```yaml
+Priority: Must
+Priority: Should
+```
+`ignore
+[bad](=#no)`
+[signal](=#wrong)
+[YAML](@)
+## [OTHER](../sys/@) Other
+"""
+        self.notify(
+            "textDocument/didOpen", textDocument=dict(uri=uri, version=1, text=text)
+        )
+        report = self.call("workspace/executeCommand", command="reqmd.server.validate")
+        rules = {d["data"]["rule"]: d for d in report[uri]}
+        for rule, code, line in [
+            ("duplicate_yaml_key", "REQMD009", 2),
+            ("label_fragment", "REQMD005", 8),
+            ("unknown_identifier", "REQMD005", 9),
+            ("local_definition", "REQMD003", 10),
+        ]:
+            d = rules[rule]
+            self.assertEqual(d["code"], code)
+            self.assertEqual(d["range"]["start"]["line"], line - 1)
+            self.assertEqual(d["data"]["nextAction"], "review")
+            for field in ("cause", "evidence", "fix", "verify"):
+                self.assertIn(d["data"][field], d["message"])
+        self.assertEqual(
+            rules["label_fragment"]["data"]["example"], "[signal](=#signal)"
+        )
+        self.assertEqual(
+            rules["local_definition"]["data"]["example"], "## [OTHER](@) Other"
+        )
+        self.assertEqual(
+            self.call(
+                "textDocument/codeAction",
+                textDocument=dict(uri=uri),
+                context=dict(diagnostics=[rules["unknown_identifier"]]),
+            ),
+            [],
+        )
+
+    def test_bare_link_guide_keeps_relative_path(self):
+        uri = (self.root / "sw/@.md").as_uri()
+        text = (
+            (self.root / "sw/@.md")
+            .read_text(encoding="utf-8-sig")
+            .replace("../sys/@#sys_blc_control", "../sys/@")
+        )
+        self.notify(
+            "textDocument/didOpen", textDocument=dict(uri=uri, version=1, text=text)
+        )
+        report = self.call("workspace/executeCommand", command="reqmd.server.validate")
+        guide = next(d["data"] for d in report[uri] if d["code"] == "REQMD004")
+        self.assertEqual(
+            guide["example"], "[SYS_BLC_CONTROL](../sys/@#sys_blc_control)"
+        )
+        self.assertEqual(guide["nextAction"], "preview_indexes")

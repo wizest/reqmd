@@ -22,7 +22,8 @@ def bounded(result):
     result["truncated"] = True
     for field in ("diagnostics", "directIds", "candidates", "indexFiles", "removals"):
         rows = result.get(field, [])
-        while rows and size(result) > MAX_BYTES:
+        keep = 1 if field == "diagnostics" else 0
+        while len(rows) > keep and size(result) > MAX_BYTES:
             rows.pop()
     if size(result) > MAX_BYTES and "section" in result:
         data = result.pop("section").encode()
@@ -40,25 +41,42 @@ def bounded(result):
 def check(db):
     results = db.diagnostics()
     summary = db.summary(results)
-    rows = sorted(
-        (
-            d["severity"],
-            path.as_posix(),
-            d["range"]["start"]["line"] + 1,
-            d["code"],
-            d["message"],
+    rows = []
+    for path, items in results.items():
+        for d in items:
+            info = d["data"]
+            rows.append(
+                dict(
+                    file=path.as_posix(),
+                    line=d["range"]["start"]["line"] + 1,
+                    code=d["code"],
+                    category=info["category"],
+                    priority=info["priority"],
+                    verify=info["verify"],
+                    rule=info["rule"],
+                    message=info["evidence"],
+                    cause=info["cause"],
+                    fix=info["fix"],
+                    nextAction=info["nextAction"],
+                    example=info["example"],
+                )
+            )
+    rows.sort(
+        key=lambda r: (
+            r["priority"],
+            r["file"],
+            r["line"],
+            r["code"],
+            r["message"],
         )
-        for path, items in results.items()
-        for d in items
     )
-    return dict(
-        project=summary,
-        diagnostics=[
-            dict(file=p, line=n, code=code, message=msg[:200])
-            for _, p, n, code, msg in rows[:3]
-        ],
-        truncated=len(rows) > 3 or any(len(row[-1]) > 200 for row in rows[:3]),
-    )
+    truncated = len(rows) > 3
+    for item in rows[:3]:
+        for field in ("message", "example"):
+            if len(item[field]) > 200:
+                item[field] = item[field][:199] + "…"
+                truncated = True
+    return dict(project=summary, diagnostics=rows[:3], truncated=truncated)
 
 
 def section_bounds(db, hit):

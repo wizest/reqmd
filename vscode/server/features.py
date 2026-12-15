@@ -353,10 +353,12 @@ def request(db, method, params):
                     r"(?ims)^([~`]{3,})\s*ya?ml[ \t]*\n.*?^\1[ \t]*$", db.text[path]
                 ):
                     a = db.text[path].count("\n", 0, m.start())
+                    if diag.get("range", {}).get("start", {}).get("line", a) != a:
+                        continue
                     b = a + m[0].count("\n")
                     actions.append(
                         dict(
-                            title="Remove YAML from index",
+                            title="원문으로 속성 이전 후 색인 YAML 제거",
                             kind="quickfix",
                             edit=dict(
                                 changes={
@@ -376,15 +378,22 @@ def request(db, method, params):
             elif diag.get("code") in ("REQMD001", "REQMD002"):
                 actions.append(
                     dict(
-                        title="Rename symbol",
+                        title="참조 확인 후 이름 변경",
                         kind="quickfix",
                         command=dict(command="editor.action.rename", title="Rename"),
                     )
                 )
-        if params["context"]["diagnostics"]:
+        if any(
+            d.get("source") == "ReqMd"
+            and (
+                (d.get("data") or {}).get("category") == "REPAIRABLE"
+                or d.get("code") in ("REQMD004", "REQMD010")
+            )
+            for d in params["context"]["diagnostics"]
+        ):
             actions.append(
                 dict(
-                    title="ReqMd: Preview index repairs",
+                    title="ReqMd: 색인 변경 미리보기",
                     kind="quickfix",
                     command=dict(
                         command="reqmd.update", title="Preview", arguments=[doc["uri"]]

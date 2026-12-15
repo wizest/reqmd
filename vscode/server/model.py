@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+from guidance import guidance
 from analyze_impact import iter_index_sections, is_index
 from compare_relations import relations
 from move_requirement import blocks, move
@@ -350,18 +351,6 @@ class Project:
         result = defaultdict(list)
         self.build()
         errors, warnings = validate(self.stage, parsed=self.cache)
-        patterns = [
-            "invalid identifier",
-            "invalid helper (name|section)",
-            "definition must|list link|invalid helper path|malformed .*heading",
-            "must include fragment",
-            "fragment|target index|expected source|disagrees|unknown identifier",
-            "index files must not contain YAML",
-            "duplicate index|conflicting anchor",
-            "duplicate identifier",
-            "YAML|code fence",
-            "missing identifier section|missing link",
-        ]
         aliases = {path.as_posix(): path for path in self.text}
         for severity, messages in [(1, errors), (2, warnings)]:
             for raw in messages:
@@ -413,26 +402,18 @@ class Project:
                     if hit:
                         row = hit.row
                 row = min(max(row, 0), len(lines) - 1)
-                code = next(
-                    (
-                        i
-                        for i, pattern in enumerate(patterns, 1)
-                        if re.search(pattern, detail, re.I)
-                    ),
-                    11,
+                category = raw.partition(":")[0] if severity == 1 else "WARNING"
+                code, data, message = guidance(
+                    detail, category, path.as_posix(), row + 1, msg, lines[row]
                 )
                 result[path].append(
                     dict(
                         range=span(row, lines[row]),
                         severity=severity,
-                        code=f"REQMD{code:03}",
+                        code=code,
                         source="ReqMd",
-                        data=dict(
-                            category=raw.partition(":")[0]
-                            if severity == 1
-                            else "WARNING"
-                        ),
-                        message=msg,
+                        data=data,
+                        message=message,
                     )
                 )
         return result

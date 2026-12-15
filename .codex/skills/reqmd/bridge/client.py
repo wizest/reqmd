@@ -203,16 +203,16 @@ class LanguageServer:
                         file=self.path(uri).as_posix(),
                         line=d["range"]["start"]["line"] + 1,
                         severity=d["severity"],
-                        category=d["data"]["category"],
+                        **d["data"],
                         code=d["code"],
-                        message=d["message"],
+                        message=d["data"]["evidence"],
                     )
                     for uri, problems in report["diagnostics"].items()
                     for d in problems
                 ]
                 rows.sort(
                     key=lambda r: (
-                        r["severity"],
+                        r["priority"],
                         r["file"],
                         r["line"],
                         r["code"],

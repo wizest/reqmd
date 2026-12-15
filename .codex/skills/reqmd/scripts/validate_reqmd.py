@@ -137,10 +137,10 @@ def validate(root: Path, scope: Path | None = None, *, parsed=None) -> tuple[lis
             continue
         location = rel(req.path, root)
         if name not in sections.get(ids, set()):
-            errors.append(f"REPAIRABLE: {location}: missing identifier section {name}")
+            errors.append(f"REPAIRABLE: {location}:{req.heading_line}: missing identifier section {name}")
         for index, label in sorted(req.references):
             if (index, label) not in source_requirements:
-                errors.append(f"ERROR: {location}: unknown identifier {label} in {index}")
+                errors.append(f"ERROR: {location}:{req.link_lines[index, label]}: unknown identifier {label} in {index}")
         for helpers, helper in sorted(req.helpers):
             for source, label, dest, other in (
                 (ids, name, helpers, helper), (helpers, helper, ids, name)
@@ -163,8 +163,9 @@ def validate_index_file(
     assert kind is not None
     relative = rel(path, root)
 
-    if re.search(r"^\s*(?:`{3,}|~{3,})\s*ya?ml\s*$", text, flags=re.MULTILINE | re.I):
-        errors.append(f"ERROR: {relative}: index files must not contain YAML blocks")
+    for block in re.finditer(r"^[ \t]*(?:`{3,}|~{3,})[ \t]*ya?ml[ \t]*$", text, flags=re.MULTILINE | re.I):
+        row = text.count("\n", 0, block.start()) + 1
+        errors.append(f"ERROR: {relative}:{row}: index files must not contain YAML blocks")
 
     seen: set[str] = set()
     for lineno, line in enumerate(text.splitlines(), start=1):

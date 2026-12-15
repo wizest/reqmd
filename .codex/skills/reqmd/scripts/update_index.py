@@ -85,6 +85,8 @@ class Requirement:
     source: str
     helpers: set[tuple[Path, str]] = field(default_factory=set)
     references: set[tuple[Path, str]] = field(default_factory=set)
+    heading_line: int = 1
+    link_lines: dict[tuple[Path, str], int] = field(default_factory=dict)
     attribute_keys: set[str] = field(default_factory=set)
 
 
@@ -110,21 +112,31 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
     allow_attributes = False
     seen: dict[str, int] = {}
     body = []
+    first_line = 0
 
     def flush_body():
         if current and body:
-            text = INLINE_CODE.sub(" ", " ".join(body))
-            for label, target in iter_links(text):
+            # Preserve offsets across multiline inline code.
+            text = INLINE_CODE.sub(lambda m: " " * len(m[0]), " ".join(body))
+            row, offset = 0, 0
+            for match in LINK_RE.finditer(text):
+                while offset + len(body[row]) < match.start():
+                    offset += len(body[row]) + 1
+                    row += 1
+                line = first_line + row
+                label, target = match.groups()
                 if not (is_helper_target(target) or is_identifier_target(target)):
                     continue
+                link = (index_path(doc, target), label)
+                current.link_lines.setdefault(link, line)
                 if "#" in target and target.partition("#")[2] != anchor(label):
-                    errors.append(f"ERROR: {doc}: label {label} disagrees with {target}")
+                    errors.append(f"ERROR: {doc}:{line}: label {label} disagrees with {target}")
                 if is_helper_target(target):
                     if not label.startswith("=") and not re.fullmatch(r"[a-z][a-z0-9_]*", label):
-                        errors.append(f"ERROR: {doc}: invalid helper name '{label}'")
-                    current.helpers.add((index_path(doc, target), label))
+                        errors.append(f"ERROR: {doc}:{line}: invalid helper name '{label}'")
+                    current.helpers.add(link)
                 elif is_identifier_target(target):
-                    current.references.add((index_path(doc, target), label))
+                    current.references.add(link)
         body.clear()
 
     lines = iter(enumerate(read_text(doc).splitlines(), 1))
@@ -171,10 +183,12 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
                 if not re.fullmatch(r"[A-Z][A-Z0-9_]*", match[2]):
                     errors.append(f"ERROR: {doc}:{number}: invalid identifier name {match[2]}")
                     continue
-                current = Requirement(doc, match[2], f"{doc.name}#{fragment}")
+                current = Requirement(doc, match[2], f"{doc.name}#{fragment}", heading_line=number)
                 allow_attributes = True
                 found.append(current)
         elif current:
+            if not body:
+                first_line = number
             body.append(line)
     flush_body()
     return found
@@ -212,13 +226,13 @@ def scan(root: Path, errors: list[str], scope: Path | None = None, *, parsed=Non
             for req in entries:
                 key = (doc.parent / "@.md", req.req_id)
                 if key in requirements:
-                    diagnostics.append(f"ERROR: {doc}: duplicate identifier {req.req_id} (also {requirements[key].path})")
+                    diagnostics.append(f"ERROR: {doc}:{req.heading_line}: duplicate identifier {req.req_id} (also {requirements[key].path})")
                 requirements[key] = req
     for req in requirements.values():
         for index, name in sorted(req.helpers):
             if not index.is_relative_to(root) or not index.parent.is_dir():
                 if req.path.is_relative_to(scope):
-                    errors.append(f"ERROR: {req.path}: invalid helper path {index}")
+                    errors.append(f"ERROR: {req.path}:{req.link_lines[index, name]}: invalid helper path {index}")
             else:
                 register(index, name, req.path)
     return requirements
