@@ -66,3 +66,10 @@
 - 변경 파일은 vscode/server/{task_context,features}.py, vscode/src/extension.ts, vscode/test-host.cjs, vscode/package*.json, vscode/README.md, tests/{test_mcp,test_lsp}.py, .codex/skills/reqmd 아래 SKILL.md, agents/openai.yaml, bridge/{client,server}.py, references/{decision-rules,mcp,workflows,maintenance,validation}.md, README.md, reqmd/{markdown_for_requirements,reqmd,reqmd-lsp}.md이다.
 - 테스트 45개 및 Linux VS Code 1.109.5의 VSIX 압축 해제본 호스트 테스트 통과. 격리한 Codex 세션에서 MCP 9개 호출 성공. 문서 70개에서 미사용 도움자 기존 경고 1건, 색인 미리보기 변경 0건.
 - 완료 2026-12-15T22:11:45Z. 다음 단계는 모델별 재현 가능한 시험 문항과 결과물 정리다.
+
+## 7. 모델 평가 준비 및 배포본 검증
+
+- 시작 2026-12-15T22:11:45Z. 동일한 문항을 사용해 모델별 판단을 비교할 수 있도록 시험 자료를 만든다. 모델 호출 없이도 기준값을 현재 LSP에서 재현하고 설치본과 소스를 대조한다.
+- 변경 파일은 tests/skill_eval.py, tests/SKILL_EVAL.md, vscode/DEVELOPMENT.md이다. 한국어 질의 6개를 생성하고 응답을 채점할 수 있다.
+- LSP 기준값 6개 일치. 채점기 성공·오답 입력 시험과 VSIX 내부 Python 모듈 대조 통과. 문서 검증 오류 0건, 기존 경고 1건. 실모델 점수는 측정하지 않았다.
+- 완료 2026-12-15T22:12:41Z. 후속 과제는 실제 30B 모델을 연결해 같은 문항을 반복하고 오답과 호출 횟수를 비교하는 것이다. GitHub 게시 없이 로컬로 제공한다.
