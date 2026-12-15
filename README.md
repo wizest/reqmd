@@ -52,7 +52,7 @@ npm ci
 npm run package
 ```
 
-빌드 결과는 `vscode/reqmd-0.1.0.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
+빌드 결과는 `vscode/reqmd-0.1.1.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
 
 ## Agent Skill
 

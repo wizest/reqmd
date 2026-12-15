@@ -7,7 +7,7 @@ Use these procedures when editing ReqMd documents.
 Use this workflow for all ReqMd edits. Follow `mcp.md` for saved-file queries. Before each repair below, review preview_indexes for unrelated changes. Only run the repair within the authorized scope. Check the resulting diff and validate_requirements afterward. For read-only tasks skip all writes.
 
 1. Include referenced directories when validating and updating helper usage.
-2. Read the requirement document being changed plus local `@.md` and `=.md`.
+2. Use get_requirement for the target section and neighbors. Inspect source and indexes only when more context is necessary.
 3. Make the smallest RequirementSection body or YAML change that satisfies the request.
 4. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>`.
 5. If validation still reports `REPAIRABLE`, run the named script once before hand-editing.
@@ -21,7 +21,7 @@ Use this workflow for all ReqMd edits. Follow `mcp.md` for saved-file queries. B
 3. Add one RequirementSection whose heading starts with `[IDENTIFIER](@)`.
 4. Write one verifiable objective, preferably in EARS style, in the RequirementBody.
 5. Add helper links for concepts, signals, states, variables, tests, or model items.
-6. Add YAML attributes as RequirementAttributes inside the RequirementSection.
+6. Add optional YAML attributes only when needed.
 7. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>`.
 8. Fix only reported structural errors.
 9. Report uncertain design/test traceability instead of inventing links.
@@ -42,7 +42,7 @@ Use this workflow for all ReqMd edits. Follow `mcp.md` for saved-file queries. B
 1. Collect requirement identifiers from RequirementSection headings.
 2. Collect body and table links, excluding code spans and fenced blocks.
 3. Skip GeneralSection content.
-4. Ensure `@.md` and `=.md` exist in each requirement path.
+4. Create identifier indexes for definitions and helper indexes at referenced helper paths as needed.
 5. Add missing `@.md` sections with source requirement links.
 6. Add missing `=.md` sections with plain helper headings.
 7. Add helper usage links to `@.md` and identifier usage links to `=.md`.
@@ -66,7 +66,7 @@ Preview an explicit move with `move_requirement.py ROOT path/@#id destination/Do
 
 ## Validate
 
-Use validate_requirements and review all diagnostic pages. Use compare_baseline for requested Git comparisons. For offline or scoped validation run the CLI.
+Use validate_requirements and follow nextAction in `mcp.md`. Page through findings as needed. Use compare_baseline for requested Git comparisons. For offline or scoped validation run the CLI.
 
 ```powershell
 python .codex\skills\reqmd\scripts\validate_reqmd.py reqmd

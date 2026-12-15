@@ -9,11 +9,11 @@ ReqMd는 네 가지 요소로 요구사항을 구조화합니다.
 - `속성자(Attribute)`: YAML 코드블록으로 요구사항의 분류, 상태, 검증 방법 같은 속성을 기록합니다.
 - `색인(Index)`: `@.md`와 `=.md` 파일로 식별자 관계와 도움자 연결을 본문 밖에서 관리합니다.
 
-ReqMd 문서는 요구사항 경로마다 요구사항 문서와 색인 파일을 함께 둡니다. 요구사항 문서는 요구사항 섹션(RequirementSection)과 일반 섹션(GeneralSection)을 포함할 수 있고, 색인 파일은 링크 목록만 포함합니다.
+요구사항을 정의한 경로에는 `@.md`를 만들고, 도움자를 사용하는 경우 해당 도움자의 대상 경로에 `=.md`를 만듭니다. 사용이 사라져도 기존 도움자 정의와 수동 관계는 유지합니다. 요구사항 문서는 요구사항 섹션(RequirementSection)과 일반 섹션(GeneralSection)을 포함할 수 있고, 색인 파일에는 제목과 링크 목록을 작성합니다.
 
 | 용어 | 의미 |
 | --- | --- |
-| 요구사항 경로 | 하나 이상의 요구사항 문서와 `@.md`, `=.md`를 함께 두는 디렉토리 |
+| 요구사항 경로 | 식별자와 도움자 이름의 범위를 정하는 디렉토리. 필요한 종류의 색인만 생성 |
 | 요구사항 섹션(RequirementSection) | 식별자(Identifier)로 시작하는 요구사항 작성 단위 |
 | 일반 섹션(GeneralSection) | 식별자로 시작하지 않는 설명, 주석, 배경 정보 섹션 |
 | 요구사항 제목(RequirementHeader) | Markdown 제목 깊이, 식별자, 선택적 부제목으로 구성되는 제목 |
@@ -259,6 +259,7 @@ ReqMd 문서의 문서 구조를 McKeeman Form으로 표현하면 다음과 같�
 
 ```plaintext
 ReqMd
+  Sections
   DocumentHeader newline Sections
 
 DocumentHeader
@@ -281,8 +282,6 @@ Section
 RequirementSection
   RequirementHeader newline RequirementBody
   RequirementHeader newline RequirementAttributes newline RequirementBody
-  RequirementHeader newline RequirementBody newline ChildRequirements
-  RequirementHeader newline RequirementAttributes newline RequirementBody newline ChildRequirements
 
 RequirementHeader
   RequirementDepth Identifier
@@ -335,10 +334,6 @@ UnwantedBehaviorRequirement
 Helper
   "<Relation of symbols in ReqMd syntax>"
 
-ChildRequirements
-  Section
-  Section newline ChildRequirements
-
 GeneralSection
   GeneralHeader newline GeneralBody
 
@@ -352,7 +347,7 @@ GeneralBody
   MarkdownDescription
 ```
 
-위 구조에서 요구사항 섹션(RequirementSection)은 요구사항 제목(RequirementHeader), 요구사항 속성(RequirementAttributes), 요구사항 본문(RequirementBody), 자식 요구사항(ChildRequirements)으로 구성됩니다. 일반 섹션(GeneralSection)은 일반 섹션 제목(GeneralHeader)과 일반 섹션 본문(GeneralBody)으로 구성됩니다.
+위 구조에서 요구사항 섹션(RequirementSection)은 요구사항 제목(RequirementHeader), 선택적인 요구사항 속성(RequirementAttributes), 요구사항 본문(RequirementBody)으로 구성됩니다. 제목과 속성 사이에는 빈 줄을 둘 수 있습니다. 자식 요구사항은 독립된 섹션입니다. 일반 섹션(GeneralSection)은 일반 섹션 제목(GeneralHeader)과 일반 섹션 본문(GeneralBody)으로 구성됩니다.
 
 요구사항 제목(RequirementHeader)은 Markdown 제목 깊이(RequirementDepth), 식별자(Identifier), 선택적 부제목(SubTitle)으로 구성됩니다. 요구사항 본문(RequirementBody)은 요구사항의 의도, 조건, 기대 결과를 담는 Markdown 설명이며, 도움자(Helper)를 포함할 수 있습니다. 요구사항 속성(RequirementAttributes)은 YAML 코드블록으로 작성하는 속성자(Attribute) 목록입니다.
 
@@ -364,7 +359,7 @@ EARS(Easy Approach to Requirements Syntax)는 조건과 기대 응답을 명확�
 - 선택 기능 요구사항: 특정 기능이나 옵션이 존재하는 경우의 동작을 작성합니다.
 - 예외 또는 원하지 않는 동작 요구사항: 오류, 예외, 비정상 조건에서의 응답을 작성합니다.
 
-`RequirementDepth`는 Markdown 제목 깊이입니다. 부모 요구사항이 `##`이면 자식 요구사항(ChildRequirements)은 `###`처럼 더 깊은 제목으로 작성합니다. 같은 깊이의 다음 요구사항 섹션 또는 일반 섹션이 나오면 이전 요구사항 섹션은 종료됩니다. 일반 섹션은 식별자로 시작하지 않으며 색인 생성, 색인 검증, 추적성 계산의 대상이 아닙니다.
+`RequirementDepth`는 Markdown 제목 깊이입니다. 부모 요구사항이 `##`이면 자식 요구사항(ChildRequirements)은 `###`처럼 더 깊은 제목으로 작성합니다. 코드 블록 밖에서 다음 제목이 시작되면 깊이에 관계없이 앞 섹션의 본문 수집을 종료합니다. 제목 계층은 문서 개요에만 사용하며 속성을 상속하거나 추적 관계를 만들지 않습니다. 일반 섹션은 식별자로 시작하지 않으며 색인 생성, 색인 검증, 추적성 계산의 대상이 아닙니다.
 
 ### 파일 구조
 
@@ -410,6 +405,8 @@ ReqMd 기반 skill은 다음 작업을 안정적으로 수행할 수 있어야 �
 - 속성자 값을 기준으로 요구사항을 분류, 필터링, 요약합니다.
 
 ### 경로와 추적 관계
+
+본문에서 fragment를 생략할 수 있습니다. 명시한 경우에는 표시 이름으로 만든 대상 색인 앵커와 일치해야 합니다. 예를 들어 `[speed](=#speed)`는 유효하고 `[speed](=#rpm)`는 오류입니다.
 
 식별자와 도움자는 각각 대상 색인의 정규화된 경로와 이름을 함께 비교합니다. 상대 경로는 링크가 있는 문서를 기준으로 해석합니다. 같은 경로에서 같은 식별자를 두 번 정의할 수 없습니다. 같은 도움자를 여러 번 사용하면 한 색인 섹션을 공유합니다.
 
@@ -572,7 +569,7 @@ ReqMd 문서를 수정한 뒤에는 문법 검증, 추적성 검증, 품질 검�
 ### 품질 검증
 
 - 하나의 요구사항이 하나의 검증 가능한 목적을 표현하는지 확인합니다.
-- 요구사항 본문(RequirementBody)이 EARS 규칙에 따라 적용 조건과 기대 응답을 구분해 표현하는지 확인합니다.
+- 필요한 적용 조건과 기대 응답이 분명한지 검토합니다. EARS 형식은 선택 사항입니다.
 - 모호한 표현을 줄입니다. 예: "적절히", "가능하면", "빠르게", "충분히".
 - 수치 조건, 상태 조건, 예외 조건이 필요한 경우 본문에 명시합니다.
 - 구현 상세가 요구사항을 불필요하게 제한하지 않는지 확인합니다.

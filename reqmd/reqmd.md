@@ -6,19 +6,20 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 ## [REQMD_DOCUMENT_MODEL](@) ReqMd 문서 모델
 
 - ReqMd는 일반 Markdown 문서에 [identifier](=), [helper](=), [attribute](=), [index_file](=) 규칙을 적용하여 요구사항을 추적할 수 있어야 합니다.
+- ReqMd의 작성, 조회, 구조 검증, 색인 유지와 명시된 관계 탐색은 AI 서비스나 계정 없이 로컬에서 수행할 수 있어야 합니다.
 - ReqMd는 별도의 Markdown 확장 문법을 정의하지 않고 Markdown heading, link, fenced code block을 사용해야 합니다.
 - 요구사항 경로가 존재하는 경우, ReqMd는 해당 경로에 요구사항 문서와 `@.md`, `=.md` 색인 파일을 함께 둘 수 있어야 합니다.
 
 ### [REQMD_SECTION_TYPES](@) 섹션 종류
 
 - ReqMd 문서를 해석할 때, ReqMd는 [requirement_section](=)과 [general_section](=)을 구분해야 합니다.
-- Markdown heading이 [identifier](=)로 시작하는 경우, ReqMd는 해당 섹션을 [requirement_section](=)으로 취급해야 합니다.
+- Markdown heading이 로컬 정의 `[IDENTIFIER](@)`로 시작하는 경우, ReqMd는 해당 섹션을 [requirement_section](=)으로 취급해야 합니다.
 - Markdown heading이 [identifier](=)로 시작하지 않는 경우, ReqMd는 해당 섹션을 [general_section](=)으로 취급해야 합니다.
 - 섹션이 [general_section](=)인 경우, ReqMd는 해당 섹션을 요구사항으로 취급하지 않아야 하며 [identifier_index](=), [helper_index](=), 추적성 계산 대상에서 제외해야 합니다.
 
 ### [REQMD_REQUIREMENT_SECTION_STRUCTURE](@) 요구사항 섹션 구조
 
-- 섹션이 [requirement_section](=)인 경우, ReqMd는 해당 섹션을 [requirement_header](=), 선택적 [requirement_attributes](=), [requirement_body](=), 선택적 [child_requirements](=)로 구성해야 합니다.
+- 섹션이 [requirement_section](=)인 경우, ReqMd는 해당 섹션을 [requirement_header](=), 선택적 [requirement_attributes](=), [requirement_body](=)로 구성해야 합니다. [child_requirements](=)는 목차상 하위에 배치하는 독립된 섹션입니다. 다음 제목이 시작되면 깊이에 관계없이 이전 본문 수집을 마칩니다.
 - [requirement_header](=)를 작성할 때, ReqMd는 Markdown heading depth, [identifier](=), 선택적 부제목을 포함해야 합니다.
 - [requirement_body](=)를 작성할 때, ReqMd는 요구사항의 의도, 조건, 기대 결과를 Markdown으로 표현해야 합니다. EARS는 품질 검토에서 권장하는 작성 방식입니다.
 - 하위 요구사항을 작성할 때, ReqMd는 상위 요구사항보다 더 깊은 제목을 사용해야 합니다. 제목 계층만으로 추적 관계를 만들거나 속성을 상속하지 않습니다.
@@ -37,6 +38,7 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 - [identifier](=)가 `[IDENTIFIER](@)` 형식인 경우, ReqMd는 현재 요구사항 경로의 [identifier_index](=)를 참조해야 합니다.
 - [identifier](=)가 `[IDENTIFIER](path/@)` 형식인 경우, ReqMd는 다른 요구사항 경로의 [identifier_index](=)를 참조해야 합니다.
 - 요구사항 본문에 [identifier](=) 링크를 작성할 때, ReqMd는 fragment 생략을 허용해야 합니다.
+- 본문에 식별자 또는 도움자의 fragment를 명시하면 대상 색인의 표시 이름으로 생성한 앵커와 일치해야 합니다.
 - 본문의 식별자 참조는 대상 정의의 존재를 검증하며 추적 관계를 자동 생성하지 않습니다.
 - 식별자와 도움자의 유일성은 정규화한 대상 색인 경로와 정확한 이름을 함께 비교해 판정합니다.
 - 색인 파일 안에 [identifier](=) 링크를 작성할 때, ReqMd는 대상 색인 섹션으로 이동할 수 있도록 fragment를 포함해야 합니다.
@@ -105,6 +107,7 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 
 - ReqMd는 요구사항 관계와 도움자 연결을 본문 밖의 색인에 기록해야 합니다.
 - 식별자 간 관계와 도움자 간 연결은 직접 관리하며 단방향 기록을 기본으로 합니다. 의존 대상으로 링크하는 것을 권장하며 양방향 명시도 허용합니다. 도구는 양방향으로 추적해야 합니다.
+- 식별자와 도움자는 각각 정의가 필요한 경로에 색인을 생성합니다. 도움자가 없는 새 경로에는 빈 `=.md`를 만들 필요가 없습니다.
 - 본문에 나타난 도움자 사용은 두 색인에 자동 기록합니다. 기존 요구사항에서 마지막 사용이 사라지면 양쪽 사용 링크만 제거하고 도움자 정의와 직접 관리하는 관계는 보존합니다.
 - 요구사항 삭제로 참조가 끊어지면 오류를 보고하고 관계 변경 전에 작성자 확인을 받아야 합니다.
 - 프로젝트가 양방향 링크를 모두 기록하는 경우, ReqMd는 양쪽 색인 내용의 불일치를 검증 대상으로 취급해야 합니다.
@@ -133,7 +136,7 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 - 추적성 검증을 수행할 때, ReqMd는 본문의 [identifier](=) 참조가 유효하며 [helper](=) 사용이 양쪽 색인과 일치하는지 확인해야 합니다.
 - 색인의 자기 참조와 같은 색인 내 앵커 충돌은 오류로 보고합니다. 미사용 도움자는 정의를 유지하고 경고합니다.
 - 품질 검증을 수행할 때, ReqMd는 요구사항이 하나의 검증 가능한 목적을 표현하는지 확인해야 합니다.
-- 품질 검증을 수행할 때, ReqMd는 [requirement_body](=)가 EARS 규칙에 따라 적용 조건과 기대 응답을 구분해 표현하는지 확인해야 합니다.
+- 품질 검토에서는 [requirement_body](=)에 필요한 조건과 기대 응답이 분명한지 확인합니다. EARS 형식은 권장 사항이며 구조 검증의 합격 조건에서 제외합니다.
 - 대상 섹션이 [general_section](=)인 경우, ReqMd는 해당 섹션을 [requirement_header](=) 검사, 색인 생성, 추적성 계산에서 제외해야 합니다.
 
 ### [REQMD_QUALITY_RULES](@) 품질 규칙
@@ -151,12 +154,12 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 ### [REQMD_AGENTIC_WORKFLOW](@) Agentic Coding 작업 절차
 
 - 사용자 요청을 처리할 때, ReqMd skill은 요청을 작성, 수정, 검증, 추적성 분석 중 하나로 분류해야 합니다.
-- ReqMd 작업을 시작할 때, ReqMd skill은 대상 요구사항 문서와 `@.md`, `=.md` 색인을 읽어야 합니다.
+- ReqMd 작업을 시작할 때, ReqMd skill은 대상 섹션과 관련 색인 정보를 조회해야 합니다. 언어 서버의 구조화된 조회 결과로 충분하면 파일 전체를 읽지 않습니다.
 - [requirement_section](=)을 분석할 때, ReqMd skill은 [identifier](=), [helper](=), [attribute](=) 목록을 추출해야 합니다.
 - 요구사항 본문을 수정한 경우, ReqMd skill은 필요한 경우 색인을 함께 갱신해야 합니다.
 - 대상 프로젝트에 ReqMd MCP 서버가 연결된 경우, ReqMd skill은 저장된 문서 조회와 구조 검증에 언어 서버를 우선 사용해야 합니다.
 - 색인 변경을 적용하기 전에, ReqMd skill은 변경 범위와 기존 수동 관계를 확인해야 합니다.
-- ReqMd 작업을 완료할 때, ReqMd skill은 문법 검증, 추적성 검증, 품질 검증 결과와 남은 검토 항목을 보고해야 합니다.
+- ReqMd 작업을 완료할 때, ReqMd skill은 전체 진단 집계와 남은 검토 항목을 보고해야 합니다. 의미적 품질을 별도로 검토하지 않은 경우 미검토로 표시해야 합니다.
 
 ## 용어 참고
 

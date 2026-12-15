@@ -2,6 +2,8 @@
 
 This document defines implementation-ready requirements for a Language Server Protocol server that supports Markdown requirements written according to `markdown_for_requirements.md`.
 
+All core editor operations shall run locally without an AI service, account, MCP server or network connection after installation. Git comparisons require local Git history.
+
 The ReqMd LSP server shall support parsing, diagnostics, navigation, symbols, completion, code actions, index maintenance, and workspace updates for ReqMd requirement documents and index files.
 
 ## [REQMD_LSP_TRANSPORT_STDIO](@) Stdio transport
@@ -120,6 +122,7 @@ Verification: Test
 ```
 
 - When the client opens, changes, saves, or closes a text document, the server shall maintain an in-memory [document_snapshot](=) keyed by document URI and version.
+- Ignore stale or repeated change versions within one open document session.
 - A [document_snapshot](=) contains the current versioned document text, line offsets, URI, document kind, parse result, and diagnostics derived from that exact version.
 
 ## [REQMD_LSP_INCREMENTAL_PARSE](@) Incremental parse
@@ -312,6 +315,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
+- On duplicate definitions in one path or conflicting anchors, block automatic target selection and rename until the conflict is resolved.
 - When two [requirement_section](=) headings in the same [requirement_path](=) use the same identifier text, the server shall record a duplicate identifier condition in [workspace_index](=).
 
 ## [REQMD_LSP_DIAGNOSTIC_PUBLISHING](@) Diagnostic publishing
@@ -396,6 +400,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
+- A supplied fragment on a body reference shall match the target label anchor. Report a mismatch as `REQMD005`.
 - When an [index_file](=) link contains a fragment that does not resolve to an [index_section](=) in the target index file, the server shall report diagnostic code `REQMD005`.
 
 ## [REQMD_LSP_INDEX_YAML_DIAGNOSTIC](@) Index YAML diagnostic
@@ -432,6 +437,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
+- On duplicate definitions in one path or conflicting anchors, block automatic target selection and rename until the conflict is resolved.
 - When two [requirement_section](=) headings in the same [requirement_path](=) use the same identifier text, the server shall report diagnostic code `REQMD008`.
 
 ## [REQMD_LSP_YAML_SYNTAX_DIAGNOSTIC](@) YAML syntax diagnostic
@@ -753,7 +759,7 @@ Verification: Test
 
 - When a Git baseline is explicitly supplied, report missing manual relationships for review, ignoring direction and derived usage. Report unavailable baselines as comparison errors.
 - When diagnostics are scoped to a subdirectory, resolve links against the full project root.
-- When the client executes [validate_workspace_command](=), the server shall analyze all discovered ReqMd Markdown files and publish diagnostics for open files plus a summary notification.
+- Explicit VS Code validation shall publish findings even with background diagnostics disabled. Return a project summary including Markdown file count and unambiguous requirement count. If there are no such requirements, prompt the user to check the scope. Report errors and warnings separately. Repairable findings and unresolved review items count toward errors. Structural validation makes no semantic quality assessment.
 - The [validate_workspace_command](=) is the server command that reruns ReqMd validation across discovered requirement paths and reports diagnostics plus a workspace-level summary.
 
 ## [REQMD_LSP_CONFIGURATION_SCHEMA](@) Configuration schema
@@ -814,7 +820,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When multiple [workspace_folder](=) values are open, the server shall keep [workspace_index](=) records isolated by workspace folder unless a ReqMd link explicitly targets another folder through a relative path.
+- When multiple [workspace_folder](=) values are open, the server shall keep [workspace_index](=) records isolated by workspace folder and reject references outside the containing root. Open their common parent as one workspace folder when cross-directory tracing is required.
 
 ## [REQMD_LSP_ANALYSIS_CANCELLATION](@) Analysis cancellation
 

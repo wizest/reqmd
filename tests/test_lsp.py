@@ -237,3 +237,22 @@ class Protocol(unittest.TestCase):
         self.assertIn("REQMD007", {d["code"] for d in report[uri]})
         with self.assertRaisesRegex(ValueError, "conflicting anchor"):
             self.call("reqmd/preview")
+
+    def test_separate_workspace_does_not_leak_into_scope(self):
+        with tempfile.TemporaryDirectory() as other:
+            outside = Path(other).resolve() / "External.md"
+            self.notify(
+                "textDocument/didOpen",
+                textDocument=dict(
+                    uri=outside.as_uri(), version=1, text="## [EXTERNAL](@)\n"
+                ),
+            )
+            self.assertFalse(self.call("workspace/symbol", query="EXTERNAL"))
+            self.assertIsNone(
+                self.call(
+                    "textDocument/documentSymbol",
+                    textDocument=dict(uri=outside.as_uri()),
+                )
+            )
+            self.assertEqual(self.call("reqmd/preview"), [])
+            self.assertFalse(outside.exists())

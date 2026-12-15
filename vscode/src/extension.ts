@@ -380,9 +380,13 @@ async function run(command: string, arg?: string, id?: string) {
         errors: number;
         warnings: number;
         repairable: number;
+        requirements: number;
       }>("reqmd/validate", { summary: true });
-      const message = `ReqMd • 구조 검증 오류 ${report.errors}건 (수정 제안 가능 ${report.repairable}건), 경고 ${report.warnings}건`;
-      if (report.errors || report.warnings)
+      const scope = report.requirements
+        ? `요구사항 ${report.requirements}개`
+        : "확인 가능한 요구사항이 없습니다. 폴더와 제목을 확인하세요.";
+      const message = `ReqMd • ${scope} • 구조 검증 오류 ${report.errors}건 (자동 보정 대상 ${report.repairable}건), 경고 ${report.warnings}건`;
+      if (!report.requirements || report.errors || report.warnings)
         void v.window.showWarningMessage(message);
       else void v.window.showInformationMessage(message);
       return v.commands.executeCommand("workbench.actions.view.problems");

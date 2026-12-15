@@ -189,3 +189,12 @@ class MCPTest(unittest.TestCase):
         self.assertEqual(
             self.call("validate_requirements", limit=1)["nextAction"], "review"
         )
+
+    def test_empty_scope_is_not_a_pass(self):
+        for path in self.root.rglob("*.md"):
+            path.write_text("", encoding="utf8")
+        report = self.call("validate_requirements")
+        self.assertEqual(report["errors"], 0)
+        self.assertGreater(report["documents"], 0)
+        self.assertEqual(report["requirements"], 0)
+        self.assertEqual(report["nextAction"], "check_scope")

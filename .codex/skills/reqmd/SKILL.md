@@ -28,8 +28,8 @@ ReqMd is normal Markdown with project conventions:
 
 For the configured reqmd/ tree, prefer the read-only tools on the reqmd MCP server. Read `references/mcp.md` for parameters, paging, and the CLI fallback when MCP is unavailable or the root differs. Only saved files are visible.
 
-1. Classify the task and read `references/workflows.md` for edits.
-2. Use search_symbols and get_requirement to resolve the exact target. Resolve ambiguous names before proceeding. Check the source and both local indexes.
+1. For a structural check, call validate_requirements directly. Read its whole-project counts and nextAction first. The list can be paginated. Never infer success from a partial page, a failed tool or an empty search. For edits read `references/workflows.md`.
+2. Use search_symbols and get_requirement to resolve the exact target. Resolve ambiguous names before proceeding. Stop on conflict or missing_source and inspect diagnostics. Use the returned section and neighbors. Read additional files only for missing or truncated evidence.
 3. Use find_references for occurrences, analyze_impact for trace paths and get_related_context for focused excerpts. For Git comparisons use compare_baseline. Keep analysis read-only.
 4. Load only the needed reference for the task:
    - Syntax details: `references/syntax.md`
@@ -38,10 +38,10 @@ For the configured reqmd/ tree, prefer the read-only tools on the reqmd MCP serv
    - Validation checklist: `references/validation.md`
    - Before/after examples: `references/examples.md`
 5. Apply changes to RequirementSection content first. Do not hand-rewrite whole index files.
-6. After saving, inspect preview_indexes. For in-scope repairs run `python .codex\skills\reqmd\scripts\reqmd_fix.py <requirement-root>` and check the diff. Run validate_requirements after edits and for validation requests.
+6. After saving, call validate_requirements. Follow nextAction in `references/mcp.md`. Inspect preview_indexes before a repair. For in-scope repairs run `python .codex\skills\reqmd\scripts\reqmd_fix.py <requirement-root>` and check the diff. Run validate_requirements after edits and for validation requests.
 7. If validation still reports `REPAIRABLE`, run the named script once before editing by hand.
 8. Treat `REVIEW` output as unresolved review items unless the source text makes the fix explicit.
-9. Report changed requirement sections, changed index files, validation results, and unresolved review items.
+9. Report changed sections, index files, total errors, warnings and open reviews. Mark semantic quality as unassessed unless separately reviewed.
 
 For read-only analysis tasks, inspect only the relevant requirement paths and indexes before expanding scope.
 

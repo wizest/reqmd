@@ -45,6 +45,8 @@ Compare the working files with a known revision using `--baseline HEAD` before c
 
 ## Quality
 
+Report semantic quality as unassessed unless separately reviewed. The structural result does not measure this. EARS is a recommendation.
+
 - One requirement should express one verifiable objective.
 - RequirementBody statements should follow EARS-style structure with a clear condition, trigger, state, option, or exception when applicable, plus the expected response.
 - Avoid vague words such as "appropriate", "quickly", "sufficiently", and "as needed".

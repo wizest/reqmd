@@ -228,7 +228,10 @@ class Project:
                     self.reload(base / name)
 
     def path(self, uri):
-        path = local(uri).relative_to(self.root)
+        absolute = local(uri)
+        if not absolute.is_relative_to(self.root):
+            raise ValueError("Document outside ReqMd scope")
+        path = absolute.relative_to(self.root)
         if path.suffix != ".md" or not self.allowed(path):
             raise ValueError("Document outside ReqMd scope")
         return path
@@ -434,23 +437,25 @@ class Project:
                 )
         return result
 
-    @staticmethod
-    def summary(results):
+    def summary(self, results):
         counts = dict(ERROR=0, REPAIRABLE=0, REVIEW=0, WARNING=0)
         for diagnostics in results.values():
             for diagnostic in diagnostics:
                 category = diagnostic["data"]["category"]
                 counts[category if category in counts else "ERROR"] += 1
-        action = (
-            "review"
-            if counts["ERROR"] or counts["REVIEW"]
-            else "preview_indexes"
-            if counts["REPAIRABLE"]
-            else "check_warnings"
-            if counts["WARNING"]
-            else "none"
-        )
+        if counts["ERROR"] or counts["REVIEW"]:
+            action = "review"
+        elif counts["REPAIRABLE"]:
+            action = "preview_indexes"
+        elif not self.sources:
+            action = "check_scope"
+        elif counts["WARNING"]:
+            action = "check_warnings"
+        else:
+            action = "none"
         return dict(
+            documents=len(self.text),
+            requirements=len(self.sources),
             errors=counts["ERROR"] + counts["REPAIRABLE"] + counts["REVIEW"],
             warnings=counts["WARNING"],
             repairable=counts["REPAIRABLE"],
