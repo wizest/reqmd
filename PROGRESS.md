@@ -17,3 +17,12 @@
 
 - 시작 2026-12-15T20:52:55Z
 - 현재 작업은 조회와 검증에 MCP를 우선 사용하고 변경 작업에 기존 스크립트를 사용하는 절차를 명시하는 것이다.
+- 1단계 커밋 c529893. 기존 지침은 CLI만 안내해 MCP 도구 선택과 조회 전용 범위가 불명확했다.
+- 변경 파일은 .codex/skills/reqmd 아래 SKILL.md, agents/openai.yaml, references/{workflows,validation,mcp}.md와 README.md, reqmd/reqmd.md이다. 조회, 모호한 이름 처리, 변경 미리보기, CLI 대체 절차를 맞췄다.
+- 검증 결과 색인 미리보기 변경 0건, Git 기준 문서 70개 통과, 기존 미사용 helper 경고 1건(wp_15_51_analysis_result), git diff --check 통과.
+- 완료 2026-12-15T20:53:42Z
+
+## 3. 통합 테스트와 최종 검증
+
+- 시작 2026-12-15T20:53:42Z
+- 현재 작업은 MCP 도구 8개와 저장 후 갱신, 오류 처리, 읽기 전용 동작 검증이다. 이후 전체 회귀 테스트와 Codex 호출을 확인한다.

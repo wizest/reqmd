@@ -1,6 +1,6 @@
 ---
 name: reqmd
-description: Create, edit, validate, and analyze ReqMd Markdown requirements, including RequirementSection and GeneralSection documents, RequirementSection YAML attributes, `@.md` identifier indexes, `=.md` helper indexes, traceability links, source-section fragments, index-section fragments, validation, and impact analysis.
+description: Create, edit, validate, and analyze ReqMd Markdown requirements, including RequirementSection and GeneralSection documents, RequirementSection YAML attributes, `@.md` identifier indexes, `=.md` helper indexes, traceability links, source-section fragments, index-section fragments, validation, and impact analysis using the ReqMd MCP server and LSP.
 ---
 
 # ReqMd
@@ -26,15 +26,11 @@ ReqMd is normal Markdown with project conventions:
 
 ## Workflow
 
-Minimal context path:
+For the configured reqmd/ tree, prefer the read-only tools on the reqmd MCP server. Read `references/mcp.md` for parameters, paging, and the CLI fallback when MCP is unavailable or the root differs. Only saved files are visible.
 
-1. For ordinary edits, read this file and `references/workflows.md` only.
-2. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <requirement-root>` after edits.
-3. Read `references/syntax.md`, `references/validation.md`, `references/decision-rules.md`, or `references/examples.md` only when the task or script output requires it.
-
-1. Classify the task as authoring, editing, index update, validation, or impact analysis.
-2. Include all referenced index paths when checking a requirement. Do not edit unrelated directories in the same pass.
-3. Inspect the target requirement file plus nearby `@.md` and `=.md` files.
+1. Classify the task and read `references/workflows.md` for edits.
+2. Use search_symbols and get_requirement to resolve the exact target. Resolve ambiguous names before proceeding. Check the source and both local indexes.
+3. Use find_references for occurrences, analyze_impact for trace paths and get_related_context for focused excerpts. For Git comparisons use compare_baseline. Keep analysis read-only.
 4. Load only the needed reference for the task:
    - Syntax details: `references/syntax.md`
    - Editing procedures: `references/workflows.md`
@@ -42,7 +38,7 @@ Minimal context path:
    - Validation checklist: `references/validation.md`
    - Before/after examples: `references/examples.md`
 5. Apply changes to RequirementSection content first. Do not hand-rewrite whole index files.
-6. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <requirement-root>` after content edits.
+6. After saving, inspect preview_indexes. For in-scope repairs run `python .codex\skills\reqmd\scripts\reqmd_fix.py <requirement-root>` and check the diff. Run validate_requirements after edits and for validation requests.
 7. If validation still reports `REPAIRABLE`, run the named script once before editing by hand.
 8. Treat `REVIEW` output as unresolved review items unless the source text makes the fix explicit.
 9. Report changed requirement sections, changed index files, validation results, and unresolved review items.

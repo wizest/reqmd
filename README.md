@@ -66,6 +66,10 @@ ReqMd skill은 다음 작업을 돕습니다.
 - 프로젝트 루트 기준 부분 검증과 명시적인 요구사항 이동
 - 양방향 추적과 직접·간접 영향 분석
 
+Python 3에 `python3 -m pip install -r .codex/skills/reqmd/requirements.txt`로 의존성을 설치하고 신뢰하는 저장소 루트에서 새 Codex 세션을 시작합니다. 프로젝트 설정은 `reqmd/`에 저장한 문서를 대상으로 읽기 전용 MCP 도구 8개를 제공합니다. VS Code 없이도 같은 언어 서버를 별도 프로세스로 실행합니다. 편집기에서 저장하지 않은 변경은 보이지 않습니다.
+
+예를 들어 `$reqmd SW_BLC_CONTROL의 직접·간접 영향을 구분해 보여줘`라고 요청할 수 있습니다. [도구별 매개변수와 CLI 사용법](.codex/skills/reqmd/references/mcp.md)을 참고하세요.
+
 ProDoc skill은 다음 작업을 돕습니다.
 
 - `reqmd_prodoc` frontmatter 작성 및 검증

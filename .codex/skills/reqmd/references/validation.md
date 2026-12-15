@@ -1,8 +1,8 @@
 # ReqMd Validation
 
-Run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
+Use validate_requirements for the configured project. For CLI checks run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
 
-Treat validation output as the primary repair guide. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
+Treat validation output as the primary repair guide. For authorized repairs, review preview_indexes first and run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
 
 When checking a subtree use `validate_reqmd.py ROOT --target DIR`. Resolve links across ROOT. Treat duplicate definitions in a current path as errors. Historical reuse is discouraged and does not require a Git lookup. Allow cycles between distinct nodes.
 

@@ -4,7 +4,7 @@ Use these procedures when editing ReqMd documents.
 
 ## Default Workflow
 
-Use this workflow for all ReqMd edits.
+Use this workflow for all ReqMd edits. Follow `mcp.md` for saved-file queries. Before each repair below, review preview_indexes for unrelated changes. Only run the repair within the authorized scope. Check the resulting diff and validate_requirements afterward. For read-only tasks skip all writes.
 
 1. Include referenced directories when validating and updating helper usage.
 2. Read the requirement document being changed plus local `@.md` and `=.md`.
@@ -28,7 +28,7 @@ Use this workflow for all ReqMd edits.
 
 ## Edit Requirement
 
-1. Locate the RequirementSection by identifier.
+1. Resolve the identifier with search_symbols and get_requirement. Inspect find_references before changing it.
 2. Preserve the identifier unless the user explicitly requests a rename.
 3. Update body text and YAML attributes.
 4. Re-scan helper links in the RequirementSection only.
@@ -53,7 +53,7 @@ Use this workflow for all ReqMd edits.
 ## Analyze Impact
 
 1. Start from the changed identifiers and helpers.
-2. Run `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]`.
+2. Use analyze_impact for each target and get_related_context for focused excerpts. For offline analysis run `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]`.
 3. Follow `@.md` links to related requirements, design, and tests only when the script output needs local explanation.
 4. Follow `=.md` links to related helpers, implementation helpers, and observed test values only when the script output needs local explanation.
 5. Stop at indexed links and source-section links; do not infer new cross-directory links.
@@ -66,7 +66,7 @@ Preview an explicit move with `move_requirement.py ROOT path/@#id destination/Do
 
 ## Validate
 
-Run:
+Use validate_requirements and review all diagnostic pages. Use compare_baseline for requested Git comparisons. For offline or scoped validation run the CLI.
 
 ```powershell
 python .codex\skills\reqmd\scripts\validate_reqmd.py reqmd

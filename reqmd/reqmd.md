@@ -154,6 +154,8 @@ ReqMd 자체의 문서 구조, 링크 문법, 색인 규칙, 검증 규칙, skil
 - ReqMd 작업을 시작할 때, ReqMd skill은 대상 요구사항 문서와 `@.md`, `=.md` 색인을 읽어야 합니다.
 - [requirement_section](=)을 분석할 때, ReqMd skill은 [identifier](=), [helper](=), [attribute](=) 목록을 추출해야 합니다.
 - 요구사항 본문을 수정한 경우, ReqMd skill은 필요한 경우 색인을 함께 갱신해야 합니다.
+- 대상 프로젝트에 ReqMd MCP 서버가 연결된 경우, ReqMd skill은 저장된 문서 조회와 구조 검증에 언어 서버를 우선 사용해야 합니다.
+- 색인 변경을 적용하기 전에, ReqMd skill은 변경 범위와 기존 수동 관계를 확인해야 합니다.
 - ReqMd 작업을 완료할 때, ReqMd skill은 문법 검증, 추적성 검증, 품질 검증 결과와 남은 검토 항목을 보고해야 합니다.
 
 ## 용어 참고
