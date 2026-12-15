@@ -164,41 +164,47 @@ def validate_index_file(
 
     seen: set[str] = set()
     for lineno, line in enumerate(text.splitlines(), start=1):
-        if line.startswith("## "):
-            if kind == "@":
-                m = re.match(r"^##\s+\[([^\]]+)\]\(([^)]+)\)\s*$", line)
-                if not m:
-                    errors.append(f"ERROR: {relative}:{lineno}: malformed identifier index heading link")
-                    continue
-                label, target = m.group(1), m.group(2)
-                req = requirements.get((path, label))
-                if not req:
-                    errors.append(f"ERROR: {relative}:{lineno}: missing source for {label}, confirm before removing links")
-                elif ((path.parent / target_base(target)).resolve() != req.path
-                      or target.partition("#")[2] != req.source.partition("#")[2]):
-                    errors.append(f"REPAIRABLE: {relative}:{lineno}: expected source {req.source}")
-                if "#" not in target:
-                    errors.append(f"REPAIRABLE: {relative}:{lineno}: index heading link must include source document fragment; run update_index.py")
-                if target.startswith("@#"):
-                    errors.append(f"ERROR: {relative}:{lineno}: index heading must link to source document section")
-            else:
-                if re.match(r"^##\s+\[[^\]]+\]\([^)]+\)\s*$", line):
-                    errors.append(f"ERROR: {relative}:{lineno}: helper index heading must not be a link")
-                    continue
-                m = re.match(r"^##\s+(.+?)\s*$", line)
-                if not m:
-                    errors.append(f"ERROR: {relative}:{lineno}: malformed helper index heading")
-                    continue
-                label = m.group(1).strip()
-            fragment = slug(label)
-            if fragment in seen:
-                errors.append(f"ERROR: {relative}:{lineno}: duplicate index section '{fragment}'")
-            seen.add(fragment)
-            if kind == "@" and not ID_RE.match(label):
-                errors.append(f"ERROR: {relative}:{lineno}: invalid identifier section '{label}'")
-            if kind == "=" and not label.startswith("=") and not HELPER_RE.match(label):
-                errors.append(f"ERROR: {relative}:{lineno}: invalid helper section '{label}'")
-
+        if not line.strip() or line.startswith("# "):
+            continue
+        if not line.startswith("## "):
+            item = re.match(r"^\s*[-*+]\s+(.+)$", line)
+            link = LINK_RE.fullmatch(item[1].strip()) if item else None
+            if not seen or not link or Path(target_base(link[2])).name not in {"@", "=", "@.md", "=.md"}:
+                errors.append(f"ERROR: {relative}:{lineno}: expected a list link to an index section")
+            continue
+        if kind == "@":
+            m = re.match(r"^##\s+\[([^\]]+)\]\(([^)]+)\)\s*$", line)
+            if not m:
+                errors.append(f"ERROR: {relative}:{lineno}: malformed identifier index heading link")
+                continue
+            label, target = m.group(1), m.group(2)
+            req = requirements.get((path, label))
+            if not req:
+                errors.append(f"ERROR: {relative}:{lineno}: missing source for {label}, confirm before removing links")
+            elif ((path.parent / target_base(target)).resolve() != req.path
+                  or target.partition("#")[2] != req.source.partition("#")[2]):
+                errors.append(f"REPAIRABLE: {relative}:{lineno}: expected source {req.source}")
+            if "#" not in target:
+                errors.append(f"REPAIRABLE: {relative}:{lineno}: index heading link must include source document fragment; run update_index.py")
+            if target.startswith("@#"):
+                errors.append(f"ERROR: {relative}:{lineno}: index heading must link to source document section")
+        else:
+            if re.match(r"^##\s+\[[^\]]+\]\([^)]+\)\s*$", line):
+                errors.append(f"ERROR: {relative}:{lineno}: helper index heading must not be a link")
+                continue
+            m = re.match(r"^##\s+(.+?)\s*$", line)
+            if not m:
+                errors.append(f"ERROR: {relative}:{lineno}: malformed helper index heading")
+                continue
+            label = m.group(1).strip()
+        fragment = slug(label)
+        if fragment in seen:
+            errors.append(f"ERROR: {relative}:{lineno}: duplicate index section '{fragment}'")
+        seen.add(fragment)
+        if kind == "@" and not ID_RE.match(label):
+            errors.append(f"ERROR: {relative}:{lineno}: invalid identifier section '{label}'")
+        if kind == "=" and not label.startswith("=") and not HELPER_RE.match(label):
+            errors.append(f"ERROR: {relative}:{lineno}: invalid helper section '{label}'")
     for match in LINK_RE.finditer(text):
         lineno = text.count("\n", 0, match.start()) + 1
         label, target = match.group(1), match.group(2)

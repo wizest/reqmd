@@ -169,7 +169,8 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When a Markdown heading starts with an [identifier_link](=), the server shall classify the heading and its nested content as a [requirement_section](=).
+- When a Markdown heading starts with a local [identifier_link](=) of the form `[IDENTIFIER](@)`, the server shall start a [requirement_section](=). Other identifier targets in definition headings are errors.
+- A nested heading starts a separate section. Heading depth implies neither attribute inheritance nor a trace relationship.
 - An [identifier_link](=) is a ReqMd Markdown link whose visible text is an identifier and whose target points to `@`, `path/@`, `@#fragment`, or `path/@#fragment`.
 
 ## [REQMD_LSP_GENERAL_SECTION_DETECTION](@) General section detection
@@ -207,7 +208,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- While a fenced code block is open, the server shall not treat Markdown links or heading-like text inside the fence as ReqMd identifiers, helpers, or sections.
+- Inside code spans, indented code blocks and fenced code blocks, the server shall not treat Markdown links or heading-like text as ReqMd identifiers, helpers, or sections. Links in body tables follow normal body rules.
 
 ## [REQMD_LSP_IDENTIFIER_LINK_PARSE](@) Identifier link parsing
 
@@ -244,7 +245,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When a YAML fenced block appears inside a [requirement_section](=), the server shall parse it as [requirement_attributes](=) for that section.
+- The server shall accept at most one YAML mapping as [requirement_attributes](=) immediately after a [requirement_section](=) heading, allowing intervening blank lines.
 - The [requirement_attributes](=) block stores stable metadata such as type, status, priority, source, verification, variant, and owner for the containing requirement section.
 
 ## [REQMD_LSP_INDEX_FILE_CLASSIFICATION](@) Index file classification
@@ -443,7 +444,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When [requirement_attributes](=) cannot be parsed as YAML mapping data, the server shall report diagnostic code `REQMD009`.
+- When [requirement_attributes](=) are misplaced, repeat a block or mapping key, or cannot be parsed as YAML mapping data, the server shall report diagnostic code `REQMD009`.
 
 ## [REQMD_LSP_MISSING_INDEX_SECTION_DIAGNOSTIC](@) Missing index section diagnostic
 
@@ -455,7 +456,8 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When an [identifier_link](=) or significant [helper_link](=) appears in a [requirement_section](=) and the matching [index_section](=) is absent, the server shall report diagnostic code `REQMD010`.
+- When a local identifier definition or body [helper_link](=) appears in a [requirement_section](=) and the matching [index_section](=) is absent, the server shall report diagnostic code `REQMD010`.
+- Resolve references by normalized target index path and exact name. Report undefined body identifiers without creating trace links. Report self-links in indexes as errors and unused helpers as warnings.
 
 ## [REQMD_LSP_GENERAL_SECTION_EXCLUSION](@) General section exclusion
 
@@ -604,7 +606,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When completion is requested inside a ReqMd link target, the server shall offer valid `@`, `=`, `path/@`, `path/=`, `@#fragment`, and `=#fragment` forms according to the current document kind.
+- When completion is requested inside a ReqMd link target, the server shall offer valid `@`, `=`, `path/@`, `path/=`, `@#fragment`, and `=#fragment` forms according to the current document kind. Only `@` is valid for a requirement definition.
 
 ## [REQMD_LSP_HOVER_REQUIREMENT](@) Requirement hover
 
@@ -726,7 +728,8 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
-- When the client executes [update_index_command](=), the server shall add missing identifier and helper [index_section](=) headings inferred from [requirement_section](=) content, add helper usage links to `@.md`, add identifier usage links to `=.md`, and preserve existing relationship list items.
+- When the client executes [update_index_command](=), the server shall add missing identifier and helper [index_section](=) headings inferred from [requirement_section](=) content, add helper usage links to `@.md`, add identifier usage links to `=.md`, and preserve manual identifier relationships and helper mappings.
+- Remove both derived links when a surviving requirement stops using a helper. Keep helper definitions. Report broken references after requirement deletion and require confirmation before removing or retargeting links.
 - The [update_index_command](=) is the server command for adding missing index sections and usage links inferred from requirement sections while preserving existing relationship links.
 
 ## [REQMD_LSP_EXECUTE_VALIDATE_WORKSPACE](@) Validate workspace command

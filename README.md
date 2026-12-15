@@ -12,6 +12,8 @@ ProDoc은 문서의 YAML frontmatter에 `reqmd_prodoc`을 선언해 에이전트
 
 ## 문서
 
+- [ReqMd 요구사항](reqmd/reqmd.md)과 [LSP 요구사항](reqmd/reqmd-lsp.md)은 ReqMd 형식으로 작성한 사양서입니다. 두 사양서의 색인은 [식별자](reqmd/@.md)와 [도움자](reqmd/=.md)로 나뉩니다.
+
 - [`reqmd/markdown_for_requirements.md`](reqmd/markdown_for_requirements.md): ReqMd 핵심 문법과 작성 규칙
 - [`reqmd/quick_start.md`](reqmd/quick_start.md): ReqMd 빠른 시작
 - [`reqmd/programmable_documentation.md`](reqmd/programmable_documentation.md): ProDoc 개념, frontmatter, propagation 규칙
@@ -49,6 +51,18 @@ ProDoc skill은 다음 작업을 돕습니다.
 - `knowledge_files`를 참고한 문서 작성
 - `propagation_docs`에 따른 lateral/upstream/downstream 영향 분석과 전파
 - 전파 과정에서 필요한 ReqMd 색인 갱신
+
+## ReqMd 검증
+
+저장소 루트에서 다음 명령을 실행하면 사양서와 예제를 함께 검사할 수 있습니다.
+
+```sh
+python -m pip install -r .codex/skills/reqmd/requirements.txt
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd
+python -m unittest discover -s tests
+```
+
+문법과 색인 일치 여부는 도구로 확인합니다. 검증 목적의 독립성, 도움자 선정, EARS 표현은 품질 검토에서 확인합니다.
 
 ## 라이선스
 

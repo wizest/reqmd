@@ -1,3 +1,5 @@
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -153,3 +155,41 @@ class ReqMdTests(unittest.TestCase):
         for path, link in (("sw/@.md", "[A](../sw/@#a)"), ("sw/=.md", "[signal](=#signal)")):
             self.write(path, self.read(path) + "- " + link + "\n")
         self.assertEqual(self.tool("validate_reqmd", status=1).count("self-link"), 2)
+
+    def test_index_lists_must_link_to_indexes(self):
+        self.write("sw/a.md", "## [A](@)\nText")
+        self.tool("update_index")
+        original = self.read("sw/@.md")
+        for item in ("- [B](doc.md#b)", "free text", "- [B](other/@.mdx#b)"):
+            self.write("sw/@.md", original + item + "\n")
+            self.assertIn("expected a list link", self.tool("validate_reqmd", status=1))
+
+    def test_copyable_examples(self):
+        docs = SCRIPTS.parents[3] / "reqmd"
+        skill = SCRIPTS.parent / "references/examples.md"
+        for directory, source, start, name in (
+            ("basic", docs / "quick_start.md", 0, "SwReq.md"),
+            ("template", docs / "quick_start.md", 3, "Document.md"),
+            ("skill", skill, 0, "SwReq.md"),
+        ):
+            blocks = re.findall(r"^(`{3,})markdown\n(.*?)^\1$", source.read_text(encoding="utf-8"),
+                                flags=re.M | re.S)
+            (self.root / directory).mkdir()
+            self.assertGreaterEqual(len(blocks), start + 3)
+            for file, (_, body) in zip((name, "@.md", "=.md"), blocks[start:start + 3]):
+                self.write(f"{directory}/{file}", body)
+        self.tool("validate_reqmd")
+
+    def test_repository_documents_are_in_sync(self):
+        docs = SCRIPTS.parents[3] / "reqmd"
+        shutil.copytree(docs, self.root / "docs")
+
+        def snapshot():
+            return {p: p.read_bytes() for p in self.root.rglob("*.md")}
+
+        before = snapshot()
+        self.tool("validate_reqmd")
+        self.tool("reqmd_fix")
+        after = snapshot()
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual([p for p in before if before[p] != after[p]], [])

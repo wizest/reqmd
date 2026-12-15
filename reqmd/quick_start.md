@@ -70,8 +70,6 @@ Verification: Test
 
 ## [SW_BRAKE_LAMP_REQUEST](SwReq.md#sw_brake_lamp_request-브레이크-램프-요청)
 
-- [SYS_BLC_PEDAL_ON](../sys/@#sys_blc_pedal_on)
-- [SWQT_BLC_PEDAL_ON_001](../swqt/@#swqt_blc_pedal_on_001)
 - [brake_pedal_status](=#brake_pedal_status)
 - [brake_lamp_request](=#brake_lamp_request)
 ````
@@ -89,10 +87,12 @@ Verification: Test
 ````markdown
 # Helper Index
 
+## brake_pedal_status
+
+- [SW_BRAKE_LAMP_REQUEST](@#sw_brake_lamp_request)
+
 ## brake_lamp_request
 
-- [=BrakeLampReq](../swdd/=#brakelampreq)
-- [observed_brake_lamp_request](../swqt/=#observed_brake_lamp_request)
 - [SW_BRAKE_LAMP_REQUEST](@#sw_brake_lamp_request)
 ````
 
@@ -118,7 +118,7 @@ Verification: Test
 
 ## 6. 최소 템플릿
 
-새 요구사항을 빠르게 추가할 때는 아래 템플릿을 사용합니다.
+아래 예제는 같은 디렉토리에 `Document.md`, `@.md`, `=.md`를 저장합니다.
 
 ````markdown
 ## [REQ_ID](@) 짧은 제목
@@ -139,7 +139,6 @@ Variant: Common
 ```markdown
 ## [REQ_ID](Document.md#req_id-짧은-제목)
 
-- [RELATED_REQ_ID](../related/@#related_req_id)
 - [target](=#target)
 ```
 
@@ -148,7 +147,6 @@ Variant: Common
 ```markdown
 ## target
 
-- [mapped_target](../swdd/=#mapped_target)
 - [REQ_ID](@#req_id)
 ```
 
@@ -158,4 +156,9 @@ Variant: Common
 
 - 시스템 요구사항, 소프트웨어 요구사항, 설계, 테스트는 경로를 나누어 관리합니다.
 - 관계 종류는 링크 속성보다 경로와 문서 배치로 드러나게 합니다.
-- 반복 검증이 필요하면 `@.md`, `=.md`, YAML, 중복 식별자, fragment를 검사하는 스크립트를 둡니다.
+
+저장소 루트에서 기본 예제를 검사하면 13개 Markdown 파일이 통과합니다. 직접 만든 예제는 마지막 인자를 해당 디렉토리로 바꾸어 확인합니다.
+
+```sh
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example
+```

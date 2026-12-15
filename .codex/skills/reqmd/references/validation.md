@@ -11,7 +11,7 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - Identifiers match `[A-Z][A-Z0-9_]*`.
 - General helpers match `[a-z][a-z0-9_]*`.
 - Implementation helpers start with `=` and are exempt from general helper naming.
-- YAML attributes appear only inside RequirementSection content.
+- Allow one optional YAML mapping immediately after the heading, ignoring blank lines. Reject duplicate keys. Include body tables and skip code spans and blocks when checking links.
 - `@.md` and `=.md` contain no YAML blocks.
 
 ## Indexes
