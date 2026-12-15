@@ -11,7 +11,8 @@ Apply these rules when the request or documents are ambiguous.
 - Create a new helper when the semantics are different, even if names look similar.
 - Use implementation helpers (`=ActualName`) when preserving code, model, port, data dictionary, or generated-symbol names matters.
 - Do not rename implementation helpers to satisfy `snake_case`.
-- Write only one direction of traceability unless project context explicitly requires both.
+- Record identifier-to-identifier and helper-to-helper links once by default. Prefer dependent to dependency when clear. Preserve explicit links in both directions.
+- Generate both index links for each requirement's helper usage from its body.
 - Compute reverse relationships by scanning indexes instead of forcing duplicate links.
 - Do not delete uncertain links. Mark them as review items.
 - When a relationship type is not explicit, infer meaning from path context such as `sys`, `sw`, `swdd`, and `swqt`.

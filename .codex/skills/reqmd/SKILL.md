@@ -14,6 +14,8 @@ ReqMd is normal Markdown with project conventions:
 - General sections do not start with identifiers and are not indexed.
 - Requirement attributes are YAML blocks inside requirement sections.
 - Identifier indexes are named `@.md`; helper indexes are named `=.md`.
+- Default to one link per identifier pair or helper pair, preferably from dependent to dependency. Preserve explicit reciprocal links. Trace in both directions by scanning indexes.
+- Automatically record each requirement's helper usage in both indexes.
 - Index files contain headings and link lists only; do not add YAML attributes to index files.
 - Identifier index headings link to source requirement sections; helper index headings are plain helper names without links.
 

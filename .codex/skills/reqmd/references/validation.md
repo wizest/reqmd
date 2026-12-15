@@ -34,7 +34,8 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - Helpers found in RequirementSection bodies should have `=.md` sections when significant for implementation or verification.
 - Helpers that appear only in GeneralSection content are not required in `=.md`.
 - Requirement-to-test and requirement-to-design links should be present when those artifacts exist.
-- Reverse relationships may be computed; missing reverse links are not necessarily errors.
+- Check that identifier pairs and helper pairs can be traced both ways by scanning indexes. Require reciprocal links only when project policy mandates them.
+- Always require both index links for helper usage in a requirement body.
 
 ## Quality
 
