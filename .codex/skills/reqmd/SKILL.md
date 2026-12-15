@@ -13,6 +13,7 @@ Start with task_context. Pass {} for project validation or {"selector":"SW_BLC_C
 
 - ambiguous → use the requested path or show candidates and ask. not_found → search_symbols. conflict or missing_source → stop edits and inspect diagnostics.
 - check_scope → verify root. review → validate_requirements. check_warnings → report warnings. preview_indexes → inspect proposed repairs.
+- Read diagnostics in priority order. For saved files use validate_requirements with {"limit":3} and offset as needed. Check evidence against source, follow fix and verify. Examples are illustrative. Never copy placeholder names. For blocked drafts use the returned diagnostics and retry the draft before saving.
 - truncated → fetch needed details. Page to total for complete lists. For sectionTruncated read get_requirement and, if still partial, the source.
 - Use find_references for occurrences, analyze_impact for shortest direct and indirect paths, get_related_context for excerpts, compare_baseline for Git losses. Trace explicit index edges both ways. Nesting and mentions imply no traceability.
 

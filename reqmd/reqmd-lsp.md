@@ -330,6 +330,9 @@ Verification: Test
 
 - When analysis completes for an open document, the server shall publish LSP diagnostics with stable diagnostic codes, severity, message, range, and optional related information.
 
+- Each diagnostic shall provide the affected file and line, a cause, validator evidence, a proposed correction, an example where applicable, and a verification step. Publish human-readable Korean text and structured data with a stable rule name and next action.
+- Prioritize source errors, unresolved review items, repairable index findings, then warnings. Do not suggest deleting unused definitions or inventing manual links. Preserve the first actionable finding in bounded task summaries where space permits.
+
 ## [REQMD_LSP_IDENTIFIER_NAME_DIAGNOSTIC](@) Identifier name diagnostic
 
 ```yaml

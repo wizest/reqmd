@@ -105,3 +105,10 @@
 - 오류별 한국어 원인·수정 방법·예시·다음 행동·재검증을 vscode/server/guidance.py에 정의했다. model.py, task_context.py, features.py, .codex/skills/reqmd/bridge/{client,server}.py에서 같은 안내를 사용한다. scripts/{update_index,validate_reqmd}.py는 실제 본문 링크와 제목 및 YAML 블록 위치를 기록한다.
 - 코드가 아닌 일반 링크와 앵커 오류를 구분하고, 색인 보정을 제안할 수 있는 경우에만 해당 빠른 수정을 표시한다. tests/{test_lsp,test_mcp}.py의 추가 테스트 3개 및 Ruff 통과. 기존 회귀 테스트 50개도 중간 확인했다.
 - 완료 2026-12-15T22:42:19Z. vscode/package*.json, vscode/test-host.cjs에 0.2.2 버전과 실제 진단 표시 검사 반영. 다음 단계는 스킬·사양 동기화와 전체 검증이다.
+
+## 12. 스킬 및 에디터 안내 동기화
+
+- 시작 2026-12-15T22:42:19Z. 사양과 도구 사용 지침에 상세 조회·수정 순서와 예시의 한계를 명시하고 전체 테스트와 설치본을 확인한다.
+- 변경 파일은 .codex/skills/reqmd/SKILL.md와 references/mcp.md, README.md, reqmd/reqmd-lsp.md, vscode/{README,DIAGNOSTICS}.md이다. 실제 LSP의 5가지 출력 예시를 기록했다.
+- 회귀 테스트 53개 통과, 문서 70개 오류·경고 0건, 색인 변경안 0건. Codex MCP 9개 호출, VS Code Linux 호스트에서 설치본의 한국어 수정 안내 표시 및 VSIX 내부 모듈 원본 일치 확인.
+- 완료 2026-12-15T22:43:14Z. 이번 구현의 남은 작업은 없다. 실제 30B 모델의 수정 성공률 비교는 해당 모델 환경 확보 후 진행할 과제다.
