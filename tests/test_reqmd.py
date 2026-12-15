@@ -35,7 +35,10 @@ class ReqMdTests(unittest.TestCase):
         self.tool("reqmd_fix")
         self.assertIn("[signal](../sys/=#signal)", self.read("sw/@.md"))
         self.assertIn("[A](../sw/@#a)", self.read("sys/=.md"))
-        self.assertNotIn("sys/", self.tool("analyze_impact", "sw/=#signal"))
+        report = self.tool("analyze_impact", "sw/=#signal")
+        self.assertIn("confirmed direct depth=1: sw/@.md#a", report)
+        self.assertIn("confirmed indirect depth=2: sys/=.md#signal", report)
+        self.assertNotIn("direct depth=1: sys/", report)
         self.assertIn("No index changes", self.tool("update_index"))
         self.write("sw/@.md", self.read("sw/@.md").replace("- [signal](../sys/=#signal)", ""))
         self.assertIn("missing link", self.tool("validate_reqmd", status=1))
@@ -193,3 +196,59 @@ class ReqMdTests(unittest.TestCase):
         after = snapshot()
         self.assertEqual(before.keys(), after.keys())
         self.assertEqual([p for p in before if before[p] != after[p]], [])
+
+    def test_scope_resolves_external_links(self):
+        self.write("sys/a.md", "## [B](@)\nText")
+        self.write("sw/a.md", "## [A](@)\n[B](../sys/@) [signal](../sys/=)")
+        self.tool("reqmd_fix")
+        self.write("sys/bad.md", "## [BAD](@)\n[UNKNOWN](@)")
+        self.tool("validate_reqmd", "--target", "sw")
+        self.tool("validate_reqmd", "--target", "..", status=2)
+        self.write("sys/a.md", "Text")
+        self.assertIn("unknown identifier B", self.tool("validate_reqmd", "--target", "sw", status=1))
+
+    def test_ambiguous_query_requires_selection(self):
+        for folder in ("sys", "sw"):
+            self.write(folder + "/a.md", "## [A](@)\nText")
+        self.tool("reqmd_fix")
+        result = self.tool("analyze_impact", "A", status=2)
+        for folder in ("sys", "sw"):
+            self.assertIn(folder + "/@.md#a", result)
+        self.assertNotIn("sys/", self.tool("analyze_impact", "sw/@#a"))
+
+    def test_cycle_and_reverse_edges(self):
+        self.write("sw/a.md", "".join(f"## [{name}](@)\nText\n" for name in "ABCD"))
+        self.write("sw/@.md", "".join(
+            f"## [{a}](a.md#{a.lower()})\n- [{b}](@#{b.lower()})\n"
+            for a, b in zip("ABCD", "BCDA")))
+        self.tool("validate_reqmd")
+        report = self.tool("analyze_impact", "A")
+        self.assertEqual(report.count("confirmed direct"), 2)
+        self.assertIn("confirmed direct depth=1: sw/@.md#d", report)
+        self.assertEqual(report.count("confirmed indirect"), 1)
+        self.assertIn("depth=2: sw/@.md#c", report)
+
+    def test_move_preserves_links_and_code(self):
+        self.write("sw/a.md", "## [A](@) Name\n[B](@) [signal](=)\n### [B](@)\n[A](@)\n")
+        self.write("sys/c.md", "## [C](@)\n[A](../sw/@) `[A](../sw/@)`\n")
+        self.tool("reqmd_fix")
+        self.write("sw/@.md", self.read("sw/@.md").replace(
+            "- [signal]", "- [B](@#b)\n- [signal]") + "- [A](@#a)\n")
+        args = ("move_requirement", "sw/@#a", "sw/control/Control.md")
+        self.tool(*args)
+        self.assertFalse((self.root / args[-1]).exists())
+        self.tool(*args, "--apply")
+        self.assertIn("[B](../@) [signal](../=)", self.read(args[-1]))
+        self.assertIn("[A](control/@)", self.read("sw/a.md"))
+        self.assertIn("[A](../sw/control/@) `[A](../sw/@)`", self.read("sys/c.md"))
+        self.assertIn("[B](../@#b)", self.read("sw/control/@.md"))
+        self.assertIn("[A](control/@#a)", self.read("sw/@.md"))
+        self.assertIn("[A](control/@#a)", self.read("sw/=.md"))
+        self.tool("validate_reqmd")
+
+    def test_move_rejects_collision(self):
+        for folder in ("sys", "sw"):
+            self.write(folder + "/a.md", "## [A](@)\nText")
+        self.tool("reqmd_fix")
+        self.tool("move_requirement", "sw/@#a", "sys/a.md", "--apply", status=2)
+        self.assertEqual(self.read("sw/a.md"), "## [A](@)\nText")

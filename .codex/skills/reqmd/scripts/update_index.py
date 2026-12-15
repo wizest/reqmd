@@ -172,33 +172,36 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
     return found
 
 
-def scan(root: Path, errors: list[str]) -> dict[tuple[Path, str], Requirement]:
+def scan(root: Path, errors: list[str], scope: Path | None = None) -> dict[tuple[Path, str], Requirement]:
+    scope = scope or root
     requirements = {}
     anchors = {}
 
     def register(index, name):
         key = (index, anchor(name))
         previous = anchors.setdefault(key, name)
-        if previous != name or not key[1]:
+        if index.is_relative_to(scope) and (previous != name or not key[1]):
             errors.append(f"ERROR: {index}: invalid or conflicting anchor: {previous}, {name}")
 
     for doc in sorted(root.rglob("*.md")):
+        diagnostics = errors if doc.is_relative_to(scope) else []
         if not doc.resolve().is_relative_to(root):
-            errors.append(f"ERROR: outside root: {doc}")
+            diagnostics.append(f"ERROR: outside root: {doc}")
             continue
         if doc.name == "=.md":
             for name in re.findall(r"^##[ \t]+(.+)$", read_text(doc), re.M):
                 register(doc, LINK_RE.sub(r"\1", name).strip())
         elif doc.name != "@.md":
-            for req in collect_requirements(doc, errors):
+            for req in collect_requirements(doc, diagnostics):
                 key = (doc.parent / "@.md", req.req_id)
                 if key in requirements:
-                    errors.append(f"ERROR: {doc}: duplicate identifier {req.req_id} (also {requirements[key].path})")
+                    diagnostics.append(f"ERROR: {doc}: duplicate identifier {req.req_id} (also {requirements[key].path})")
                 requirements[key] = req
     for req in requirements.values():
         for index, name in sorted(req.helpers):
             if not index.is_relative_to(root) or not index.parent.is_dir():
-                errors.append(f"ERROR: {req.path}: invalid helper path {index}")
+                if req.path.is_relative_to(scope):
+                    errors.append(f"ERROR: {req.path}: invalid helper path {index}")
             else:
                 register(index, name)
     return requirements

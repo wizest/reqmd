@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import re
-from update_index import index_path
+from collections import deque
 from pathlib import Path
+
+from update_index import index_path
 
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -102,34 +104,51 @@ def main() -> int:
 
     root = Path(args.root).resolve()
     sections = collect_indexes(root)
+    def display(key):
+        return f"{rel(key[0], root)}#{key[1]}"
+
+    nodes = {(s["path"], s["slug"]): s for s in sections}
     selected = set()
     for term in args.terms:
         if "#" in term:
             base, fragment = term.split("#", 1)
-            selected.add((index_path(root / "query", base), fragment))
+            candidates = {(index_path(root / "query", base), fragment)} & nodes.keys()
         else:
-            selected.update((s["path"], s["slug"]) for s in sections
-                            if term in (s["label"], s["slug"]))
-    direct, reverse = [], []
-    for section in sections:
-        if (section["path"], section["slug"]) in selected:
-            direct.append(section)
-        elif any((index_path(section["path"], dest), dest.partition("#")[2]) in selected
-                 for _, dest in section["links"]):
-            reverse.append(section)
+            candidates = {key for key, s in nodes.items() if term in (s["label"], s["slug"])}
+        if len(candidates) != 1:
+            print(f"Ambiguous: {term}; select a path:" if candidates else f"Unknown: {term}")
+            for key in sorted(candidates):
+                print(display(key))
+            return 2
+        selected.update(candidates)
 
-    print("confirmed:")
-    for section in direct:
-        print(f"- {section['label']} ({rel(section['path'], root)}#{section['slug']})")
-        for label, target in section["links"]:
-            print(f"  - {label} -> {target}")
+    graph = {key: set() for key in nodes}
+    broken = set()
+    for key, section in nodes.items():
+        for label, dest in section["links"]:
+            other = (index_path(key[0], dest), dest.partition("#")[2])
+            if other not in nodes or nodes[other]["label"] != label:
+                broken.add((key, dest))
+                continue
+            graph[key].add(other)
+            graph[other].add(key)
 
-    print("inferred:")
-    for section in reverse:
-        print(f"- {section['label']} ({rel(section['path'], root)}#{section['slug']})")
-
-    print("review needed:")
-    print("- Semantic impact beyond indexed links was not inferred by this script.")
+    for start in sorted(selected):
+        print(f"source: {display(start)}")
+        distance = {start: 0}
+        queue = deque([start])
+        while queue:
+            here = queue.popleft()
+            for other in sorted(graph[here]):
+                if other in distance:
+                    continue
+                depth = distance[other] = distance[here] + 1
+                queue.append(other)
+                kind = "direct" if depth == 1 else "indirect"
+                print(f"confirmed {kind} depth={depth}: {display(other)} via {display(here)}")
+        for key, dest in sorted(broken):
+            if key in distance:
+                print(f"review needed: {display(key)} -> {dest}")
     return 0
 
 

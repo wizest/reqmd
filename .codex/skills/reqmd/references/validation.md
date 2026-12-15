@@ -4,6 +4,8 @@ Run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible.
 
 Treat validation output as the primary repair guide. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
 
+When checking a subtree use `validate_reqmd.py ROOT --target DIR`. Resolve links across ROOT. Treat duplicate definitions in a current path as errors. Historical reuse is discouraged and does not require a Git lookup. Allow cycles between distinct nodes.
+
 ## Syntax
 
 - Requirement headings use only local `[IDENTIFIER](@)`.

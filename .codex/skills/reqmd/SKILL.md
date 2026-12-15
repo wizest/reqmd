@@ -54,7 +54,7 @@ When uncertain:
 - Keep existing identifiers, helpers, implementation helpers, and semantic links unchanged.
 - Add missing helper usage links inferred from RequirementSection bodies.
 - Do not delete or rename links to make validation pass; report uncertain links instead.
-- For impact analysis, report `confirmed`, `inferred`, and `review needed` groups separately.
+- Ask the user to choose a qualified candidate for ambiguous names. Follow all explicit links both ways, handling cycles once per origin. Report shortest direct and indirect paths separately.
 - Do not invent cross-directory impact links. Only report links already found in indexes or source sections.
 
 ## Core Rules
@@ -85,6 +85,8 @@ Index files use different fragment targets. Keep them separate.
 - `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` runs the standard repair pipeline: `update_index.py`, `repair_index_links.py`, then `validate_reqmd.py`.
 - `python .codex\skills\reqmd\scripts\update_index.py <root>` adds missing sections and synchronizes both directions of usage. Remove stale usage only for still-defined requirements. Preserve helper headings and manual relationships. It skips GeneralSection content.
 - `python .codex\skills\reqmd\scripts\repair_index_links.py <root>` repairs bare index links such as `@`, `=`, `path/@`, and `path/=` when the target index section already exists.
-- `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` accepts names or root-relative targets like `sys/=#signal` and reports existing indexed impact links as `confirmed`, reverse indexed matches as `inferred`, and leaves semantic gaps as `review needed`.
+- `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` accepts names or root-relative targets like `sys/=#signal` and reports confirmed direct and indirect connectivity. Review semantic impact separately.
+- Use `validate_reqmd.py ROOT --target DIR` for scoped checks with full-root resolution.
+- Use `move_requirement.py ROOT sw/@#control new/Doc.md` for explicit moves. Preview first and add `--apply` to execute an authorized move. Preserve identity and record history in Git. Avoid reusing deleted identifiers as a recommendation only.
 
 Review script output before relying on it for traceability semantics.

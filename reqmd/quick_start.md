@@ -162,3 +162,17 @@ Variant: Common
 ```sh
 python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example
 ```
+
+## 8. 부분 검증과 영향 분석, 이동 미리보기
+
+저장소 루트에서 다음 명령을 실행합니다. 첫 번째 명령은 기본 예제 전체에서 링크를 해석하며 `sw`만 검사합니다. 마지막 명령은 파일을 변경하지 않습니다.
+
+```sh
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example --target sw
+python .codex/skills/reqmd/scripts/analyze_impact.py reqmd/example 'sw/@#sw_blc_control'
+python .codex/skills/reqmd/scripts/move_requirement.py reqmd/example 'sw/@#sw_blc_control' sw/control/Control.md
+```
+
+이름이 중복되면 출력된 후보 중 하나를 경로와 함께 지정합니다. 직접·간접 연결은 최단 거리로 구분합니다. 확인된 경로를 바탕으로 실제 변경 필요성을 검토합니다.
+
+이동을 적용하려면 마지막 명령에 `--apply`를 추가합니다. 선택한 제목과 본문만 이동하며 뒤따르는 제목은 그대로 둡니다. 변경 이력은 Git에서 관리합니다. 삭제된 식별자의 재사용은 피하도록 권장합니다.

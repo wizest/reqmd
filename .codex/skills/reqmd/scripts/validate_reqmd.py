@@ -108,16 +108,19 @@ def collect_index_links(root: Path) -> dict[Path, dict[str, set[tuple[Path, str]
     return index_links
 
 
-def validate(root: Path) -> tuple[list[str], list[str]]:
+def validate(root: Path, scope: Path | None = None) -> tuple[list[str], list[str]]:
     root = root.resolve()
+    scope = scope or root
     errors: list[str] = []
     warnings: list[str] = []
     sections = collect_index_sections(root)
     index_links = collect_index_links(root)
-    source_requirements = scan(root, errors)
+    source_requirements = scan(root, errors, scope)
 
     used = {helper for req in source_requirements.values() for helper in req.helpers}
     for path, names in sections.items():
+        if not path.is_relative_to(scope):
+            continue
         relative = rel(path, root)
         validate_index_file(path, root, read_text(path), sections, errors, source_requirements)
         for n in sorted(stale_usage_lines(path, source_requirements)):
@@ -129,6 +132,8 @@ def validate(root: Path) -> tuple[list[str], list[str]]:
                 warnings.append(f"{relative}: unused helper {name}")
 
     for (ids, name), req in source_requirements.items():
+        if not req.path.is_relative_to(scope):
+            continue
         location = rel(req.path, root)
         if name not in sections.get(ids, set()):
             errors.append(f"REPAIRABLE: {location}: missing identifier section {name}")
@@ -238,6 +243,7 @@ def validate_index_file(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate ReqMd documents")
     parser.add_argument("root", nargs="?", default=".", help="Requirement root to validate")
+    parser.add_argument("--target", default=".", help="Directory relative to the project root")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
@@ -245,7 +251,10 @@ def main() -> int:
         print(f"ERROR: root does not exist: {root}", file=sys.stderr)
         return 2
 
-    errors, warnings = validate(root)
+    scope = (root / args.target).resolve()
+    if not scope.is_dir() or not scope.is_relative_to(root):
+        parser.error("--target must be a directory within root")
+    errors, warnings = validate(root, scope)
     for warning in warnings:
         print(f"WARNING: {warning}")
     for error in errors:
@@ -254,7 +263,7 @@ def main() -> int:
     if errors:
         print(f"FAILED: {len(errors)} error(s), {len(warnings)} warning(s)")
         return 1
-    print(f"OK: {len(markdown_files(root))} markdown file(s) checked")
+    print(f"OK: {len(markdown_files(scope))} markdown file(s) checked")
     return 0
 
 

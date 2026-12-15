@@ -112,3 +112,15 @@ After:
 ## [SW_BLC_PEDAL_ON](SwReq.md#sw_blc_pedal_on-brake-pedal-pressed-handling)
 
 ```
+
+## Scoped validation and impact
+
+From the repository root, run these commands. The move is a preview.
+
+```sh
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example --target sw
+python .codex/skills/reqmd/scripts/analyze_impact.py reqmd/example 'sw/@#sw_blc_control'
+python .codex/skills/reqmd/scripts/move_requirement.py reqmd/example 'sw/@#sw_blc_control' sw/control/Control.md
+```
+
+A confirmed connection in either direction establishes traceability. Review whether the connected item actually needs a change.

@@ -58,7 +58,11 @@ Use this workflow for all ReqMd edits.
 4. Follow `=.md` links to related helpers, implementation helpers, and observed test values only when the script output needs local explanation.
 5. Stop at indexed links and source-section links; do not infer new cross-directory links.
 6. Report impacted requirements, design items, tests, and implementation symbols separately.
-7. Separate results into `confirmed`, `inferred`, and `review needed`.
+7. For ambiguous names, show candidates and await selection. Report direct and indirect confirmed connections separately. Review unresolved links and actual change needs.
+
+## Move a requirement
+
+Preview an explicit move with `move_requirement.py ROOT path/@#id destination/Doc.md`. Check the affected files, then use `--apply` for the authorized move. This moves one heading and its body, excluding following headings. Verify the full project afterward.
 
 ## Validate
 
@@ -68,4 +72,4 @@ Run:
 python .codex\skills\reqmd\scripts\validate_reqmd.py reqmd
 ```
 
-Use the project root or a specific requirement root as the argument.
+Pass the full project root. Add `--target sw` to limit diagnostics to a subtree.

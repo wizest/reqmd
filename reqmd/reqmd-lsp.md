@@ -682,6 +682,15 @@ Verification: Test
 
 - When diagnostic `REQMD006` is reported, the server shall offer a [code_action](=) that removes only the YAML fenced block from the [index_file](=).
 
+## [REQMD_LSP_EXPLICIT_MOVE](@) Explicit requirement move
+
+- On an explicit move, the server shall preserve identity, update source and index references across the workspace, and reject destination collisions before applying edits. Treat reuse of deleted identifiers as advisory. Keep history in Git by default.
+
+## [REQMD_LSP_IMPACT_SCOPE](@) Impact traversal
+
+- When a name is ambiguous, the server shall present qualified candidates for selection before traversal.
+- Traverse explicit links in both directions as confirmed evidence. Allow cycles, visit each reachable node once per origin and distinguish direct from indirect connections by shortest distance.
+
 ## [REQMD_LSP_RENAME_IDENTIFIER](@) Identifier rename
 
 ```yaml
@@ -742,6 +751,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
+- When diagnostics are scoped to a subdirectory, resolve links against the full project root.
 - When the client executes [validate_workspace_command](=), the server shall analyze all discovered ReqMd Markdown files and publish diagnostics for open files plus a summary notification.
 - The [validate_workspace_command](=) is the server command that reruns ReqMd validation across discovered requirement paths and reports diagnostics plus a workspace-level summary.
 

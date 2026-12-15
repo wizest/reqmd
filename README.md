@@ -42,7 +42,8 @@ ReqMd skill은 다음 작업을 돕습니다.
 - 요구사항 섹션 작성 및 수정
 - `@.md` identifier index와 `=.md` helper index 갱신
 - Markdown fragment link 검증
-- 요구사항 traceability와 영향 분석
+- 프로젝트 루트 기준 부분 검증과 명시적인 요구사항 이동
+- 양방향 추적과 직접·간접 영향 분석
 
 ProDoc skill은 다음 작업을 돕습니다.
 
