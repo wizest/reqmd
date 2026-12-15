@@ -89,3 +89,11 @@
 - 변경 파일은 .codex/skills/reqmd 아래 SKILL.md, references/{mcp,workflows}.md, bridge/server.py, scripts/update_index.py, vscode/server/task_context.py, vscode/package*.json, reqmd/{reqmd,reqmd-lsp}.md, README.md, tests/test_mcp.py이다. 상세 조회와 편집 규칙을 보강한 지침은 2,481바이트로 377c671의 8,320바이트보다 약 70% 작다.
 - 경량화 전 377c671과 동일 문서에서 기존 8개 도구의 28개 요청 결과가 일치했다. MCP 테스트 14개, Ruff, git diff --check 통과.
 - 완료 2026-12-15T22:34:59Z. vscode/test-host.cjs에 패키지의 누락 검토 확인도 추가했다. 다음 단계는 버전별 문항 회귀 비교기 및 전체 검증이다.
+
+## 10. 성능 회귀 비교 및 0.2.1 검증
+
+- 시작 2026-12-15T22:34:59Z. 이전에 맞힌 문항을 잃었는데 총점만 같아 통과하는 경우를 검출하는 평가 도구와 테스트를 추가한다. 최종 VSIX 및 소스도 확인한다.
+- 테스트 자료와 채점기 변경은 tests/{SKILL_EVAL.md,skill_eval.py,test_skill_eval.py}이다. 기존 6문항과 새 4문항을 구분하고 --baseline-answers로 정답에서 오답으로 바뀐 문항을 나열한다. 합계가 같은 5/6 입력 두 개로 회귀와 개선을 각각 검출했다.
+- 사양서 수정 후 377c671과 비교를 반복하니 Git 영향 대상은 같아도 출발점 순서가 달랐다. .codex/skills/reqmd/bridge/client.py에서 페이지를 나누기 전 거리와 ID로 정렬하고 tests/test_mcp.py에 확인 절차를 추가했다. 동일 문서에서 정렬을 통일해 대조한 결과 8개 기존 도구의 28개 요청이 일치했다. Git 영향 항목 81개 전체를 포함했다.
+- 회귀 테스트 50개, 확장 LSP 기준값 10/10, Codex MCP 9개 호출, VS Code Linux 호스트 0.2.1 초안 누락 검토, 패키지 내부 파이썬 파일 대조, Ruff와 공백 검사를 통과했다. 문서 70개 오류·경고 0건, 색인 변경안 0건.
+- 완료 2026-12-15T22:37:39Z. 실제 30B 모델과 기준 응답이 없어 모델 수준의 정확도와 응답 시간 유지는 미검증이다. 다음 검증은 동일 설정의 모델로 두 버전의 답변을 수집해 문항별로 대조하는 것이다.

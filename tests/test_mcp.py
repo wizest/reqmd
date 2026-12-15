@@ -107,7 +107,16 @@ class MCPTest(unittest.TestCase):
         self.assertGreater(self.call("validate_requirements")["errors"], 0)
         preview = self.call("preview_indexes")
         self.assertIn("NEW_ITEM", str(preview["items"]))
-        changes = self.call("compare_baseline")["changes"]
+        comparison = self.call("compare_baseline", limit=100)
+        impact = comparison["impact"]["items"]
+        self.assertGreater(len(impact), 2)
+        self.assertEqual(
+            impact, sorted(impact, key=lambda row: (row["depth"], row["id"]))
+        )
+        self.assertEqual(
+            self.call("compare_baseline", limit=2)["impact"]["items"], impact[:2]
+        )
+        changes = comparison["changes"]
         self.assertEqual(changes["items"], [dict(path="sw/SwReq.md", kind="modified")])
         self.assertEqual(before, snapshot())
 

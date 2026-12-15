@@ -241,7 +241,10 @@ class LanguageServer:
             if tool == "compare_baseline":
                 result = self.send("reqmd/baseline", dict(revision=revision))
                 result["impact"] = [
-                    dict(id=k, depth=d) for k, d in result["impact"].items()
+                    dict(id=k, depth=d)
+                    for k, d in sorted(
+                        result["impact"].items(), key=lambda pair: (pair[1], pair[0])
+                    )
                 ]
                 return {k: page(v) for k, v in result.items()}
             nodes = {
