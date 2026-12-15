@@ -16,21 +16,28 @@ def blocks(text):
     """Yield offsets and types for headings and protected code blocks."""
     offset = 0
     fence = None
+    paragraph = False
     for line in text.splitlines(keepends=True):
         end = offset + len(line)
         if fence:
             if fence.fullmatch(line):
                 yield start, end, "code"
                 fence = None
+        elif not paragraph and line.startswith(("    ", "\t")):
+            yield offset, end, "code"
         elif match := FENCE_RE.match(line):
+            paragraph = False
             start = offset
             marker = match[1]
             fence = re.compile(r"\s*" + marker[0] + "{" + str(len(marker)) + r",}\s*")
         elif HEADING_RE.match(line):
+            paragraph = False
             yield offset, end, "heading"
-        elif line.startswith(("    ", "\t")):
-            yield offset, end, "code"
+        else:
+            paragraph = bool(line.strip())
         offset = end
+    if fence:
+        yield start, offset, "code"
 
 
 def extract(path, name):
@@ -70,8 +77,8 @@ def rewrite(text, source, dest, old, new, name):
     def prose(chunk):
         parts = []
         cursor = 0
-        for code in INLINE_CODE.finditer(chunk):
-            parts.extend([LINK_RE.sub(link, chunk[cursor:code.start()]), code[0]])
+        for code in INLINE_CODE.finditer(chunk.replace("\n", " ")):
+            parts.extend([LINK_RE.sub(link, chunk[cursor:code.start()]), chunk[code.start():code.end()]])
             cursor = code.end()
         return "".join(parts) + LINK_RE.sub(link, chunk[cursor:])
 

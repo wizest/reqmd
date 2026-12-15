@@ -376,8 +376,15 @@ async function run(command: string, arg?: string, id?: string) {
     case "refresh":
       return s.reload();
     case "validate": {
-      const count = await s.ask<number>("reqmd/validate");
-      void v.window.showInformationMessage("ReqMd • 진단 " + count + "건");
+      const report = await s.ask<{
+        errors: number;
+        warnings: number;
+        repairable: number;
+      }>("reqmd/validate", { summary: true });
+      const message = `ReqMd • 구조 검증 오류 ${report.errors}건 (수정 제안 가능 ${report.repairable}건), 경고 ${report.warnings}건`;
+      if (report.errors || report.warnings)
+        void v.window.showWarningMessage(message);
+      else void v.window.showInformationMessage(message);
       return v.commands.executeCommand("workbench.actions.view.problems");
     }
     case "move": {

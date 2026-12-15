@@ -75,6 +75,17 @@ def serve(reader, writer):
     db = None
     published = set()
     deadline = None
+    shutting_down = False
+
+    def publish(results):
+        nonlocal published
+        for path in published | set(results):
+            payload = dict(uri=db.uri(path), diagnostics=results.get(path, []))
+            if path in db.versions:
+                payload["version"] = db.versions[path]
+            send(method="textDocument/publishDiagnostics", params=payload)
+        published = set(results)
+
     while True:
         try:
             msg = inbox.get(
@@ -92,14 +103,7 @@ def serve(reader, writer):
                     results = db.diagnostics()
                     if generation != version:
                         continue
-                    for path in published | set(results):
-                        payload = dict(
-                            uri=db.uri(path), diagnostics=results.get(path, [])
-                        )
-                        if path in db.versions:
-                            payload["version"] = db.versions[path]
-                        send(method="textDocument/publishDiagnostics", params=payload)
-                    published = set(results)
+                    publish(results)
             except Exception:
                 traceback.print_exc(file=sys.stderr)
             continue
@@ -109,6 +113,12 @@ def serve(reader, writer):
         rid = msg.get("id")
         try:
             result = None
+            if shutting_down:
+                if rid is not None:
+                    send(
+                        id=rid, error=dict(code=-32600, message="Server has shut down")
+                    )
+                continue
             if rid in cancelled:
                 cancelled.discard(rid)
                 send(id=rid, error=dict(code=-32800, message="Cancelled"))
@@ -125,6 +135,7 @@ def serve(reader, writer):
                 db.load()
                 deadline = time.monotonic()
             elif method == "shutdown":
+                shutting_down = True
                 deadline = None
             elif method in (
                 "textDocument/didOpen",
@@ -137,6 +148,12 @@ def serve(reader, writer):
                     db.versions.pop(path, None)
                     db.reload(path)
                 else:
+                    if (
+                        method.endswith("Change")
+                        and path in db.versions
+                        and doc["version"] <= db.versions[path]
+                    ):
+                        continue
                     text = doc.get("text", db.text.get(path, ""))
                     for change in params.get("contentChanges", []):
                         r = change.get("range")
@@ -159,8 +176,13 @@ def serve(reader, writer):
                         continue
                 deadline = time.monotonic() + 0.15
             elif method == "reqmd/validate":
-                deadline = time.monotonic()
-                result = sum(map(len, db.diagnostics().values()))
+                results = db.diagnostics()
+                publish(results)
+                result = (
+                    db.summary(results)
+                    if params.get("summary")
+                    else sum(map(len, results.values()))
+                )
             elif rid is not None:
                 result = request(db, method, params)
             if rid is not None:

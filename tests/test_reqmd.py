@@ -66,6 +66,12 @@ class ReqMdTests(unittest.TestCase):
         self.assertIn("duplicate identifier", self.tool("reqmd_fix", status=1))
         self.assertFalse((self.root / "sw/@.md").exists())
 
+    def test_invalid_body_links_block_index_writes(self):
+        for link, error in [("[Bad](=)", "invalid helper"), ("[signal](=#wrong)", "disagrees"), ("[A](@#wrong)", "disagrees")]:
+            self.write("sw/a.md", "## [A](@)\n" + link)
+            self.assertIn(error, self.tool("reqmd_fix", status=1))
+            self.assertFalse((self.root / "sw/@.md").exists())
+
     def test_anchor_conflict_before_writes(self):
         self.write("sw/a.md", "## [A](@)\n[=Lamp](=) [=lamp](=)")
         self.assertIn("conflicting anchor", self.tool("update_index", status=1))

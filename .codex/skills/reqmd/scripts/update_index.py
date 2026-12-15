@@ -114,7 +114,13 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
         if current and body:
             text = INLINE_CODE.sub(" ", " ".join(body))
             for label, target in iter_links(text):
+                if not (is_helper_target(target) or is_identifier_target(target)):
+                    continue
+                if "#" in target and target.partition("#")[2] != anchor(label):
+                    errors.append(f"ERROR: {doc}: label {label} disagrees with {target}")
                 if is_helper_target(target):
+                    if not label.startswith("=") and not re.fullmatch(r"[a-z][a-z0-9_]*", label):
+                        errors.append(f"ERROR: {doc}: invalid helper name '{label}'")
                     current.helpers.add((index_path(doc, target), label))
                 elif is_identifier_target(target):
                     current.references.add((index_path(doc, target), label))
@@ -177,11 +183,11 @@ def scan(root: Path, errors: list[str], scope: Path | None = None, *, parsed=Non
     requirements = {}
     anchors = {}
 
-    def register(index, name):
+    def register(index, name, source):
         key = (index, anchor(name))
         previous = anchors.setdefault(key, name)
         if index.is_relative_to(scope) and (previous != name or not key[1]):
-            errors.append(f"ERROR: {index}: invalid or conflicting anchor: {previous}, {name}")
+            errors.append(f"ERROR: {source}: invalid or conflicting anchor in {index}: {previous}, {name}")
 
     for doc in sorted(root.rglob("*.md")):
         diagnostics = errors if doc.is_relative_to(scope) else []
@@ -190,7 +196,7 @@ def scan(root: Path, errors: list[str], scope: Path | None = None, *, parsed=Non
             continue
         if doc.name == "=.md":
             for name in re.findall(r"^##[ \t]+(.+)$", read_text(doc), re.M):
-                register(doc, LINK_RE.sub(r"\1", name).strip())
+                register(doc, LINK_RE.sub(r"\1", name).strip(), doc)
         elif doc.name != "@.md":
             if parsed is None:
                 entries = collect_requirements(doc, diagnostics)
@@ -212,7 +218,7 @@ def scan(root: Path, errors: list[str], scope: Path | None = None, *, parsed=Non
                 if req.path.is_relative_to(scope):
                     errors.append(f"ERROR: {req.path}: invalid helper path {index}")
             else:
-                register(index, name)
+                register(index, name, req.path)
     return requirements
 
 

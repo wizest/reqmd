@@ -142,8 +142,6 @@ def validate(root: Path, scope: Path | None = None, *, parsed=None) -> tuple[lis
             if (index, label) not in source_requirements:
                 errors.append(f"ERROR: {location}: unknown identifier {label} in {index}")
         for helpers, helper in sorted(req.helpers):
-            if not helper.startswith("=") and not HELPER_RE.fullmatch(helper):
-                errors.append(f"ERROR: {location}: invalid helper name '{helper}'")
             for source, label, dest, other in (
                 (ids, name, helpers, helper), (helpers, helper, ids, name)
             ):

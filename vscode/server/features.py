@@ -227,7 +227,7 @@ def rename(db, hit, new):
 def request(db, method, params):
     db.build()
     if method == "reqmd/nodes":
-        return db.nodes()
+        return db.nodes(params.get("includeConflicts", False))
     if method == "reqmd/preview":
         return db.preview(params)
     if method == "reqmd/baseline":
@@ -241,7 +241,13 @@ def request(db, method, params):
     if method == "workspace/executeCommand":
         if params["command"] == "reqmd.server.preview":
             return db.preview({})
-        return {db.uri(p): v for p, v in db.diagnostics().items()}
+        if params["command"] != "reqmd.server.validate":
+            raise ValueError("Unknown ReqMd command")
+        results = db.diagnostics()
+        report = {db.uri(p): v for p, v in results.items()}
+        if params.get("arguments") == ["summary"]:
+            return dict(summary=db.summary(results), diagnostics=report)
+        return report
     if method == "reqmd/source":
         path = db.path(params["textDocument"]["uri"])
         hit = db.at(path, params["position"]) if path in db.parsed else None
@@ -260,6 +266,13 @@ def request(db, method, params):
     h = db.at(path, pos) if pos else None
     if op == "completion":
         return complete(db, path, pos)
+    if h and h.key in db.conflicts:
+        if op in ("prepareRename", "rename"):
+            raise ValueError(
+                "Resolve duplicate definitions or conflicting anchors first"
+            )
+        if op in ("definition", "hover", "references"):
+            return None
     if op == "hover" and h:
         return hover(db, h)
     if op == "definition" and h:
@@ -290,6 +303,15 @@ def request(db, method, params):
         end = full(db.text[path])["end"]
         for t in hits:
             if t.role == "link":
+                if (
+                    stack
+                    and t.key[0].name == "=.md"
+                    and path.name not in ("@.md", "=.md")
+                ):
+                    loc = db.location(t)["range"]
+                    stack[-1][1]["children"].append(
+                        dict(name=t.name, kind=13, range=loc, selectionRange=loc)
+                    )
                 continue
             loc = db.location(t)["range"]
             item = dict(
@@ -316,7 +338,7 @@ def request(db, method, params):
                 ),
             )
             for t in hits
-            if t.role != "link"
+            if t.role != "link" and t.key not in db.conflicts
         ]
     if op == "codeAction":
         actions = []

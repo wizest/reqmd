@@ -26,7 +26,12 @@ class Protocol(unittest.TestCase):
         self.addCleanup(self.stop)
         self.counter = 0
         self.messages = []
-        result = self.call("initialize", rootUri=self.root.as_uri())
+        result = self.call(
+            "initialize",
+            rootUri=self.root.as_uri(),
+            # Explicit validation must publish even without background diagnostics.
+            initializationOptions={"diagnostics": False},
+        )
         self.assertTrue(result["capabilities"]["renameProvider"]["prepareProvider"])
         self.notify("initialized")
         self.file = self.root / "sw/SwReq.md"
@@ -171,3 +176,64 @@ class Protocol(unittest.TestCase):
         self.assertEqual(result["impact"]["sys/@.md#sys_blc_control"], 1)
         self.assertTrue(any(d > 1 for d in result["impact"].values()))
         self.assertEqual(result["lost"], [])
+
+    def test_outline_ignores_code_and_old_versions(self):
+        text = """## [LOCAL](@)
+`start
+[not_a_helper](=)` [visible](=)
+### Notes
+[general](=)
+~~~md
+## [FAKE](@)
+"""
+        self.notify(
+            "textDocument/didOpen", textDocument=dict(**self.doc, version=3, text=text)
+        )
+        self.notify(
+            "textDocument/didChange",
+            textDocument=dict(**self.doc, version=2),
+            contentChanges=[dict(text="")],
+        )
+        outline = self.call("textDocument/documentSymbol", textDocument=self.doc)
+        self.assertEqual([s["name"] for s in outline], ["LOCAL"])
+        self.assertEqual([s["name"] for s in outline[0]["children"]], ["visible"])
+        diagnostics = self.call(
+            "workspace/executeCommand", command="reqmd.server.validate"
+        )
+        self.assertIn("REQMD009", {d["code"] for d in diagnostics[self.doc["uri"]]})
+
+    def test_duplicate_blocks_navigation_and_rename(self):
+        self.notify(
+            "textDocument/didOpen",
+            textDocument=dict(
+                **self.doc,
+                version=1,
+                text=self.text + "\n## [SW_BLC_CONTROL](@) duplicate\n",
+            ),
+        )
+        args = dict(textDocument=self.doc, position=self.pos)
+        self.assertIsNone(self.call("textDocument/definition", **args))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.call("textDocument/rename", newName="OTHER", **args)
+        self.assertFalse(self.call("workspace/symbol", query="SW_BLC_CONTROL"))
+        self.assertGreater(self.call("reqmd/validate"), 0)
+        self.assertTrue(
+            any(
+                d["code"] == "REQMD008"
+                for m in self.messages
+                for d in m["params"].get("diagnostics", [])
+            )
+        )
+
+    def test_anchor_conflict_visible_without_index(self):
+        uri = (self.root / "New.md").as_uri()
+        self.notify(
+            "textDocument/didOpen",
+            textDocument=dict(
+                uri=uri, version=1, text="## [NEW](@)\n[=Lamp](=) [=lamp](=)"
+            ),
+        )
+        report = self.call("workspace/executeCommand", command="reqmd.server.validate")
+        self.assertIn("REQMD007", {d["code"] for d in report[uri]})
+        with self.assertRaisesRegex(ValueError, "conflicting anchor"):
+            self.call("reqmd/preview")

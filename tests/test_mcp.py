@@ -160,3 +160,32 @@ class MCPTest(unittest.TestCase):
         self.assertEqual(
             json.loads(output), self.call("get_requirement", selector=TARGET)
         )
+
+    def test_duplicate_in_same_path_never_selects_a_source(self):
+        (self.root / "sw/Other.md").write_text(
+            "## [SW_BLC_CONTROL](@) Duplicate\n", encoding="utf8"
+        )
+        for tool in [
+            "get_requirement",
+            "analyze_impact",
+            "find_references",
+            "get_related_context",
+        ]:
+            self.assertEqual(self.call(tool, selector=TARGET)["status"], "conflict")
+
+    def test_summary_counts_across_pages_with_both_indexes_missing(self):
+        fresh = self.root / "fresh"
+        fresh.mkdir()
+        (fresh / "New.md").write_text("## [FIRST](@)\n[signal](=)\n", encoding="utf8")
+        report = self.call("validate_requirements", limit=1)
+        self.assertEqual(len(report["items"]), 1)
+        self.assertEqual(report["errors"], 3)
+        self.assertEqual(report["repairable"], 3)
+        self.assertEqual(report["nextAction"], "preview_indexes")
+        self.assertEqual(report["semanticReview"], "not_assessed")
+        self.assertEqual(report["items"][0]["file"], "fresh/New.md")
+        self.assertEqual(self.call("preview_indexes")["total"], 2)
+        (fresh / "New.md").write_text("## [FIRST](@)\n[UNKNOWN](@)\n", encoding="utf8")
+        self.assertEqual(
+            self.call("validate_requirements", limit=1)["nextAction"], "review"
+        )

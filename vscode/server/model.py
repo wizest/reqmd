@@ -94,6 +94,24 @@ def parse(path, text, root):
         if kind == "code":
             first = text.count("\n", 0, start)
             protected.update(range(first, first + len(text[start:end].splitlines())))
+    # Match the CLI's paragraph-wide inline code spans, retaining source columns.
+    visible = lines.copy()
+    first = 0
+    for n in range(len(lines) + 1):
+        if (
+            n == len(lines)
+            or n in protected
+            or not lines[n].strip()
+            or re.match(r"^#{1,6}\s+", lines[n])
+        ):
+            if first < n:
+                paragraph = " ".join(lines[first:n])
+                masked = INLINE_CODE.sub(lambda m: " " * len(m[0]), paragraph)
+                pos = 0
+                for row in range(first, n):
+                    visible[row] = masked[pos : pos + len(lines[row])]
+                    pos += len(lines[row]) + 1
+            first = n + 1
     hits = []
     active = False
     index = is_index(path)
@@ -142,9 +160,11 @@ def parse(path, text, root):
             continue
         if not active:
             continue
-        clean = INLINE_CODE.sub(lambda m: " " * len(m[0]), line)
+        clean = visible[n]
         for m in LINK_RE.finditer(clean):
             if Path(target_base(m[2])).name not in ("@", "=", "@.md", "=.md"):
+                continue
+            if "#" in m[2] and m[2].partition("#")[2] != anchor(m[1]):
                 continue
             dest = index_path(root / path, m[2])
             if dest.is_relative_to(root):
@@ -186,6 +206,7 @@ class Project:
             ".vscode-test",
             *options.get("exclude", []),
         ]
+        self.conflicts = set()
         self.dirty = True
 
     def allowed(self, path):
@@ -255,12 +276,27 @@ class Project:
                     self.sources[hit.key] = hit
                 elif hit.role == "index":
                     self.index[hit.key] = hit
+        # Duplicate definitions must never pick the last file scanned.
+        self.conflicts = {
+            key
+            for key, hits in self.refs.items()
+            if sum(h.role == "source" for h in hits) > 1
+            or sum(h.role == "index" for h in hits) > 1
+            or len({h.name for h in hits}) > 1
+        }
+        for key in self.conflicts:
+            self.sources.pop(key, None)
+            self.index.pop(key, None)
         graph, _ = graph_for(sections)
 
         def relative(key):
             return (key[0].relative_to(self.stage), key[1])
 
-        self.graph = {relative(k): {relative(v) for v in vs} for k, vs in graph.items()}
+        self.graph = {
+            relative(k): {relative(v) for v in vs} - self.conflicts
+            for k, vs in graph.items()
+            if relative(k) not in self.conflicts
+        }
         self.dirty = False
 
     def uri(self, path):
@@ -287,10 +323,16 @@ class Project:
         line = self.parsed[h.path][0][h.row]
         return LINK_RE.sub("", line).lstrip("# ").strip() if h.role == "source" else ""
 
-    def nodes(self):
+    def nodes(self, include_conflicts=False):
+        entries = self.index | self.sources
+        # MCP can explain why a path-qualified lookup is blocked.
+        if include_conflicts:
+            for key in sorted(self.conflicts):
+                entries[key] = self.refs[key][0]
         return [
             dict(
                 id=keystr(k),
+                conflict=k in self.conflicts,
                 label=h.name,
                 title=self.title(h),
                 kind="identifier" if k[0].name == "@.md" else "helper",
@@ -298,7 +340,7 @@ class Project:
                 location=self.location(h),
                 neighbors=sorted(map(keystr, self.graph.get(k, ()))),
             )
-            for k, h in (self.index | self.sources).items()
+            for k, h in entries.items()
         ]
 
     def diagnostics(self):
@@ -307,8 +349,8 @@ class Project:
         errors, warnings = validate(self.stage, parsed=self.cache)
         patterns = [
             "invalid identifier",
-            "invalid helper",
-            "definition must|list link",
+            "invalid helper (name|section)",
+            "definition must|list link|invalid helper path|malformed .*heading",
             "must include fragment",
             "fragment|target index|expected source|disagrees|unknown identifier",
             "index files must not contain YAML",
@@ -323,21 +365,30 @@ class Project:
                 msg = re.sub(r"^(ERROR|REPAIRABLE|REVIEW): ", "", raw)
                 msg = msg.replace(str(self.stage) + os.sep, "").replace("\\", "/")
                 loc, _, detail = msg.partition(":")
-                file, _, fragment = loc.partition("#")
+                file, _, fragment = (
+                    loc.rpartition("#")
+                    if "#" in loc and loc not in aliases
+                    else (loc, "", "")
+                )
                 path = aliases.get(file)
                 if path is None and fragment:
-                    # Missing reciprocal entries can reference a file that doesn't exist yet.
+                    # Both indexes may be missing. Prefer a real source heading
+                    # from either end, even when duplicate definitions exist.
+                    keys = [(Path(file), fragment)]
                     other = re.search(r"missing link to (.+)#([^\s]+)", detail)
                     if other:
-                        path = aliases.get(other[1])
-                        hit = self.sources.get((Path(other[1]), other[2]))
+                        keys.append((Path(other[1]), other[2]))
+                    for key in keys:
+                        hit = next(
+                            (h for h in self.refs.get(key, ()) if h.role == "source"),
+                            None,
+                        )
                         if hit:
-                            path, fragment = hit.path, ""
+                            path = hit.path
                             detail = f"{hit.row + 1}: {detail}"
-                        else:
-                            fragment = other[2]
+                            break
                 if path is None:
-                    continue
+                    raise ValueError(f"Cannot locate ReqMd diagnostic: {msg}")
                 lines, hits, _ = self.parsed[path]
                 numbered = re.match(r"(\d+):", detail)
                 row = int(numbered[1]) - 1 if numbered else 0
@@ -373,10 +424,40 @@ class Project:
                         severity=severity,
                         code=f"REQMD{code:03}",
                         source="ReqMd",
+                        data=dict(
+                            category=raw.partition(":")[0]
+                            if severity == 1
+                            else "WARNING"
+                        ),
                         message=msg,
                     )
                 )
         return result
+
+    @staticmethod
+    def summary(results):
+        counts = dict(ERROR=0, REPAIRABLE=0, REVIEW=0, WARNING=0)
+        for diagnostics in results.values():
+            for diagnostic in diagnostics:
+                category = diagnostic["data"]["category"]
+                counts[category if category in counts else "ERROR"] += 1
+        action = (
+            "review"
+            if counts["ERROR"] or counts["REVIEW"]
+            else "preview_indexes"
+            if counts["REPAIRABLE"]
+            else "check_warnings"
+            if counts["WARNING"]
+            else "none"
+        )
+        return dict(
+            errors=counts["ERROR"] + counts["REPAIRABLE"] + counts["REVIEW"],
+            warnings=counts["WARNING"],
+            repairable=counts["REPAIRABLE"],
+            review=counts["REVIEW"],
+            nextAction=action,
+            semanticReview="not_assessed",
+        )
 
     def change_relation(self, stage, params):
         keys = {keystr(k): k for k in self.index}

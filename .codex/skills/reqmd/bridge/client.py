@@ -180,20 +180,31 @@ class LanguageServer:
 
             if tool == "validate_requirements":
                 report = self.send(
-                    "workspace/executeCommand", dict(command="reqmd.server.validate")
+                    "workspace/executeCommand",
+                    dict(command="reqmd.server.validate", arguments=["summary"]),
                 )
                 rows = [
                     dict(
                         file=self.path(uri).as_posix(),
                         line=d["range"]["start"]["line"] + 1,
                         severity=d["severity"],
+                        category=d["data"]["category"],
                         code=d["code"],
                         message=d["message"],
                     )
-                    for uri, problems in report.items()
+                    for uri, problems in report["diagnostics"].items()
                     for d in problems
                 ]
-                return dict(errors=sum(r["severity"] == 1 for r in rows), **page(rows))
+                rows.sort(
+                    key=lambda r: (
+                        r["severity"],
+                        r["file"],
+                        r["line"],
+                        r["code"],
+                        r["message"],
+                    )
+                )
+                return dict(**report["summary"], **page(rows))
             if tool == "preview_indexes":
                 edits = self.send("reqmd/preview", {})
                 rows = []
@@ -218,7 +229,9 @@ class LanguageServer:
                     dict(id=k, depth=d) for k, d in result["impact"].items()
                 ]
                 return {k: page(v) for k, v in result.items()}
-            nodes = {n["id"]: n for n in self.send("reqmd/nodes", {})}
+            nodes = {
+                n["id"]: n for n in self.send("reqmd/nodes", {"includeConflicts": True})
+            }
 
             def brief(n):
                 return dict(
@@ -226,6 +239,7 @@ class LanguageServer:
                     label=n["label"],
                     title=n["title"],
                     kind=n["kind"],
+                    **({"status": "conflict"} if n.get("conflict") else {}),
                     **self.location(n["location"]),
                 )
 
@@ -252,6 +266,8 @@ class LanguageServer:
                     **page([brief(n) for n in matches]),
                 )
             node = matches[0]
+            if node.get("conflict"):
+                return dict(status="conflict", id=node["id"])
             if tool == "get_requirement":
                 section = self.section(node)
                 if section is None:

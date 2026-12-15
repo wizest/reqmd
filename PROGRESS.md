@@ -31,3 +31,15 @@
 - 전체 검증 결과 python3 -m unittest discover -s tests 32개 모두 통과(12.252초). 문서 70개 검증 오류 0건, 기존 미사용 helper 경고 1건. git diff --cached --check 통과.
 - 파일 추가·수정·삭제 반영, 이름 중복과 원문 누락 구분, 인수 거부, CLI 결과 일치, 미리보기 전후 Markdown 내용 보존을 확인했다.
 - 완료 2026-12-15T20:54:45Z. 이번 범위의 남은 작업은 없다. 후속 과제는 별도로 합의한 의미적 품질 검토다. GitHub에는 게시하지 않았다.
+
+## 4. AI 독립 동작과 사양 일치성 검토
+
+- 시작 2026-12-15 21:56:59 UTC. development 3107d8c에서 작업 트리가 깨끗함을 확인했다.
+- 현재 작업은 문법·기능·LSP 사양과 CLI, VS Code, MCP 동작 대조다. 코드 영역 처리, 진단 누락, 모호한 대상, 전체 검증 표시를 우선 확인한다.
+- 다음 단계는 공통 처리와 편집기 수정, 스킬의 결정적 검증 절차 보완, 전체 테스트 및 VSIX 실행 검증이다.
+- 22:00 UTC 중간 점검. 전체 검증 결과 미게시, 중복 정의의 임의 선택, 코드 범위와 도움자 개요 불일치, 잘못된 본문 fragment 및 도움자 이름의 색인 반영을 수정했다.
+- 기존 32개 테스트는 통과했다. 추가 테스트에서 중복 대상을 not_found로 잘못 분류하고 새 문서에 색인이 전혀 없으면 일부 진단의 위치를 찾지 못하는 문제를 재현해 보완했다. 전체 재검증 중이다.
+- 변경 파일은 .codex/skills/reqmd/scripts/{update_index,validate_reqmd,move_requirement}.py, bridge/{client,server}.py, vscode/server/{features,model,server}.py, vscode/src/extension.ts, vscode/test-host.cjs, tests/{test_reqmd,test_lsp,test_mcp}.py이다.
+- 전체 진단에 오류·경고·수정 가능 건수, 검토 필요 여부와 다음 조치를 포함했다. 수동 검증은 실시간 진단 설정과 분리하고 이전 버전의 편집은 무시한다.
+- 38개 테스트와 서버·브리지 Ruff 통과. 빌드 시 spawnSync EPERM이 발생해 승인된 환경에서 다시 빌드했다. 새 VSIX 압축 해제본과 예제 복사본으로 Linux VS Code 1.109.5 호스트 테스트 통과(노드 72개, 정의 1건, 참조 9건, 이름 변경 4개 파일).
+- 완료 2026-12-15T22:01:46Z. 다음 단계는 문서·스킬 동기화 및 성능·최종 검증이다.

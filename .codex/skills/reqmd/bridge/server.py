@@ -27,7 +27,10 @@ TOOLS = {
         "Read short excerpts from connected sections by increasing distance.",
         "selector",
     ),
-    "validate_requirements": ("Return project validation errors and warnings.", None),
+    "validate_requirements": (
+        "Check the entire project. Use nextAction and counts across all pages. Structural checks only.",
+        None,
+    ),
     "preview_indexes": (
         "Preview index synchronization as unified diffs. No changes are written.",
         None,

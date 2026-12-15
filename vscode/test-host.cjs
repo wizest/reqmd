@@ -50,6 +50,18 @@ async function run() {
     complete.items.some((x) => x.label === "brake_pedal_status"),
     "completion",
   );
+  const report = await session.ask("reqmd/validate", { summary: true });
+  assert.strictEqual(report.errors, 0, "offline validation");
+  assert.strictEqual(report.semanticReview, "not_assessed");
+  const outline = await session.ask("textDocument/documentSymbol", {
+    textDocument: { uri: doc.uri.toString() },
+  });
+  assert(
+    outline.some((node) =>
+      node.children.some((child) => child.name === "brake_pedal_status"),
+    ),
+    "helper outline",
+  );
   const edit = new v.WorkspaceEdit();
   edit.insert(
     doc.uri,
