@@ -33,6 +33,27 @@ ProDoc은 문서의 YAML frontmatter에 `reqmd_prodoc`을 선언해 에이전트
 └── .codex/skills/prodoc/     # Codex용 ProDoc agent skill
 ```
 
+## VS Code
+
+[ReqMd 확장](vscode/README.md)은 Python 3.10 이상과 로컬 VS Code에서 실행합니다. VSIX를 설치하고 `reqmd/example` 폴더를 열면 탐색기와 편집기에서 요구사항을 확인할 수 있습니다. 저장 시에는 색인 변경을 제안하고 사용자가 선택한 변경만 적용합니다.
+
+- 활동 표시줄의 ReqMd에서 요구사항과 도움자를 경로별로 탐색합니다.
+- F12, Shift+F12, F2로 정의 이동, 참조 검색, 이름 변경을 실행합니다.
+- 명령 팔레트에서 `ReqMd`를 검색해 영향 그래프, 추적성 매트릭스, Git 변경 영향을 확인합니다.
+
+### 로컬 빌드
+
+Node.js 22 이상과 Python 환경의 PyYAML이 필요합니다.
+
+```sh
+python3 -m pip install -r .codex/skills/reqmd/requirements.txt
+cd vscode
+npm ci
+npm run package
+```
+
+빌드 결과는 `vscode/reqmd-0.1.0.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
+
 ## Agent Skill
 
 이 저장소는 ReqMd와 ProDoc을 agent coding 환경에서 다룰 수 있도록 Codex용 skill을 함께 제공합니다.

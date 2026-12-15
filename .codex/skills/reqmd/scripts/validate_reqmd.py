@@ -109,14 +109,14 @@ def collect_index_links(root: Path) -> dict[Path, dict[str, set[tuple[Path, str]
     return index_links
 
 
-def validate(root: Path, scope: Path | None = None) -> tuple[list[str], list[str]]:
+def validate(root: Path, scope: Path | None = None, *, parsed=None) -> tuple[list[str], list[str]]:
     root = root.resolve()
     scope = scope or root
     errors: list[str] = []
     warnings: list[str] = []
     sections = collect_index_sections(root)
     index_links = collect_index_links(root)
-    source_requirements = scan(root, errors, scope)
+    source_requirements = scan(root, errors, scope, parsed=parsed)
 
     used = {helper for req in source_requirements.values() for helper in req.helpers}
     for path, names in sections.items():
@@ -211,8 +211,9 @@ def validate_index_file(
             errors.append(f"ERROR: {relative}:{lineno}: invalid identifier section '{label}'")
         if kind == "=" and not label.startswith("=") and not HELPER_RE.match(label):
             errors.append(f"ERROR: {relative}:{lineno}: invalid helper section '{label}'")
-    for match in LINK_RE.finditer(text):
-        lineno = text.count("\n", 0, match.start()) + 1
+    matches = ((number, match) for number, line in enumerate(text.splitlines(), 1)
+               for match in LINK_RE.finditer(line))
+    for lineno, match in matches:
         label, target = match.group(1), match.group(2)
         target_without_fragment = target_base(target)
         if "#" not in target and (

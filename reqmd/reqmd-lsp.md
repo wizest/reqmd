@@ -887,3 +887,24 @@ Verification: Review
 ```
 
 - When the LSP server is implemented, the project shall include test fixtures for valid documents, malformed documents, index files, duplicate sections, unresolved fragments, and multi-root workspaces.
+
+## [REQMD_VSCODE_EXTENSION](@) VS Code extension
+
+- The VSIX shall include a TypeScript client and a local Python server sharing the same graph, validation, index, repair and move logic as the Codex scripts.
+- Run a separate server for each trusted local workspace folder. Resolve document edits against unsaved buffers and use UTF-16 positions.
+- The ReqMd activity view shall group requirements and helpers by path. A CodeLens on a definition shall open its graph and show reference and connection counts.
+
+## [REQMD_VSCODE_EDIT_REVIEW](@) Review changes on save
+
+- By default, saving a requirement or index shall offer to review proposed index edits without writing them. Allow disabling this suggestion.
+- Show differences and require explicit application of proposed index, move and manual relationship edits. Recheck the proposal before applying it. Keep direct user edits and native rename separate from index synchronization.
+
+## [REQMD_VSCODE_TRACE_VIEWS](@) Traceability views
+
+- Show the selected node, its connections and shortest hop distances. Allow the user to filter paths, follow a node, open the source and propose changes to manual relationships.
+- Display a matrix of direct links between two selected requirement paths. Indicate rows with no connections and compute the fraction of connected rows. This metric does not establish test adequacy.
+
+## [REQMD_VSCODE_GIT_IMPACT](@) Git change impact
+
+- Compare the current editor state with a selected Git revision. Show changed files, changed sections, direct and indirect connections over the union of the old and new graphs, and missing manual relationships.
+- Do not assign semantic quality judgments to connected items.

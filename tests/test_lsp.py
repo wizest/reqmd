@@ -1,0 +1,173 @@
+"""Integration checks for ReqMd LSP and its read-only edit plans."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVER = ROOT / "vscode/server/server.py"
+
+
+class Protocol(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        shutil.copytree(ROOT / "reqmd/example", self.root, dirs_exist_ok=True)
+        self.proc = subprocess.Popen(
+            [sys.executable, "-B", SERVER],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
+        self.addCleanup(self.stop)
+        self.counter = 0
+        self.messages = []
+        result = self.call("initialize", rootUri=self.root.as_uri())
+        self.assertTrue(result["capabilities"]["renameProvider"]["prepareProvider"])
+        self.notify("initialized")
+        self.file = self.root / "sw/SwReq.md"
+        self.doc = dict(uri=self.file.as_uri())
+        self.text = self.file.read_text(encoding="utf-8-sig")
+        self.pos = dict(line=7, character=7)
+
+    def stop(self):
+        if self.proc.poll() is None:
+            self.call("shutdown")
+            self.notify("exit")
+            self.proc.wait(timeout=5)
+        self.proc.stdin.close()
+        self.proc.stdout.close()
+
+    def send(self, msg):
+        payload = json.dumps(dict(jsonrpc="2.0", **msg)).encode()
+        self.proc.stdin.write(
+            f"Content-Length: {len(payload)}\r\n\r\n".encode() + payload
+        )
+        self.proc.stdin.flush()
+
+    def notify(self, method, **params):
+        self.send(dict(method=method, params=params))
+
+    def call(self, method, **params):
+        self.counter += 1
+        self.send(dict(method=method, params=params, id=self.counter))
+        while True:
+            header = self.proc.stdout.readline()
+            self.assertTrue(header.startswith(b"Content-Length:"), header)
+            self.proc.stdout.readline()
+            msg = json.loads(self.proc.stdout.read(int(header.split(b":")[1])))
+            if msg.get("id") == self.counter:
+                if "error" in msg:
+                    raise ValueError(msg["error"]["message"])
+                return msg["result"]
+            self.messages.append(msg)
+
+    def test_navigation_and_rename(self):
+        args = dict(textDocument=self.doc, position=self.pos)
+        definition = self.call("textDocument/definition", **args)
+        self.assertIn("/sw/%40.md", definition["uri"])
+        back = self.call(
+            "textDocument/definition",
+            textDocument=dict(uri=definition["uri"]),
+            position=definition["range"]["start"],
+        )
+        self.assertEqual(back["uri"], self.doc["uri"])
+        self.assertIn(
+            "Priority", self.call("textDocument/hover", **args)["contents"]["value"]
+        )
+        self.assertTrue(self.call("textDocument/documentLink", textDocument=self.doc))
+        self.assertTrue(self.call("workspace/symbol", query="SW_BLC_CONTROL"))
+        changes = self.call("textDocument/rename", newName="SW_ALTERNATE", **args)[
+            "changes"
+        ]
+        self.assertGreaterEqual(len(changes), 3)
+        self.assertTrue(
+            any("#sw_alternate-" in v[0]["newText"] for v in changes.values())
+        )
+        self.assertEqual(self.file.read_text(encoding="utf-8-sig"), self.text)
+        with self.assertRaises(ValueError):
+            self.call("textDocument/rename", newName="SW_BLC_PEDAL_ON", **args)
+
+    def test_overlay_utf16_and_quickfix(self):
+        self.notify(
+            "textDocument/didOpen",
+            textDocument=dict(**self.doc, version=1, text=self.text),
+        )
+        pos = dict(line=16, character=0)
+        self.notify(
+            "textDocument/didChange",
+            textDocument=dict(**self.doc, version=2),
+            contentChanges=[
+                dict(range=dict(start=pos, end=pos), text="😀 [fresh](=)\n")
+            ],
+        )
+        self.assertGreater(self.call("reqmd/validate"), 0)
+        changes = self.call("reqmd/preview")
+        self.assertTrue(any("## fresh" in c["after"] for c in changes))
+        self.assertEqual(self.file.read_text(encoding="utf-8-sig"), self.text)
+        actions = self.call(
+            "textDocument/codeAction",
+            textDocument=self.doc,
+            context=dict(diagnostics=[dict(source="ReqMd", code="REQMD010")]),
+        )
+        self.assertEqual(actions[0]["command"]["command"], "reqmd.update")
+        self.notify("textDocument/didClose", textDocument=self.doc)
+        self.assertEqual(self.call("reqmd/preview"), [])
+
+    def test_graph_edit_and_move_are_previews(self):
+        items = self.call("reqmd/nodes")
+        one = "sw/@.md#sw_blc_control"
+        two = "sys/@.md#sys_blc_control"
+        self.assertIn(two, next(x for x in items if x["id"] == one)["neighbors"])
+        changes = self.call("reqmd/preview", relation=[one, two], remove=True)
+        self.assertEqual(len(changes), 2)
+        other = next(
+            n
+            for n in items
+            if n["kind"] == "identifier"
+            and n["id"] != one
+            and one not in n["neighbors"]
+        )
+        added = self.call("reqmd/preview", relation=[one, other["id"]], remove=False)
+        self.assertEqual(len(added), 1)
+        self.assertIn(other["label"], added[0]["after"])
+        with self.assertRaises(ValueError):
+            self.call("reqmd/preview", relation=[one, one], remove=False)
+        moved = self.call("reqmd/preview", selector=one, destination="new/Control.md")
+        self.assertTrue(any(c["uri"].endswith("/new/Control.md") for c in moved))
+        self.assertFalse((self.root / "new").exists())
+        self.assertEqual(self.call("reqmd/preview"), [])
+
+    def test_git_uses_buffer_and_both_graphs(self):
+        for args in (
+            ["init", "-q"],
+            ["add", "."],
+            [
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.org",
+                "commit",
+                "-qm",
+                "baseline",
+            ],
+        ):
+            subprocess.run(["git", *args], cwd=self.root, check=True)
+        self.assertEqual(self.call("reqmd/baseline", revision="HEAD")["changes"], [])
+        self.notify(
+            "textDocument/didOpen",
+            textDocument=dict(
+                **self.doc,
+                version=1,
+                text=self.text.replace("Status: Draft", "Status: Approved", 1),
+            ),
+        )
+        result = self.call("reqmd/baseline", revision="HEAD")
+        self.assertEqual(result["impact"]["sw/@.md#sw_blc_control"], 0)
+        self.assertEqual(result["impact"]["sys/@.md#sys_blc_control"], 1)
+        self.assertTrue(any(d > 1 for d in result["impact"].values()))
+        self.assertEqual(result["lost"], [])

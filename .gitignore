@@ -2,3 +2,7 @@ resume-session.bat
 reqmd/example-aspice/Automotive-SPICE-PAM-v40.pdf
 
 __pycache__/
+/vscode/node_modules/
+/vscode/dist/
+/vscode/*.vsix
+/vscode/LICENSE

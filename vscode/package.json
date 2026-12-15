@@ -1,0 +1,169 @@
+{
+  "name": "reqmd",
+  "displayName": "ReqMd • Requirements as Markdown",
+  "description": "Trace Markdown requirements, inspect Git impact and maintain ReqMd indexes with a local Python language server.",
+  "version": "0.1.0",
+  "publisher": "wizest",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wizest/reqmd.git"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown",
+    "workspaceContains:**/@.md"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node build.cjs",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository",
+    "test": "python3 -m unittest discover -s ../tests"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "reqmd.graph",
+        "category": "ReqMd",
+        "title": "영향 그래프 열기"
+      },
+      {
+        "command": "reqmd.matrix",
+        "category": "ReqMd",
+        "title": "추적성 매트릭스 열기"
+      },
+      {
+        "command": "reqmd.baseline",
+        "category": "ReqMd",
+        "title": "Git 기준 변경 영향 분석"
+      },
+      {
+        "command": "reqmd.update",
+        "category": "ReqMd",
+        "title": "색인 변경 미리보기"
+      },
+      {
+        "command": "reqmd.validate",
+        "category": "ReqMd",
+        "title": "전체 검증"
+      },
+      {
+        "command": "reqmd.move",
+        "category": "ReqMd",
+        "title": "요구사항 이동"
+      },
+      {
+        "command": "reqmd.source",
+        "category": "ReqMd",
+        "title": "원문으로 이동"
+      },
+      {
+        "command": "reqmd.refresh",
+        "category": "ReqMd",
+        "title": "탐색기 새로 고침"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "reqmd",
+          "title": "ReqMd",
+          "icon": "assets/trace.svg"
+        }
+      ]
+    },
+    "views": {
+      "reqmd": [
+        {
+          "id": "reqmd.explorer",
+          "name": "요구사항과 도움자"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "reqmd.refresh",
+          "when": "view == reqmd.explorer"
+        },
+        {
+          "command": "reqmd.graph",
+          "when": "view == reqmd.explorer"
+        },
+        {
+          "command": "reqmd.matrix",
+          "when": "view == reqmd.explorer"
+        },
+        {
+          "command": "reqmd.baseline",
+          "when": "view == reqmd.explorer"
+        },
+        {
+          "command": "reqmd.update",
+          "when": "view == reqmd.explorer"
+        },
+        {
+          "command": "reqmd.validate",
+          "when": "view == reqmd.explorer"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ReqMd",
+      "properties": {
+        "reqmd.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python 3.10+ 실행 파일. 비워두면 Windows에서 python, 그 외에는 python3을 사용합니다.",
+          "scope": "machine"
+        },
+        "reqmd.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "실시간 ReqMd 진단을 표시합니다."
+        },
+        "reqmd.suggestOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "저장 시 색인 변경안을 제안합니다. 자동으로 쓰지 않습니다."
+        },
+        "reqmd.allowImplementationRename": {
+          "type": "boolean",
+          "default": false,
+          "description": "구현 도움자 이름 변경을 허용합니다. 실제 구현 코드는 변경하지 않습니다."
+        },
+        "reqmd.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "제외할 디렉토리 이름 또는 상대 경로 패턴"
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.6.2",
+    "esbuild": "^0.25.12",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vscode-languageclient": "^9.0.1"
+  }
+}

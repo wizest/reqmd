@@ -172,7 +172,7 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
     return found
 
 
-def scan(root: Path, errors: list[str], scope: Path | None = None) -> dict[tuple[Path, str], Requirement]:
+def scan(root: Path, errors: list[str], scope: Path | None = None, *, parsed=None) -> dict[tuple[Path, str], Requirement]:
     scope = scope or root
     requirements = {}
     anchors = {}
@@ -192,7 +192,16 @@ def scan(root: Path, errors: list[str], scope: Path | None = None) -> dict[tuple
             for name in re.findall(r"^##[ \t]+(.+)$", read_text(doc), re.M):
                 register(doc, LINK_RE.sub(r"\1", name).strip())
         elif doc.name != "@.md":
-            for req in collect_requirements(doc, diagnostics):
+            if parsed is None:
+                entries = collect_requirements(doc, diagnostics)
+            else:
+                # The language server invalidates this cache when overlay text changes.
+                if doc not in parsed:
+                    issues = []
+                    parsed[doc] = (collect_requirements(doc, issues), issues)
+                entries, issues = parsed[doc]
+                diagnostics.extend(issues)
+            for req in entries:
                 key = (doc.parent / "@.md", req.req_id)
                 if key in requirements:
                     diagnostics.append(f"ERROR: {doc}: duplicate identifier {req.req_id} (also {requirements[key].path})")

@@ -68,6 +68,10 @@ When uncertain:
 - Do not rename identifiers or implementation helpers unless the user explicitly asks.
 - Do not delete uncertain traceability links silently; report them as review items.
 
+## Editor parity
+
+The VS Code client packages the shared Python modules at build time. When changing rules, keep the LSP overlay, CLI, examples, specifications and tests aligned. Run `python -m unittest discover -s tests` at repository root, then rebuild the VSIX. Manual links use the same undirected graph in the CLI and editor.
+
 ## Index Fragment Rules
 
 Index files use different fragment targets. Keep them separate.

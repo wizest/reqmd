@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections import deque
+from reqmd_core import graph_for, traverse
 from pathlib import Path
 
 from update_index import index_path
@@ -124,30 +124,14 @@ def main() -> int:
             return 2
         selected.update(candidates)
 
-    graph = {key: set() for key in nodes}
-    broken = set()
-    for key, section in nodes.items():
-        for label, dest in section["links"]:
-            other = (index_path(key[0], dest), dest.partition("#")[2])
-            if other not in nodes or nodes[other]["label"] != label:
-                broken.add((key, dest))
-                continue
-            graph[key].add(other)
-            graph[other].add(key)
-
+    graph, broken = graph_for(sections)
     for start in sorted(selected):
         print(f"source: {display(start)}")
         distance = {start: 0}
-        queue = deque([start])
-        while queue:
-            here = queue.popleft()
-            for other in sorted(graph[here]):
-                if other in distance:
-                    continue
-                depth = distance[other] = distance[here] + 1
-                queue.append(other)
-                kind = "direct" if depth == 1 else "indirect"
-                print(f"confirmed {kind} depth={depth}: {display(other)} via {display(here)}")
+        for here, other, depth in traverse(graph, [start]):
+            distance[other] = depth
+            kind = "direct" if depth == 1 else "indirect"
+            print(f"confirmed {kind} depth={depth}: {display(other)} via {display(here)}")
         for key, dest in sorted(broken):
             if key in distance:
                 print(f"review needed: {display(key)} -> {dest}")
