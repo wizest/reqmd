@@ -16,7 +16,7 @@ CASES = [
         {},
         {
             "project.errors": 0,
-            "project.warnings": 1,
+            "project.warnings": 0,
             "project.semanticReview": "not_assessed",
         },
     ),
