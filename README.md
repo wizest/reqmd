@@ -28,14 +28,12 @@ ProDoc은 문서의 YAML frontmatter에 `reqmd_prodoc`을 선언해 에이전트
 ├── reqmd/example-aspice/     # ASPICE 기반 ReqMd 요구사항 예제
 ├── reqmd/example-project/    # ProDoc 기반 프로젝트 문서 예제
 ├── .codex/skills/reqmd/      # Codex용 ReqMd agent skill
-├── .codex/skills/prodoc/     # Codex용 ProDoc agent skill
-├── claude/reqmd/             # Claude용 ReqMd agent skill
-└── claude/prodoc/            # Claude용 ProDoc agent skill
+└── .codex/skills/prodoc/     # Codex용 ProDoc agent skill
 ```
 
 ## Agent Skill
 
-이 저장소는 ReqMd와 ProDoc을 agent coding 환경에서 다룰 수 있도록 Codex/Claude용 skill을 함께 제공합니다.
+이 저장소는 ReqMd와 ProDoc을 agent coding 환경에서 다룰 수 있도록 Codex용 skill을 함께 제공합니다.
 
 ReqMd skill은 다음 작업을 돕습니다.
 
