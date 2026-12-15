@@ -50,6 +50,17 @@ async function run() {
     complete.items.some((x) => x.label === "brake_pedal_status"),
     "completion",
   );
+  const snapshot = await session.ask("reqmd/taskContext", {
+    selector: "sw/@#sw_blc_control",
+  });
+  assert(
+    snapshot.direct > 0 && snapshot.section.includes("SW_BLC_CONTROL"),
+    "task context",
+  );
+  assert(
+    (await v.commands.getCommands()).includes("reqmd.copyContext"),
+    "context command",
+  );
   const report = await session.ask("reqmd/validate", { summary: true });
   assert.strictEqual(report.errors, 0, "offline validation");
   assert.strictEqual(report.semanticReview, "not_assessed");

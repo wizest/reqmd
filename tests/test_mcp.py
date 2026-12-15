@@ -60,7 +60,7 @@ class MCPTest(unittest.TestCase):
 
     def test_read_only_navigation(self):
         tools = self.request("tools/list")["tools"]
-        self.assertEqual(len(tools), 8)
+        self.assertEqual(len(tools), 9)
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools))
         node = self.call("search_symbols", query="sw_blc_control")["items"][0]
         self.assertEqual(node["id"], "sw/@.md#sw_blc_control")
@@ -198,3 +198,78 @@ class MCPTest(unittest.TestCase):
         self.assertGreater(report["documents"], 0)
         self.assertEqual(report["requirements"], 0)
         self.assertEqual(report["nextAction"], "check_scope")
+
+    def test_task_context_summary_and_exact_counts(self):
+        value = self.call("task_context", selector=TARGET)
+        self.assertEqual(value["status"], "snapshot")
+        self.assertIn("Status: Draft", value["section"])
+        self.assertEqual(value["project"]["errors"], 0)
+        self.assertEqual(
+            value["occurrences"], self.call("find_references", selector=TARGET)["total"]
+        )
+        impact = self.call("analyze_impact", selector=TARGET, limit=100)
+        self.assertEqual(value["direct"], sum(i["depth"] == 1 for i in impact["items"]))
+        self.assertEqual(value["direct"] + value["indirect"], impact["total"])
+        self.assertLessEqual(len(value["directIds"]), 5)
+        self.assertEqual(self.call("task_context")["project"], value["project"])
+
+    def test_task_context_limits_utf8_and_blocks_ambiguous_edits(self):
+        file = self.root / "other.md"
+        file.write_text(
+            "## [SW_BLC_CONTROL](@) Other\n" + "한글😀" * 3000, encoding="utf8"
+        )
+        result = self.call(
+            "task_context",
+            selector="SW_BLC_CONTROL",
+            draft="## [SW_BLC_CONTROL](@)\nChanged",
+        )
+        self.assertEqual(result["status"], "ambiguous")
+        self.assertEqual(result["candidateCount"], 2)
+        result = self.call("task_context", selector="@#sw_blc_control")
+        self.assertTrue(result["sectionTruncated"])
+        self.assertTrue(result["truncated"])
+        self.assertLessEqual(len(json.dumps(result, ensure_ascii=False).encode()), 4096)
+        self.assertNotIn("�", result["section"])
+        self.assertEqual(
+            self.call("task_context", selector="GONE")["status"], "not_found"
+        )
+
+    def test_draft_check_never_writes_or_mutates_session(self):
+        before = {p: p.read_bytes() for p in self.root.rglob("*.md")}
+        current = self.call("task_context", selector=TARGET)
+        draft = (
+            current["section"].replace("Status: Draft", "Status: Approved")
+            + "\n[additional](=)"
+        )
+        edit = self.call("task_context", selector=TARGET, draft=draft)
+        self.assertEqual(edit["status"], "draft_checked")
+        self.assertEqual(edit["project"]["errors"], 0)
+        self.assertEqual(set(edit["indexFiles"]), {"sw/@.md", "sw/=.md"})
+        added = self.call(
+            "task_context",
+            file="new/Test.md",
+            draft="## [NEW_ITEM](@) Title\n[value](=)",
+        )
+        self.assertEqual(added["status"], "draft_checked")
+        self.assertEqual(added["indexCount"], 2)
+        failed = self.call(
+            "task_context", file="new/Test.md", draft="## [NEW_ITEM](@)\n[MISSING](@)"
+        )
+        self.assertEqual(failed["status"], "blocked")
+        self.assertGreater(failed["project"]["errors"], 0)
+        self.assertEqual(self.call("task_context", selector=TARGET), current)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*.md")})
+
+    def test_draft_rejects_wrong_target_or_scope(self):
+        draft = "## [SW_BLC_CONTROL](@)\nText"
+        for args in [
+            dict(file="sw/SwReq.md"),
+            dict(file="../outside.md"),
+            dict(file="sw/@.md"),
+            dict(selector=TARGET, file="Doc.md"),
+            dict(selector=TARGET, draft="## [OTHER](@)"),
+            dict(selector=TARGET, draft=draft + "\n## More"),
+        ]:
+            args.setdefault("draft", draft)
+            reply = self.request("tools/call", name="task_context", arguments=args)
+            self.assertTrue(reply["isError"], args)

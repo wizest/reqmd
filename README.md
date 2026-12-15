@@ -52,7 +52,7 @@ npm ci
 npm run package
 ```
 
-빌드 결과는 `vscode/reqmd-0.1.1.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
+빌드 결과는 `vscode/reqmd-0.2.0.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
 
 ## Agent Skill
 
@@ -66,7 +66,9 @@ ReqMd skill은 다음 작업을 돕습니다.
 - 프로젝트 루트 기준 부분 검증과 명시적인 요구사항 이동
 - 양방향 추적과 직접·간접 영향 분석
 
-Python 3에 `python3 -m pip install -r .codex/skills/reqmd/requirements.txt`로 의존성을 설치하고 신뢰하는 저장소 루트에서 새 Codex 세션을 시작합니다. 프로젝트 설정은 `reqmd/`에 저장한 문서를 대상으로 읽기 전용 MCP 도구 8개를 제공합니다. VS Code 없이도 같은 언어 서버를 별도 프로세스로 실행합니다. 편집기에서 저장하지 않은 변경은 보이지 않습니다.
+Python 3에 `python3 -m pip install -r .codex/skills/reqmd/requirements.txt`로 의존성을 설치하고 신뢰하는 저장소 루트에서 새 Codex 세션을 시작합니다. 프로젝트 설정은 `reqmd/`에 저장한 문서를 대상으로 읽기 전용 MCP 도구 9개를 제공합니다. VS Code 없이도 같은 언어 서버를 별도 프로세스로 실행합니다. 편집기에서 저장하지 않은 변경은 보이지 않습니다.
+
+30B급 모델을 고려해 기본 지침을 줄였습니다. `task_context` 한 번으로 프로젝트 검증 결과, 선택한 원문과 직접·간접 연결 수를 조회할 수 있습니다. 수정 초안은 임시 복사본에서 색인 동기화와 검증을 거칩니다. 실제 파일은 변경하지 않습니다. 모델별 정확도는 별도 측정이 필요합니다.
 
 예를 들어 `$reqmd SW_BLC_CONTROL의 직접·간접 영향을 구분해 보여줘`라고 요청할 수 있습니다. [도구별 매개변수와 CLI 사용법](.codex/skills/reqmd/references/mcp.md)을 참고하세요.
 

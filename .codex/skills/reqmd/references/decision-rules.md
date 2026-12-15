@@ -15,6 +15,6 @@ Apply these rules when the request or documents are ambiguous.
 - Generate both index links for each requirement's helper usage from its body.
 - Compute reverse relationships by scanning indexes instead of forcing duplicate links.
 - Remove stale usage links only for existing requirements. Do not delete uncertain links. Mark them as review items.
-- When a relationship type is not explicit, infer meaning from path context such as `sys`, `sw`, `swdd`, and `swqt`.
+- When a relationship type is not explicit, use path context only to suggest a question for review. Never assert an inferred relationship.
 - If a fragment is missing in an index link, repair it to point to the matching section when the target exists.
 - If the target section does not exist, create it only when the target entity is clearly present in source documents; otherwise report a missing target.

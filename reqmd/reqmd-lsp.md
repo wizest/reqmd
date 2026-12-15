@@ -905,6 +905,9 @@ Verification: Review
 - By default, saving a requirement or index shall offer to review proposed index edits without writing them. Allow disabling this suggestion.
 - Show differences and require explicit application of proposed index, move and manual relationship edits. Recheck the proposal before applying it. Keep direct user edits and native rename separate from index synchronization.
 
+- The local `reqmd/taskContext` request shall return a project summary and optionally one section with direct and indirect counts. Bound the serialized result to 4096 UTF-8 bytes and indicate omissions. The editor shall copy this summary only on explicit request.
+- A draft request shall check one replacement or addition and any generated indexes in temporary storage. Reject ambiguous targets, implicit renames and extra headings. Never change the live workspace during a draft check.
+
 ## [REQMD_VSCODE_TRACE_VIEWS](@) Traceability views
 
 - Show the selected node, its connections and shortest hop distances. Allow the user to filter paths, follow a node, open the source and propose changes to manual relationships.

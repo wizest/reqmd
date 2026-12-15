@@ -371,6 +371,20 @@ async function run(command: string, arg?: string, id?: string) {
   const s = sessions.get(folder.uri.toString());
   if (!s) throw Error("로컬 작업 폴더를 여세요.");
   switch (command) {
+    case "copyContext": {
+      const item = await s.choose();
+      if (!item) return;
+      const snapshot = await s.ask<{ status: string }>("reqmd/taskContext", {
+        selector: item.id,
+      });
+      if (snapshot.status !== "snapshot")
+        throw Error("대상을 다시 확인하세요 • " + snapshot.status);
+      await v.env.clipboard.writeText(JSON.stringify(snapshot));
+      void v.window.showInformationMessage(
+        "ReqMd • 본문과 검증 요약을 클립보드에 복사했습니다.",
+      );
+      return;
+    }
     case "update":
       return s.preview();
     case "refresh":
@@ -459,6 +473,7 @@ export async function activate(ctx: v.ExtensionContext) {
     }),
   );
   for (const name of [
+    "copyContext",
     "graph",
     "matrix",
     "baseline",

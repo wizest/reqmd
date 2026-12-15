@@ -590,6 +590,8 @@ reqmd/
     decision-rules.md
     validation.md
     examples.md
+    mcp.md
+    maintenance.md
   scripts/
     validate_reqmd.py
     update_index.py
@@ -598,6 +600,8 @@ reqmd/
 각 파일의 역할은 다음과 같습니다.
 
 - `SKILL.md`: 언제 이 skill을 사용할지, 어떤 순서로 작업할지, 어떤 reference를 읽을지 안내합니다.
+- `references/mcp.md`는 작업 요약과 초안 검사, 도구 호출 방법을 안내합니다.
+- `references/maintenance.md`는 색인 유지와 스크립트 실행 방법을 안내합니다.
 - `references/syntax.md`: 식별자, 도움자, 속성자, 색인 문법을 정의합니다.
 - `references/workflows.md`: 요구사항 추가, 수정, 삭제, 색인 갱신, 영향 분석 작업 절차를 둡니다.
 - `references/decision-rules.md`: 애매한 상황에서 에이전트가 적용할 판단 기준을 둡니다.
@@ -614,11 +618,11 @@ reqmd/
 ReqMd skill은 모든 작업에서 다음 공통 절차를 따르도록 설계합니다.
 
 1. 사용자의 요청이 작성, 수정, 검증, 추적성 분석 중 어디에 해당하는지 판단합니다.
-2. 대상 경로의 `@.md`, `=.md`, 관련 요구사항 문서를 읽습니다.
+2. `task_context`에서 대상 섹션과 검증 요약을 받고 필요한 경우에만 원문이나 관련 색인을 추가로 조회합니다.
 3. 요구사항 섹션(RequirementSection)에서 식별자, 도움자, 속성자 목록을 추출합니다.
-4. 요청된 변경을 요구사항 본문(RequirementBody)에 반영합니다.
+4. 단일 요구사항을 추가·수정할 때 임시 사본에서 초안을 검증한 뒤 요청 범위에 맞게 원문을 변경합니다.
 5. 필요한 경우 `@.md`와 `=.md`를 함께 갱신합니다.
-6. 문법 검증, 추적성 검증, 품질 검증을 수행합니다.
+6. 저장 후 구조와 추적 관계를 다시 검사합니다. 의미적 품질 검토를 수행하지 않았다면 미검토로 표시합니다.
 7. 변경된 요구사항, 갱신된 색인, 남은 검토 항목을 사용자에게 보고합니다.
 
 작업별 세부 절차는 `references/workflows.md`에 분리합니다. 예를 들어 새 요구사항 추가, 기존 요구사항 수정, 색인 갱신, 영향 범위 분석은 서로 다른 절차로 작성합니다.

@@ -2,7 +2,7 @@
   "name": "reqmd",
   "displayName": "ReqMd • Requirements as Markdown",
   "description": "Trace Markdown requirements, inspect Git impact and maintain ReqMd indexes with a local Python language server.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "wizest",
   "license": "MIT",
   "repository": {
@@ -36,6 +36,11 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "reqmd.copyContext",
+        "category": "ReqMd",
+        "title": "요구사항·도움자 작업 요약 복사"
+      },
       {
         "command": "reqmd.graph",
         "category": "ReqMd",

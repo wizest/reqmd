@@ -167,7 +167,16 @@ class LanguageServer:
         )
         return text[start:stop].rstrip()
 
-    def query(self, tool, selector="", limit=20, offset=0, revision="HEAD"):
+    def query(
+        self,
+        tool,
+        selector="",
+        limit=20,
+        offset=0,
+        revision="HEAD",
+        draft=None,
+        file="",
+    ):
         with self.lock:
             self.sync()
             if not (1 <= limit <= 100 and offset >= 0):
@@ -178,6 +187,12 @@ class LanguageServer:
                     total=len(rows), offset=offset, items=rows[offset : offset + limit]
                 )
 
+            if tool == "task_context":
+                return self.send(
+                    "reqmd/taskContext", dict(selector=selector, draft=draft, file=file)
+                )
+            if draft is not None or file:
+                raise ValueError("Draft options require task_context")
             if tool == "validate_requirements":
                 report = self.send(
                     "workspace/executeCommand",
@@ -316,10 +331,23 @@ if __name__ == "__main__":
     parser.add_argument("selector", nargs="?", default="")
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument(
+        "--draft", action="store_true", help="Read a proposed section from stdin"
+    )
+    parser.add_argument(
+        "--file", default="", help="Project-relative destination for an addition"
+    )
     parser.add_argument("--revision", default="HEAD")
     opts = vars(parser.parse_args())
+    opts["draft"] = sys.stdin.read() if opts["draft"] else None
     client = LanguageServer(opts.pop("root"))
     try:
-        print(json.dumps(client.query(**opts), ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                client.query(**opts),
+                ensure_ascii=False,
+                indent=None if opts["tool"] == "task_context" else 2,
+            )
+        )
     finally:
         client.close()

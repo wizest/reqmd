@@ -54,3 +54,15 @@
 - Linux에서 패키지 서버에 임시 문서 1,000개와 링크 20,000개를 입력한 표본 시험은 초기 탐색 1.435초였다. 문서 열기 직후 첫 진단은 870ms였고 이후 2,000행 문서 변경부터 버전별 진단 수신까지 274, 276, 289ms였다. 전체 성능 보장 수치는 아니다.
 - 남은 차이로 섹션 단위 증분 파싱은 파일 단위 캐시로 동작하고 진단별 심각도 설정과 일반 이름 변경 비활성화 설정은 제공하지 않는다. 향후 우선순위는 큰 실제 프로젝트의 편집 지연 측정과 설정 보강이다. Windows·macOS와 모델 성능별 비교는 시험하지 않았다. 의미 검토는 후속 범위다.
 - 완료 2026-12-15T22:05:20Z. Linux VS Code 1.109.5에서 최종 VSIX 0.1.1 압축 해제본 호스트 테스트 통과. VSIX 내부의 언어 서버와 공통 스크립트 원본 일치, Ruff 및 Git 공백 검사 통과. 로컬로만 제공한다.
+
+## 6. 30B급 모델용 ReqMd 작업 지원
+
+- 시작 2026-12-15 22:07:37 UTC. development 377c671에서 시작했다. 기존 SKILL.md는 8,320바이트이며 조회와 검증, 영향 계산에 여러 도구 호출이 필요했다.
+- 현재 작업은 한 번의 요청으로 대상과 전체 검증, 영향 요약을 조회하고 초안도 임시 복사본에서 확인할 수 있는 LSP 기능이다. VS Code와 MCP, CLI에서 공유한다.
+- 다음 단계는 짧은 스킬 지침, 회귀 테스트, VSIX와 Codex 연결 검증이다. 로컬 모델 파일·런타임이 확인되지 않고 메모리 한도가 8GiB이므로 실제 30B 추론 결과와 도구 검증을 구분한다.
+- LSP reqmd/taskContext, MCP task_context, CLI 및 VS Code 복사 명령을 구현했다. 단건 초안은 가상 문서에서 색인 보정 후 다시 검사한다. 원문 잘림과 목록 생략을 구분하고 JSON 결과를 4,096바이트 이내로 제한했다.
+- MCP 통합 테스트 11개 통과. 한글·이모지 절단, 불명확한 대상, 잘못된 경로·이름 변경 차단, 파일·세션 불변성을 확인했다. 스킬 기본 지침을 8,320바이트에서 1,849바이트로 줄였다.
+- 2026-12-15T22:10:49Z 전체 회귀 테스트, 문서 검증, Codex와 VSIX 0.2.0 호스트 검증을 시작한다.
+- 변경 파일은 vscode/server/{task_context,features}.py, vscode/src/extension.ts, vscode/test-host.cjs, vscode/package*.json, vscode/README.md, tests/{test_mcp,test_lsp}.py, .codex/skills/reqmd 아래 SKILL.md, agents/openai.yaml, bridge/{client,server}.py, references/{decision-rules,mcp,workflows,maintenance,validation}.md, README.md, reqmd/{markdown_for_requirements,reqmd,reqmd-lsp}.md이다.
+- 테스트 45개 및 Linux VS Code 1.109.5의 VSIX 압축 해제본 호스트 테스트 통과. 격리한 Codex 세션에서 MCP 9개 호출 성공. 문서 70개에서 미사용 도움자 기존 경고 1건, 색인 미리보기 변경 0건.
+- 완료 2026-12-15T22:11:45Z. 다음 단계는 모델별 재현 가능한 시험 문항과 결과물 정리다.

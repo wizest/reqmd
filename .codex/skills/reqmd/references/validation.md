@@ -1,6 +1,6 @@
 # ReqMd Validation
 
-Use validate_requirements for the configured project. For CLI checks run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
+Use task_context for the project summary and validate_requirements for details. For CLI checks run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
 
 Treat validation output as the primary repair guide. For authorized repairs, review preview_indexes first and run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
 

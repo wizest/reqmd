@@ -256,3 +256,17 @@ class Protocol(unittest.TestCase):
             )
             self.assertEqual(self.call("reqmd/preview"), [])
             self.assertFalse(outside.exists())
+
+    def test_context_uses_unsaved_overlay(self):
+        self.notify(
+            "textDocument/didOpen",
+            textDocument=dict(
+                **self.doc,
+                version=1,
+                text=self.text.replace("Status: Draft", "Status: Pending", 1),
+            ),
+        )
+        value = self.call("reqmd/taskContext", selector="sw/@#sw_blc_control")
+        self.assertIn("Status: Pending", value["section"])
+        self.assertNotIn("Status: Pending", self.file.read_text(encoding="utf-8"))
+        self.assertGreater(value["direct"], 0)

@@ -1,6 +1,7 @@
 import re
 
 from model import full, keystr, offset, span
+from task_context import task_context
 from update_index import LINK_RE, anchor, heading_text, link_target
 from validate_reqmd import HELPER_RE, ID_RE
 
@@ -226,6 +227,8 @@ def rename(db, hit, new):
 
 def request(db, method, params):
     db.build()
+    if method == "reqmd/taskContext":
+        return task_context(db, params)
     if method == "reqmd/nodes":
         return db.nodes(params.get("includeConflicts", False))
     if method == "reqmd/preview":
