@@ -56,7 +56,7 @@ When uncertain:
 - General helpers use `snake_case`.
 - Implementation helpers start with `=`, for example `[=BrakeLampReq](=)`, and preserve actual code/model names.
 - Write RequirementBody content with EARS-style conditions and responses, such as "When ...", "While ...", "Where ...", or "If ..., then ...".
-- Treat requirement sections as source of truth and indexes as derived traceability data.
+- Derive source locations and helper usage from requirement sections. Preserve identifier-to-identifier and helper-to-helper links recorded only in indexes when updating them. Never rebuild existing indexes from source alone. Recover lost relationships from version history or backups.
 - Do not collect identifiers or helpers from GeneralSection content for indexes.
 - Do not rename identifiers or implementation helpers unless the user explicitly asks.
 - Do not delete uncertain traceability links silently; report them as review items.
