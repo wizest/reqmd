@@ -1,4 +1,4 @@
-# [PIM_3_PROCESS](@.md#pim_3_process) Process Improvement
+# [PIM_3_PROCESS](@) Process Improvement
 
 
 Source: Automotive SPICE PAM v4.0, section PIM.3 Process Improvement.
@@ -18,7 +18,7 @@ The purpose is to continually improve the organizationeffectiveness and efficien
 
 ## Base practices
 
-### [PIM_3_BP_1](@.md#pim_3_bp_1) Establish commitment
+### [PIM_3_BP_1](@) Establish commitment
 
 ```yaml
 Type: BasePractice
@@ -36,7 +36,7 @@ The practice shall produce or update:
 
 - [wp_02_01_commitment_agreement](=.md#wp_02_01_commitment_agreement)
 
-### [PIM_3_BP_2](@.md#pim_3_bp_2) Identify improvement measures
+### [PIM_3_BP_2](@) Identify improvement measures
 
 ```yaml
 Type: BasePractice
@@ -57,7 +57,7 @@ The practice shall produce or update:
 - [wp_15_13_assessment_audit_report](=.md#wp_15_13_assessment_audit_report)
 - [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity)
 
-### [PIM_3_BP_3](@.md#pim_3_bp_3) Establish process improvement goals
+### [PIM_3_BP_3](@) Establish process improvement goals
 
 ```yaml
 Type: BasePractice
@@ -77,7 +77,7 @@ The practice shall produce or update:
 - [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity)
 - [wp_16_06_process_repository](=.md#wp_16_06_process_repository)
 
-### [PIM_3_BP_4](@.md#pim_3_bp_4) Prioritize improvements
+### [PIM_3_BP_4](@) Prioritize improvements
 
 ```yaml
 Type: BasePractice
@@ -95,7 +95,7 @@ The practice shall produce or update:
 - [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity)
 - [wp_16_06_process_repository](=.md#wp_16_06_process_repository)
 
-### [PIM_3_BP_5](@.md#pim_3_bp_5) Define process improvement measures
+### [PIM_3_BP_5](@) Define process improvement measures
 
 ```yaml
 Type: BasePractice
@@ -115,7 +115,7 @@ The practice shall produce or update:
 - [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity)
 - [wp_16_06_process_repository](=.md#wp_16_06_process_repository)
 
-### [PIM_3_BP_6](@.md#pim_3_bp_6) Implement process improvement measures
+### [PIM_3_BP_6](@) Implement process improvement measures
 
 ```yaml
 Type: BasePractice
@@ -136,7 +136,7 @@ The practice shall produce or update:
 - [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity)
 - [wp_16_06_process_repository](=.md#wp_16_06_process_repository)
 
-### [PIM_3_BP_7](@.md#pim_3_bp_7) Confirm process improvement
+### [PIM_3_BP_7](@) Confirm process improvement
 
 ```yaml
 Type: BasePractice
@@ -152,7 +152,7 @@ The practice shall produce or update:
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 - [wp_15_13_assessment_audit_report](=.md#wp_15_13_assessment_audit_report)
 
-### [PIM_3_BP_8](@.md#pim_3_bp_8) Communicate results of improvement
+### [PIM_3_BP_8](@) Communicate results of improvement
 
 ```yaml
 Type: BasePractice

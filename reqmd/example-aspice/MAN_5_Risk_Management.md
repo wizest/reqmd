@@ -1,4 +1,4 @@
-# [MAN_5_PROCESS](@.md#man_5_process) Risk Management
+# [MAN_5_PROCESS](@) Risk Management
 
 
 Source: Automotive SPICE PAM v4.0, section MAN.5 Risk Management.
@@ -17,7 +17,7 @@ The purpose is to Regularly identify, analyze, treat and monitor process related
 
 ## Base practices
 
-### [MAN_5_BP_1](@.md#man_5_bp_1) Identify sources of risks
+### [MAN_5_BP_1](@) Identify sources of risks
 
 ```yaml
 Type: BasePractice
@@ -36,7 +36,7 @@ The practice shall produce or update:
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 - [wp_15_09_risk_status](=.md#wp_15_09_risk_status)
 
-### [MAN_5_BP_2](@.md#man_5_bp_2) Identify potential undesirable events
+### [MAN_5_BP_2](@) Identify potential undesirable events
 
 ```yaml
 Type: BasePractice
@@ -50,7 +50,7 @@ The practice shall produce or update:
 
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MAN_5_BP_3](@.md#man_5_bp_3) Determine risks
+### [MAN_5_BP_3](@) Determine risks
 
 ```yaml
 Type: BasePractice
@@ -67,7 +67,7 @@ The practice shall produce or update:
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 - [wp_15_09_risk_status](=.md#wp_15_09_risk_status)
 
-### [MAN_5_BP_4](@.md#man_5_bp_4) Define risk treatment options
+### [MAN_5_BP_4](@) Define risk treatment options
 
 ```yaml
 Type: BasePractice
@@ -84,7 +84,7 @@ The practice shall produce or update:
 - [wp_08_55_risk_measure](=.md#wp_08_55_risk_measure)
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 
-### [MAN_5_BP_5](@.md#man_5_bp_5) Define and perform risk treatment activities
+### [MAN_5_BP_5](@) Define and perform risk treatment activities
 
 ```yaml
 Type: BasePractice
@@ -101,7 +101,7 @@ The practice shall produce or update:
 - [wp_08_55_risk_measure](=.md#wp_08_55_risk_measure)
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 
-### [MAN_5_BP_6](@.md#man_5_bp_6) Monitor risks
+### [MAN_5_BP_6](@) Monitor risks
 
 ```yaml
 Type: BasePractice
@@ -119,7 +119,7 @@ The practice shall produce or update:
 - [wp_08_55_risk_measure](=.md#wp_08_55_risk_measure)
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 
-### [MAN_5_BP_7](@.md#man_5_bp_7) Take corrective action
+### [MAN_5_BP_7](@) Take corrective action
 
 ```yaml
 Type: BasePractice

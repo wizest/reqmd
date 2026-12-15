@@ -1,4 +1,4 @@
-# [MAN_3_PROCESS](@.md#man_3_process) Project Management
+# [MAN_3_PROCESS](@) Project Management
 
 
 Source: Automotive SPICE PAM v4.0, section MAN.3 Project Management.
@@ -19,7 +19,7 @@ The purpose is to identify and control the activities, and establish resources n
 
 ## Base practices
 
-### [MAN_3_BP_1](@.md#man_3_bp_1) Define the scope of work
+### [MAN_3_BP_1](@) Define the scope of work
 
 ```yaml
 Type: BasePractice
@@ -33,7 +33,7 @@ The practice shall produce or update:
 
 - [wp_08_53_scope_of_work](=.md#wp_08_53_scope_of_work)
 
-### [MAN_3_BP_2](@.md#man_3_bp_2) Define project life cycle
+### [MAN_3_BP_2](@) Define project life cycle
 
 ```yaml
 Type: BasePractice
@@ -52,7 +52,7 @@ The practice shall produce or update:
 - [wp_13_52_communication_evidence](=.md#wp_13_52_communication_evidence)
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [MAN_3_BP_3](@.md#man_3_bp_3) Evaluate feasibility of the project
+### [MAN_3_BP_3](@) Evaluate feasibility of the project
 
 ```yaml
 Type: BasePractice
@@ -70,7 +70,7 @@ The practice shall produce or update:
 - [wp_13_52_communication_evidence](=.md#wp_13_52_communication_evidence)
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [MAN_3_BP_4](@.md#man_3_bp_4) Define and monitor work packages
+### [MAN_3_BP_4](@) Define and monitor work packages
 
 ```yaml
 Type: BasePractice
@@ -96,7 +96,7 @@ The practice shall produce or update:
 - [wp_14_50_stakeholder_groups_list](=.md#wp_14_50_stakeholder_groups_list)
 - [wp_15_06_project_status](=.md#wp_15_06_project_status)
 
-### [MAN_3_BP_5](@.md#man_3_bp_5) Define and monitor project estimates and resources
+### [MAN_3_BP_5](@) Define and monitor project estimates and resources
 
 ```yaml
 Type: BasePractice
@@ -121,7 +121,7 @@ The practice shall produce or update:
 - [wp_18_52_escalation_path](=.md#wp_18_52_escalation_path)
 - [wp_08_56_schedule](=.md#wp_08_56_schedule)
 
-### [MAN_3_BP_6](@.md#man_3_bp_6) Define and monitor required skills, knowledge, and experience
+### [MAN_3_BP_6](@) Define and monitor required skills, knowledge, and experience
 
 ```yaml
 Type: BasePractice
@@ -143,7 +143,7 @@ The practice shall produce or update:
 - [wp_18_52_escalation_path](=.md#wp_18_52_escalation_path)
 - [wp_08_56_schedule](=.md#wp_08_56_schedule)
 
-### [MAN_3_BP_7](@.md#man_3_bp_7) Define and monitor project interfaces and agreed commitments
+### [MAN_3_BP_7](@) Define and monitor project interfaces and agreed commitments
 
 ```yaml
 Type: BasePractice
@@ -165,7 +165,7 @@ The practice shall produce or update:
 - [wp_18_52_escalation_path](=.md#wp_18_52_escalation_path)
 - [wp_08_56_schedule](=.md#wp_08_56_schedule)
 
-### [MAN_3_BP_8](@.md#man_3_bp_8) Define and monitor project schedule
+### [MAN_3_BP_8](@) Define and monitor project schedule
 
 ```yaml
 Type: BasePractice
@@ -184,7 +184,7 @@ The practice shall produce or update:
 - [wp_08_56_schedule](=.md#wp_08_56_schedule)
 - [wp_15_06_project_status](=.md#wp_15_06_project_status)
 
-### [MAN_3_BP_9](@.md#man_3_bp_9) Ensure consistency
+### [MAN_3_BP_9](@) Ensure consistency
 
 ```yaml
 Type: BasePractice
@@ -209,7 +209,7 @@ The practice shall produce or update:
 - [wp_14_50_stakeholder_groups_list](=.md#wp_14_50_stakeholder_groups_list)
 - [wp_15_06_project_status](=.md#wp_15_06_project_status)
 
-### [MAN_3_BP_10](@.md#man_3_bp_10) Review and report progress of the project
+### [MAN_3_BP_10](@) Review and report progress of the project
 
 ```yaml
 Type: BasePractice

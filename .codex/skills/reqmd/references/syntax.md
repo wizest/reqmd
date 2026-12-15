@@ -30,7 +30,7 @@ This GeneralSection is not indexed.
 
 ## Identifier
 
-- Syntax: `[IDENTIFIER](@)` or `[IDENTIFIER](path/@)`.
+- Use `[IDENTIFIER](@)` for definitions. References may also use `[IDENTIFIER](path/@)`.
 - Use `SCREAMING_SNAKE_CASE`.
 - Regex: `[A-Z][A-Z0-9_]*`.
 - Use stable names; do not rename just because a title changes.
@@ -51,7 +51,7 @@ This GeneralSection is not indexed.
 
 ## Attribute
 
-- Attributes are YAML code blocks in RequirementSection content.
+- Place at most one YAML mapping directly after the heading. Duplicate keys are invalid.
 - Never add YAML blocks to `@.md` or `=.md`.
 - Prefer stable field names such as `Type`, `Status`, `Priority`, `Source`, `Verification`, `Variant`, and `Owner`.
 

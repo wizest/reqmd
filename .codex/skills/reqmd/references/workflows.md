@@ -40,14 +40,14 @@ Use this workflow for all ReqMd edits.
 ## Update Indexes
 
 1. Collect requirement identifiers from RequirementSection headings.
-2. Collect helper links from RequirementSection bodies.
+2. Collect body and table links, excluding code spans and fenced blocks.
 3. Skip GeneralSection content.
 4. Ensure `@.md` and `=.md` exist in each requirement path.
 5. Add missing `@.md` sections with source requirement links.
 6. Add missing `=.md` sections with plain helper headings.
 7. Add helper usage links to `@.md` and identifier usage links to `=.md`.
 8. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>`.
-9. Preserve existing semantic links unless clearly obsolete.
+9. Remove only stale usage links for existing requirements. Preserve manual links and helper definitions.
 10. Keep indexes free of YAML blocks.
 
 ## Analyze Impact

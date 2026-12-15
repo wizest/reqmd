@@ -1,4 +1,4 @@
-# [HWE_2_PROCESS](@.md#hwe_2_process) Hardware Design
+# [HWE_2_PROCESS](@) Hardware Design
 
 
 Source: Automotive SPICE PAM v4.0, section HWE.2 Hardware Design.
@@ -18,7 +18,7 @@ The purpose is to provide an analyzed design, including dynamic aspects, that is
 
 ## Base practices
 
-### [HWE_2_BP_1](@.md#hwe_2_bp_1) Specify the hardware architecture
+### [HWE_2_BP_1](@) Specify the hardware architecture
 
 ```yaml
 Type: BasePractice
@@ -41,7 +41,7 @@ The practice shall produce or update:
 - [wp_03_54_hardware_production_data](=.md#wp_03_54_hardware_production_data)
 - [wp_04_56_hardware_element_interface](=.md#wp_04_56_hardware_element_interface)
 
-### [HWE_2_BP_2](@.md#hwe_2_bp_2) Specify the hardware detailed design
+### [HWE_2_BP_2](@) Specify the hardware detailed design
 
 ```yaml
 Type: BasePractice
@@ -64,7 +64,7 @@ The practice shall produce or update:
 - [wp_03_54_hardware_production_data](=.md#wp_03_54_hardware_production_data)
 - [wp_04_56_hardware_element_interface](=.md#wp_04_56_hardware_element_interface)
 
-### [HWE_2_BP_3](@.md#hwe_2_bp_3) Specify dynamic aspects
+### [HWE_2_BP_3](@) Specify dynamic aspects
 
 ```yaml
 Type: BasePractice
@@ -86,7 +86,7 @@ The practice shall produce or update:
 - [wp_03_54_hardware_production_data](=.md#wp_03_54_hardware_production_data)
 - [wp_04_56_hardware_element_interface](=.md#wp_04_56_hardware_element_interface)
 
-### [HWE_2_BP_4](@.md#hwe_2_bp_4) Analyze the hardware architecture and the hardware detailed design
+### [HWE_2_BP_4](@) Analyze the hardware architecture and the hardware detailed design
 
 ```yaml
 Type: BasePractice
@@ -104,7 +104,7 @@ The practice shall produce or update:
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 - [wp_17_57_special_characteristics](=.md#wp_17_57_special_characteristics)
 
-### [HWE_2_BP_5](@.md#hwe_2_bp_5) Ensure consistency and establish bidirectional traceability
+### [HWE_2_BP_5](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -121,7 +121,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [HWE_2_BP_6](@.md#hwe_2_bp_6) Communicate agreed hardware architecture and hardware detailed design
+### [HWE_2_BP_6](@) Communicate agreed hardware architecture and hardware detailed design
 
 ```yaml
 Type: BasePractice

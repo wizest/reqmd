@@ -1,4 +1,4 @@
-# [SWE_6_PROCESS](@.md#swe_6_process) Software Verification
+# [SWE_6_PROCESS](@) Software Verification
 
 
 Source: Automotive SPICE PAM v4.0, section SWE.6 Software Verification.
@@ -17,7 +17,7 @@ The purpose of the Software Verification process is to ensure that the integrate
 
 ## Base practices
 
-### [SWE_6_BP_1](@.md#swe_6_bp_1) Specify verification measures for software verification
+### [SWE_6_BP_1](@) Specify verification measures for software verification
 
 ```yaml
 Type: BasePractice
@@ -38,7 +38,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SWE_6_BP_2](@.md#swe_6_bp_2) Select verification measures
+### [SWE_6_BP_2](@) Select verification measures
 
 ```yaml
 Type: BasePractice
@@ -54,7 +54,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [SWE_6_BP_3](@.md#swe_6_bp_3) Verify the integrated software
+### [SWE_6_BP_3](@) Verify the integrated software
 
 ```yaml
 Type: BasePractice
@@ -71,7 +71,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [SWE_6_BP_4](@.md#swe_6_bp_4) Ensure consistency and establish bidirectional traceability
+### [SWE_6_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -87,7 +87,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SWE_6_BP_5](@.md#swe_6_bp_5) Summarize and communicate results
+### [SWE_6_BP_5](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

@@ -1,4 +1,4 @@
-# [SYS_4_PROCESS](@.md#sys_4_process) System Integration and Integration Verification
+# [SYS_4_PROCESS](@) System Integration and Integration Verification
 
 
 Source: Automotive SPICE PAM v4.0, section SYS.4 System Integration and Integration Verification.
@@ -19,7 +19,7 @@ The purpose is to integrate systems elements and verify that the integrated syst
 
 ## Base practices
 
-### [SYS_4_BP_1](@.md#sys_4_bp_1) Specify verification measures for system integration
+### [SYS_4_BP_1](@) Specify verification measures for system integration
 
 ```yaml
 Type: BasePractice
@@ -41,7 +41,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SYS_4_BP_2](@.md#sys_4_bp_2) Select verification measures
+### [SYS_4_BP_2](@) Select verification measures
 
 ```yaml
 Type: BasePractice
@@ -57,7 +57,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [SYS_4_BP_3](@.md#sys_4_bp_3) Integrate system elements and perform integration verification
+### [SYS_4_BP_3](@) Integrate system elements and perform integration verification
 
 ```yaml
 Type: BasePractice
@@ -77,7 +77,7 @@ The practice shall produce or update:
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 - [wp_11_06_integrated_system](=.md#wp_11_06_integrated_system)
 
-### [SYS_4_BP_4](@.md#sys_4_bp_4) Ensure consistency and establish bidirectional traceability
+### [SYS_4_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -93,7 +93,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SYS_4_BP_5](@.md#sys_4_bp_5) Summarize and communicate results
+### [SYS_4_BP_5](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

@@ -1,4 +1,4 @@
-# [SPL_2_PROCESS](@.md#spl_2_process) Product Release
+# [SPL_2_PROCESS](@) Product Release
 
 
 Source: Automotive SPICE PAM v4.0, section SPL.2 Product Release.
@@ -17,7 +17,7 @@ The purpose is to control the release of a product to the intended customer.
 
 ## Base practices
 
-### [SPL_2_BP_1](@.md#spl_2_bp_1) Define the functional content of releases
+### [SPL_2_BP_1](@) Define the functional content of releases
 
 ```yaml
 Type: BasePractice
@@ -34,7 +34,7 @@ The practice shall produce or update:
 - [wp_11_03_release_note](=.md#wp_11_03_release_note)
 - [wp_18_06_product_release_criteria](=.md#wp_18_06_product_release_criteria)
 
-### [SPL_2_BP_2](@.md#spl_2_bp_2) Define release package
+### [SPL_2_BP_2](@) Define release package
 
 ```yaml
 Type: BasePractice
@@ -51,7 +51,7 @@ The practice shall produce or update:
 - [wp_11_03_release_note](=.md#wp_11_03_release_note)
 - [wp_18_06_product_release_criteria](=.md#wp_18_06_product_release_criteria)
 
-### [SPL_2_BP_3](@.md#spl_2_bp_3) Ensure unique identification of releases
+### [SPL_2_BP_3](@) Ensure unique identification of releases
 
 ```yaml
 Type: BasePractice
@@ -69,7 +69,7 @@ The practice shall produce or update:
 - [wp_11_04_product_release_package](=.md#wp_11_04_product_release_package)
 - [wp_13_06_delivery_evidence](=.md#wp_13_06_delivery_evidence)
 
-### [SPL_2_BP_4](@.md#spl_2_bp_4) Build the release from items under configuration control
+### [SPL_2_BP_4](@) Build the release from items under configuration control
 
 ```yaml
 Type: BasePractice
@@ -86,7 +86,7 @@ The practice shall produce or update:
 - [wp_11_04_product_release_package](=.md#wp_11_04_product_release_package)
 - [wp_18_06_product_release_criteria](=.md#wp_18_06_product_release_criteria)
 
-### [SPL_2_BP_5](@.md#spl_2_bp_5) Ensure release approval before delivery
+### [SPL_2_BP_5](@) Ensure release approval before delivery
 
 ```yaml
 Type: BasePractice
@@ -102,7 +102,7 @@ The practice shall produce or update:
 - [wp_13_13_product_release_approval](=.md#wp_13_13_product_release_approval)
 - [wp_18_06_product_release_criteria](=.md#wp_18_06_product_release_criteria)
 
-### [SPL_2_BP_6](@.md#spl_2_bp_6) Provide a release note
+### [SPL_2_BP_6](@) Provide a release note
 
 ```yaml
 Type: BasePractice
@@ -121,7 +121,7 @@ The practice shall produce or update:
 - [wp_13_06_delivery_evidence](=.md#wp_13_06_delivery_evidence)
 - [wp_13_13_product_release_approval](=.md#wp_13_13_product_release_approval)
 
-### [SPL_2_BP_7](@.md#spl_2_bp_7) Communicate the type, service level and duration of support for a release
+### [SPL_2_BP_7](@) Communicate the type, service level and duration of support for a release
 
 ```yaml
 Type: BasePractice
@@ -138,7 +138,7 @@ The practice shall produce or update:
 - [wp_13_06_delivery_evidence](=.md#wp_13_06_delivery_evidence)
 - [wp_13_13_product_release_approval](=.md#wp_13_13_product_release_approval)
 
-### [SPL_2_BP_8](@.md#spl_2_bp_8) Deliver the release package to the intended customer
+### [SPL_2_BP_8](@) Deliver the release package to the intended customer
 
 ```yaml
 Type: BasePractice

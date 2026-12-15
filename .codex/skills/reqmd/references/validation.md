@@ -6,7 +6,7 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 
 ## Syntax
 
-- Requirement headings start with `[IDENTIFIER](@)` or `[IDENTIFIER](path/@)`.
+- Requirement headings use only local `[IDENTIFIER](@)`.
 - GeneralSection headings do not start with identifiers and are excluded from requirement/index checks.
 - Identifiers match `[A-Z][A-Z0-9_]*`.
 - General helpers match `[a-z][a-z0-9_]*`.
@@ -24,7 +24,7 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - `=.md` sections include identifier links for RequirementSections that use that helper.
 - Every RequirementSection heading should have a matching section in the local `@.md`.
 - Every helper used in a RequirementSection body should have a matching section in the referenced `=.md`.
-- Duplicate index sections are not allowed.
+- Reject duplicate sections and index self-links. Warn about unused helpers.
 - Link fragments resolve to real index sections and target files must exist.
 - Bare index links such as `@`, `=`, `path/@`, and `path/=` are not allowed inside index files.
 

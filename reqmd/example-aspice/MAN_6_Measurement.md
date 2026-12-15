@@ -1,4 +1,4 @@
-# [MAN_6_PROCESS](@.md#man_6_process) Measurement
+# [MAN_6_PROCESS](@) Measurement
 
 
 Source: Automotive SPICE PAM v4.0, section MAN.6 Measurement.
@@ -17,7 +17,7 @@ The purpose is to Collect and analyze data relating to the development results a
 
 ## Base practices
 
-### [MAN_6_BP_1](@.md#man_6_bp_1) Identify information needs
+### [MAN_6_BP_1](@) Identify information needs
 
 ```yaml
 Type: BasePractice
@@ -33,7 +33,7 @@ The practice shall produce or update:
 
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MAN_6_BP_2](@.md#man_6_bp_2) Specify metrics
+### [MAN_6_BP_2](@) Specify metrics
 
 ```yaml
 Type: BasePractice
@@ -49,7 +49,7 @@ The practice shall produce or update:
 
 - [wp_07_51_measurement_result](=.md#wp_07_51_measurement_result)
 
-### [MAN_6_BP_3](@.md#man_6_bp_3) Collect and store metrics
+### [MAN_6_BP_3](@) Collect and store metrics
 
 ```yaml
 Type: BasePractice
@@ -69,7 +69,7 @@ The practice shall produce or update:
 - [wp_07_51_measurement_result](=.md#wp_07_51_measurement_result)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MAN_6_BP_4](@.md#man_6_bp_4) Analyze collected metrics
+### [MAN_6_BP_4](@) Analyze collected metrics
 
 ```yaml
 Type: BasePractice
@@ -87,7 +87,7 @@ The practice shall produce or update:
 - [wp_07_51_measurement_result](=.md#wp_07_51_measurement_result)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MAN_6_BP_5](@.md#man_6_bp_5) Communicate analysis results
+### [MAN_6_BP_5](@) Communicate analysis results
 
 ```yaml
 Type: BasePractice
@@ -105,7 +105,7 @@ The practice shall produce or update:
 - [wp_07_51_measurement_result](=.md#wp_07_51_measurement_result)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MAN_6_BP_6](@.md#man_6_bp_6) Use metrics for decision-making
+### [MAN_6_BP_6](@) Use metrics for decision-making
 
 ```yaml
 Type: BasePractice

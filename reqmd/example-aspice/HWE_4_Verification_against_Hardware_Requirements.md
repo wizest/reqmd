@@ -1,4 +1,4 @@
-# [HWE_4_PROCESS](@.md#hwe_4_process) Verification against Hardware Requirements
+# [HWE_4_PROCESS](@) Verification against Hardware Requirements
 
 
 Source: Automotive SPICE PAM v4.0, section HWE.4 Verification against Hardware Requirements.
@@ -18,7 +18,7 @@ The purpose is to ensure that the complete hardware is verified to be consistent
 
 ## Base practices
 
-### [HWE_4_BP_1](@.md#hwe_4_bp_1) Specify verification measures for the verification against hardware requirements
+### [HWE_4_BP_1](@) Specify verification measures for the verification against hardware requirements
 
 ```yaml
 Type: BasePractice
@@ -39,7 +39,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [HWE_4_BP_2](@.md#hwe_4_bp_2) Ensure use of compliant samples
+### [HWE_4_BP_2](@) Ensure use of compliant samples
 
 ```yaml
 Type: BasePractice
@@ -56,7 +56,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [HWE_4_BP_3](@.md#hwe_4_bp_3) Select verification measures
+### [HWE_4_BP_3](@) Select verification measures
 
 ```yaml
 Type: BasePractice
@@ -72,7 +72,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [HWE_4_BP_4](@.md#hwe_4_bp_4) Verify the compliant hardware samples
+### [HWE_4_BP_4](@) Verify the compliant hardware samples
 
 ```yaml
 Type: BasePractice
@@ -89,7 +89,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [HWE_4_BP_5](@.md#hwe_4_bp_5) Ensure consistency and establish bidirectional traceability
+### [HWE_4_BP_5](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -105,7 +105,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [HWE_4_BP_6](@.md#hwe_4_bp_6) Summarize and communicate results
+### [HWE_4_BP_6](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

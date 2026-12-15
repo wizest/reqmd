@@ -1,4 +1,4 @@
-# [SWE_4_PROCESS](@.md#swe_4_process) Software Unit Verification
+# [SWE_4_PROCESS](@) Software Unit Verification
 
 
 Source: Automotive SPICE PAM v4.0, section SWE.4 Software Unit Verification.
@@ -17,7 +17,7 @@ The purpose is to verify that software units are consistent with the software de
 
 ## Base practices
 
-### [SWE_4_BP_1](@.md#swe_4_bp_1) Specify software unit verification measures
+### [SWE_4_BP_1](@) Specify software unit verification measures
 
 ```yaml
 Type: BasePractice
@@ -37,7 +37,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SWE_4_BP_2](@.md#swe_4_bp_2) Select software unit verification measures
+### [SWE_4_BP_2](@) Select software unit verification measures
 
 ```yaml
 Type: BasePractice
@@ -51,7 +51,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [SWE_4_BP_3](@.md#swe_4_bp_3) Verify software units
+### [SWE_4_BP_3](@) Verify software units
 
 ```yaml
 Type: BasePractice
@@ -68,7 +68,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [SWE_4_BP_4](@.md#swe_4_bp_4) Ensure consistency and establish bidirectional traceability
+### [SWE_4_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -84,7 +84,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SWE_4_BP_5](@.md#swe_4_bp_5) Summarize and communicate results
+### [SWE_4_BP_5](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

@@ -1,4 +1,4 @@
-# [SWE_5_PROCESS](@.md#swe_5_process) Software Component Verification and Integration Verification
+# [SWE_5_PROCESS](@) Software Component Verification and Integration Verification
 
 
 Source: Automotive SPICE PAM v4.0, section SWE.5 Software Component Verification and Integration Verification.
@@ -20,7 +20,7 @@ The purpose is to verify that software components are consistent with the softwa
 
 ## Base practices
 
-### [SWE_5_BP_1](@.md#swe_5_bp_1) Specify software integration verification measures
+### [SWE_5_BP_1](@) Specify software integration verification measures
 
 ```yaml
 Type: BasePractice
@@ -41,7 +41,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SWE_5_BP_2](@.md#swe_5_bp_2) Specify verification measures for verifying software component behavior
+### [SWE_5_BP_2](@) Specify verification measures for verifying software component behavior
 
 ```yaml
 Type: BasePractice
@@ -61,7 +61,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SWE_5_BP_3](@.md#swe_5_bp_3) Select verification measures
+### [SWE_5_BP_3](@) Select verification measures
 
 ```yaml
 Type: BasePractice
@@ -77,7 +77,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [SWE_5_BP_4](@.md#swe_5_bp_4) Integrate software elements and perform integration verification
+### [SWE_5_BP_4](@) Integrate software elements and perform integration verification
 
 ```yaml
 Type: BasePractice
@@ -98,7 +98,7 @@ The practice shall produce or update:
 - [wp_01_03_software_component](=.md#wp_01_03_software_component)
 - [wp_01_50_integrated_software](=.md#wp_01_50_integrated_software)
 
-### [SWE_5_BP_5](@.md#swe_5_bp_5) Perform software component verification
+### [SWE_5_BP_5](@) Perform software component verification
 
 ```yaml
 Type: BasePractice
@@ -115,7 +115,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [SWE_5_BP_6](@.md#swe_5_bp_6) Ensure consistency and establish bidirectional traceability
+### [SWE_5_BP_6](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -131,7 +131,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SWE_5_BP_7](@.md#swe_5_bp_7) Summarize and communicate results
+### [SWE_5_BP_7](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

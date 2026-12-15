@@ -1,4 +1,4 @@
-# [SUP_9_PROCESS](@.md#sup_9_process) Problem Resolution Management
+# [SUP_9_PROCESS](@) Problem Resolution Management
 
 
 Source: Automotive SPICE PAM v4.0, section SUP.9 Problem Resolution Management.
@@ -17,7 +17,7 @@ The purpose of the Problem Resolution Management Process is to ensure that probl
 
 ## Base practices
 
-### [SUP_9_BP_1](@.md#sup_9_bp_1) Identify and record the problem
+### [SUP_9_BP_1](@) Identify and record the problem
 
 ```yaml
 Type: BasePractice
@@ -36,7 +36,7 @@ The practice shall produce or update:
 
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 
-### [SUP_9_BP_2](@.md#sup_9_bp_2) Determine the cause and the impact of the problem
+### [SUP_9_BP_2](@) Determine the cause and the impact of the problem
 
 ```yaml
 Type: BasePractice
@@ -53,7 +53,7 @@ The practice shall produce or update:
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 - [wp_15_55_problem_analysis_evidence](=.md#wp_15_55_problem_analysis_evidence)
 
-### [SUP_9_BP_3](@.md#sup_9_bp_3) Authorize urgent resolution action
+### [SUP_9_BP_3](@) Authorize urgent resolution action
 
 ```yaml
 Type: BasePractice
@@ -67,7 +67,7 @@ The practice shall produce or update:
 
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 
-### [SUP_9_BP_4](@.md#sup_9_bp_4) Raise alert notifications
+### [SUP_9_BP_4](@) Raise alert notifications
 
 ```yaml
 Type: BasePractice
@@ -81,7 +81,7 @@ The practice shall produce or update:
 
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 
-### [SUP_9_BP_5](@.md#sup_9_bp_5) Initiate problem resolution
+### [SUP_9_BP_5](@) Initiate problem resolution
 
 ```yaml
 Type: BasePractice
@@ -95,7 +95,7 @@ The practice shall produce or update:
 
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 
-### [SUP_9_BP_6](@.md#sup_9_bp_6) Track problems to closure
+### [SUP_9_BP_6](@) Track problems to closure
 
 ```yaml
 Type: BasePractice
@@ -110,7 +110,7 @@ The practice shall produce or update:
 - [wp_13_07_problem](=.md#wp_13_07_problem)
 - [wp_15_12_problem_status](=.md#wp_15_12_problem_status)
 
-### [SUP_9_BP_7](@.md#sup_9_bp_7) Report the status of problem resolution activities
+### [SUP_9_BP_7](@) Report the status of problem resolution activities
 
 ```yaml
 Type: BasePractice

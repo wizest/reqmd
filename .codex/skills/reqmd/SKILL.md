@@ -15,7 +15,9 @@ ReqMd is normal Markdown with project conventions:
 - Heading depth only structures the document. Never inherit attributes or infer trace links from nesting or body references. Check that referenced identifiers exist. Exclude nested general sections from indexing.
 - Report broken links after deletion and ask before removing them. Stop on anchor collisions and let the author resolve them.
 - General sections do not start with identifiers and are not indexed.
-- Requirement attributes are YAML blocks inside requirement sections.
+- Define requirements only with `[IDENTIFIER](@)`. Reserve remote paths for references.
+- Allow at most one YAML mapping immediately after the heading, ignoring blank lines. Reject duplicate keys. Install PyYAML using this skill's requirements.txt.
+- Include body tables and exclude inline and fenced code. Reject self-links in indexes. Warn about unused helpers without deleting them.
 - Identifier indexes are named `@.md`; helper indexes are named `=.md`.
 - Default to one link per identifier pair or helper pair, preferably from dependent to dependency. Preserve explicit reciprocal links. Trace in both directions by scanning indexes.
 - Automatically record each requirement's helper usage in both indexes.
@@ -81,7 +83,7 @@ Index files use different fragment targets. Keep them separate.
 
 - `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` checks naming, index YAML bans, index fragments, duplicate index sections, reachable index-section fragments, missing source index sections, and missing helper usage links.
 - `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` runs the standard repair pipeline: `update_index.py`, `repair_index_links.py`, then `validate_reqmd.py`.
-- `python .codex\skills\reqmd\scripts\update_index.py <root>` adds missing index sections and usage links inferred from requirement sections. It skips GeneralSection content.
+- `python .codex\skills\reqmd\scripts\update_index.py <root>` adds missing sections and synchronizes both directions of usage. Remove stale usage only for still-defined requirements. Preserve helper headings and manual relationships. It skips GeneralSection content.
 - `python .codex\skills\reqmd\scripts\repair_index_links.py <root>` repairs bare index links such as `@`, `=`, `path/@`, and `path/=` when the target index section already exists.
 - `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` accepts names or root-relative targets like `sys/=#signal` and reports existing indexed impact links as `confirmed`, reverse indexed matches as `inferred`, and leaves semantic gaps as `review needed`.
 

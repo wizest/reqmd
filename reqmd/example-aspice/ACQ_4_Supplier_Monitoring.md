@@ -1,4 +1,4 @@
-# [ACQ_4_PROCESS](@.md#acq_4_process) Supplier Monitoring
+# [ACQ_4_PROCESS](@) Supplier Monitoring
 
 
 Source: Automotive SPICE PAM v4.0, section ACQ.4 Supplier Monitoring.
@@ -16,7 +16,7 @@ The purpose is to track and assess the performance of an external contract-based
 
 ## Base practices
 
-### [ACQ_4_BP_1](@.md#acq_4_bp_1) Agree on and maintain joint activities, joint interfaces, and information to be exchanged
+### [ACQ_4_BP_1](@) Agree on and maintain joint activities, joint interfaces, and information to be exchanged
 
 ```yaml
 Type: BasePractice
@@ -36,7 +36,7 @@ The practice shall produce or update:
 - [wp_13_19_review_evidence](=.md#wp_13_19_review_evidence)
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 
-### [ACQ_4_BP_2](@.md#acq_4_bp_2) Exchange all agreed information
+### [ACQ_4_BP_2](@) Exchange all agreed information
 
 ```yaml
 Type: BasePractice
@@ -55,7 +55,7 @@ The practice shall produce or update:
 - [wp_13_19_review_evidence](=.md#wp_13_19_review_evidence)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [ACQ_4_BP_3](@.md#acq_4_bp_3) Review development work products with the supplier
+### [ACQ_4_BP_3](@) Review development work products with the supplier
 
 ```yaml
 Type: BasePractice
@@ -77,7 +77,7 @@ The practice shall produce or update:
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [ACQ_4_BP_4](@.md#acq_4_bp_4) Review progress of the supplier
+### [ACQ_4_BP_4](@) Review progress of the supplier
 
 ```yaml
 Type: BasePractice
@@ -99,7 +99,7 @@ The practice shall produce or update:
 - [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [ACQ_4_BP_5](@.md#acq_4_bp_5) Act to correct deviations
+### [ACQ_4_BP_5](@) Act to correct deviations
 
 ```yaml
 Type: BasePractice

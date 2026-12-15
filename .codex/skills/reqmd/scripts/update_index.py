@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add missing ReqMd index sections."""
+"""Synchronize ReqMd sections and derived usage links."""
 
 from __future__ import annotations
 
@@ -9,11 +9,17 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+try:
+    import yaml
+except ImportError:
+    raise SystemExit("ReqMd requires PyYAML. Install with python -m pip install PyYAML")
 
-ID_HEADING_RE = re.compile(r"^(#{1,6})\s+\[([A-Z][A-Z0-9_]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+
+ID_HEADING_RE = re.compile(r"^(#{1,6})\s+\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+")
 LINK_RE = re.compile(r'\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
-FENCE_RE = re.compile(r"^\s*```")
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 
 
 def read_text(path: Path) -> str:
@@ -86,30 +92,83 @@ def index_path(doc: Path, target: str) -> Path:
     return (doc.parent / (base if base.endswith(".md") else base + ".md")).resolve()
 
 
-def collect_requirements(doc: Path) -> list[Requirement]:
+class AttributeLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=True)
+            if key in seen:
+                raise ValueError(f"duplicate YAML key {key!r}")
+            seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
+def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
     found = []
     current = None
-    in_fence = False
+    allow_attributes = False
     seen: dict[str, int] = {}
-    for line in read_text(doc).splitlines():
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        if HEADING_RE.match(line):
-            current = None
-            fragment = unique_anchor(heading_text(line), seen)
-            match = ID_HEADING_RE.match(line)
-            if match and is_identifier_target(match[3]):
-                current = Requirement(doc, match[2], f"{doc.name}#{fragment}")
-                found.append(current)
-        elif current:
-            for label, target in iter_links(line):
+    body = []
+
+    def flush_body():
+        if current and body:
+            text = INLINE_CODE.sub(" ", " ".join(body))
+            for label, target in iter_links(text):
                 if is_helper_target(target):
                     current.helpers.add((index_path(doc, target), label))
                 elif is_identifier_target(target):
                     current.references.add((index_path(doc, target), label))
+        body.clear()
+
+    lines = iter(enumerate(read_text(doc).splitlines(), 1))
+    for number, line in lines:
+        if not line.strip():
+            flush_body()
+            continue
+        if not body and line.startswith(("    ", "\t")):
+            allow_attributes = False
+            continue
+        fence = FENCE_RE.match(line)
+        if fence:
+            flush_body()
+            marker, info = fence.groups()
+            content = []
+            for _, inner in lines:
+                if re.fullmatch(r"\s*" + marker[0] + "{" + str(len(marker)) + r",}\s*", inner):
+                    break
+                content.append(inner)
+            else:
+                errors.append(f"ERROR: {doc}:{number}: unclosed code fence")
+            if current and info.strip().lower() in ("yaml", "yml"):
+                if not allow_attributes:
+                    errors.append(f"ERROR: {doc}:{number}: YAML allowed once immediately after heading")
+                try:
+                    data = yaml.load("\n".join(content), Loader=AttributeLoader)
+                    if not isinstance(data, dict):
+                        raise ValueError("expected a YAML mapping")
+                except (yaml.YAMLError, TypeError, ValueError) as exc:
+                    errors.append(f"ERROR: {doc}:{number}: invalid YAML: {exc}")
+            allow_attributes = False
+            continue
+        allow_attributes = False
+        if HEADING_RE.match(line):
+            flush_body()
+            current = None
+            fragment = unique_anchor(heading_text(line), seen)
+            match = ID_HEADING_RE.match(line)
+            if match and (is_identifier_target(match[3]) or Path(target_base(match[3])).name == "@.md"):
+                if match[3] != "@":
+                    errors.append(f"ERROR: {doc}:{number}: requirement definition must use local (@)")
+                    continue
+                if not re.fullmatch(r"[A-Z][A-Z0-9_]*", match[2]):
+                    errors.append(f"ERROR: {doc}:{number}: invalid identifier name {match[2]}")
+                    continue
+                current = Requirement(doc, match[2], f"{doc.name}#{fragment}")
+                allow_attributes = True
+                found.append(current)
+        elif current:
+            body.append(line)
+    flush_body()
     return found
 
 
@@ -131,7 +190,7 @@ def scan(root: Path, errors: list[str]) -> dict[tuple[Path, str], Requirement]:
             for name in re.findall(r"^##[ \t]+(.+)$", read_text(doc), re.M):
                 register(doc, LINK_RE.sub(r"\1", name).strip())
         elif doc.name != "@.md":
-            for req in collect_requirements(doc):
+            for req in collect_requirements(doc, errors):
                 key = (doc.parent / "@.md", req.req_id)
                 if key in requirements:
                     errors.append(f"ERROR: {doc}: duplicate identifier {req.req_id} (also {requirements[key].path})")
@@ -215,6 +274,35 @@ def ensure_section_link(index: Path, section_name: str, label: str, target: str)
     return True
 
 
+def stale_usage_lines(path: Path, requirements: dict) -> set[int]:
+    """Only standalone usage links owned by a still-defined requirement are derived."""
+    obsolete = set()
+    section = None
+    for number, line in enumerate(read_text(path).splitlines(), 1):
+        if HEADING_RE.match(line):
+            section = heading_text(line) if line.startswith("## ") else None
+            continue
+        if not section or not re.match(r"^\s*[-*+]\s+", line):
+            continue
+        match = LINK_RE.fullmatch(line.strip()[1:].strip())
+        if not match:
+            continue
+        label, target = match.groups()
+        if "#" in target and target.partition("#")[2] != anchor(label):
+            continue  # Ambiguous destination needs review, not automatic removal.
+        here = (path, section)
+        there = (index_path(path, target), label)
+        if path.name == "@.md" and is_helper_target(target):
+            owner, helper = here, there
+        elif path.name == "=.md" and is_identifier_target(target):
+            owner, helper = there, here
+        else:
+            continue
+        if owner in requirements and helper not in requirements[owner].helpers:
+            obsolete.add(number)
+    return obsolete
+
+
 def update(root: Path) -> list[str]:
     root = root.resolve()
     errors = []
@@ -222,6 +310,14 @@ def update(root: Path) -> list[str]:
     if errors:
         raise ValueError("\n".join(errors))
     changes = []
+    for index in root.rglob("*.md"):
+        if index.name not in {"@.md", "=.md"}:
+            continue
+        stale = stale_usage_lines(index, requirements)
+        if stale:
+            lines = read_text(index).splitlines(keepends=True)
+            write_text(index, "".join(line for n, line in enumerate(lines, 1) if n not in stale))
+            changes.append(f"updated {index}")
     for (ids, name), req in requirements.items():
         if ensure_section(ids, "@", name, req.source):
             changes.append(f"updated {ids}")
@@ -236,7 +332,7 @@ def update(root: Path) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Add missing ReqMd index sections")
+    parser = argparse.ArgumentParser(description="Synchronize ReqMd sections and derived usage links")
     parser.add_argument("root", nargs="?", default=".", help="Requirement root to update")
     args = parser.parse_args()
     root = Path(args.root).resolve()

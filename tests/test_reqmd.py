@@ -88,3 +88,68 @@ class ReqMdTests(unittest.TestCase):
         self.write("sw/a.md", "## [A](@)\nSee [B](../sys/@)")
         self.tool("reqmd_fix")
         self.assertNotIn("[B]", self.read("sw/@.md"))
+
+    def test_only_local_definitions(self):
+        for target in ("../sys/@", "@.md#req", "@#req"):
+            with self.subTest(target=target):
+                self.write("sw/a.md", f"## [REQ]({target})\nText")
+                self.assertIn("must use local", self.tool("update_index", status=1))
+
+    def test_prune_usage_only_for_surviving_requirements(self):
+        self.write("sys/b.md", "## [B](@)\n[other](=)")
+        self.write("sw/a.md", "## [A](@)\n[signal](../sys/=)")
+        self.tool("reqmd_fix")
+        self.write("sw/@.md", self.read("sw/@.md") + "- [B](../sys/@#b)\n")
+        self.write("sys/=.md", self.read("sys/=.md").replace(
+            "## signal", "## signal\n- [other](=#other)"))
+        self.write("sw/a.md", "## [A](@)\nText")
+        self.assertIn("stale usage", self.tool("validate_reqmd", status=1))
+        self.assertIn("unused helper signal", self.tool("reqmd_fix"))
+        self.assertIn("## signal\n- [other](=#other)", self.read("sys/=.md"))
+        self.assertIn("[B](../sys/@#b)", self.read("sw/@.md"))
+        self.assertNotIn("[signal]", self.read("sw/@.md"))
+        self.assertNotIn("[A]", self.read("sys/=.md"))
+        self.assertIn("No index changes", self.tool("update_index"))
+
+    def test_invalid_yaml(self):
+        for attrs in ("Key: [", "K: 1\nK: 1", "K: {x: 1, x: 2}", "- a"):
+            with self.subTest(attrs=attrs):
+                self.write("sw/a.md", f"## [A](@)\n```yaml\n{attrs}\n```\nText")
+                self.assertIn("invalid YAML", self.tool("validate_reqmd", status=1))
+
+    def test_yaml_position(self):
+        block = "\n```yaml\nKeys: [a, b]\n```\n"
+        for prefix in ("Text", block):
+            self.write("sw/a.md", "## [A](@)\n" + prefix + block)
+            self.assertIn("YAML allowed once", self.tool("update_index", status=1))
+        self.write("sw/a.md", "## [A](@)\n" + block + "Body")
+        self.tool("reqmd_fix")
+
+    def test_table_and_code(self):
+        self.write("sw/a.md", """## [A](@)
+    [ignored](=)
+
+| In | Out |
+|---|---|
+| [signal](=) | `[ignored](=)` |
+``[MISSING](@) ` [ignored](=)``
+~~~md
+## [EXAMPLE](../sys/@)
+[ignored](=)
+~~~
+````markdown
+```
+[ignored](=)
+```
+````
+""")
+        self.tool("reqmd_fix")
+        self.assertIn("[signal]", self.read("sw/@.md"))
+        self.assertNotIn("ignored", self.read("sw/=.md"))
+
+    def test_index_self_links(self):
+        self.write("sw/a.md", "## [A](@)\n[signal](=)")
+        self.tool("reqmd_fix")
+        for path, link in (("sw/@.md", "[A](../sw/@#a)"), ("sw/=.md", "[signal](=#signal)")):
+            self.write(path, self.read(path) + "- " + link + "\n")
+        self.assertEqual(self.tool("validate_reqmd", status=1).count("self-link"), 2)

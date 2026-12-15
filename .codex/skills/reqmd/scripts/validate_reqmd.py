@@ -8,15 +8,12 @@ import re
 import sys
 from pathlib import Path
 
-from update_index import index_path, is_identifier_target, scan
+from update_index import index_path, scan, stale_usage_lines
 
 
 ID_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 HELPER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-HEADING_LINK_RE = re.compile(r"^(#{1,6})\s+\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-HEADING_RE = re.compile(r"^#{1,6}\s+")
-FENCE_RE = re.compile(r"^\s*```(\w+)?\s*$")
 
 
 def read_text(path: Path) -> str:
@@ -46,19 +43,6 @@ def rel(path: Path, root: Path) -> str:
 def iter_links(text: str):
     for match in LINK_RE.finditer(text):
         yield match.group(1), match.group(2)
-
-
-def in_code_block_lines(text: str) -> set[int]:
-    in_fence = False
-    lines: set[int] = set()
-    for idx, line in enumerate(text.splitlines(), start=1):
-        if FENCE_RE.match(line):
-            lines.add(idx)
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            lines.add(idx)
-    return lines
 
 
 def index_kind(path: Path) -> str | None:
@@ -132,25 +116,17 @@ def validate(root: Path) -> tuple[list[str], list[str]]:
     index_links = collect_index_links(root)
     source_requirements = scan(root, errors)
 
-    for path in markdown_files(root):
-        text = read_text(path)
+    used = {helper for req in source_requirements.values() for helper in req.helpers}
+    for path, names in sections.items():
         relative = rel(path, root)
-        code_lines = in_code_block_lines(text)
-
-        if is_index(path):
-            validate_index_file(path, root, text, sections, errors, source_requirements)
-            continue
-
-        for lineno, line in enumerate(text.splitlines(), start=1):
-            if lineno in code_lines:
-                continue
-            m = HEADING_LINK_RE.match(line)
-            if not m:
-                continue
-            name, target = m.group(2), m.group(3)
-            if is_identifier_target(target):
-                if not ID_RE.match(name):
-                    errors.append(f"ERROR: {relative}:{lineno}: invalid identifier name '{name}'")
+        validate_index_file(path, root, read_text(path), sections, errors, source_requirements)
+        for n in sorted(stale_usage_lines(path, source_requirements)):
+            errors.append(f"REPAIRABLE: {relative}:{n}: stale usage link; run update_index.py")
+        for name in sorted(names):
+            if (path, name) in index_links[path].get(slug(name), set()):
+                errors.append(f"ERROR: {relative}: self-link {name}")
+            if path.name == "=.md" and (path, name) not in used:
+                warnings.append(f"{relative}: unused helper {name}")
 
     for (ids, name), req in source_requirements.items():
         location = rel(req.path, root)
@@ -183,7 +159,7 @@ def validate_index_file(
     assert kind is not None
     relative = rel(path, root)
 
-    if re.search(r"^```yaml\s*$", text, flags=re.MULTILINE):
+    if re.search(r"^\s*(?:`{3,}|~{3,})\s*ya?ml\s*$", text, flags=re.MULTILINE | re.I):
         errors.append(f"ERROR: {relative}: index files must not contain YAML blocks")
 
     seen: set[str] = set()
