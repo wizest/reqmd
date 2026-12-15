@@ -86,6 +86,7 @@ Index files use different fragment targets. Keep them separate.
 - `python .codex\skills\reqmd\scripts\update_index.py <root>` adds missing sections and synchronizes both directions of usage. Remove stale usage only for still-defined requirements. Preserve helper headings and manual relationships. It skips GeneralSection content.
 - `python .codex\skills\reqmd\scripts\repair_index_links.py <root>` repairs bare index links such as `@`, `=`, `path/@`, and `path/=` when the target index section already exists.
 - `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` accepts names or root-relative targets like `sys/=#signal` and reports confirmed direct and indirect connectivity. Review semantic impact separately.
+- For an explicit Git comparison, run `validate_reqmd.py ROOT --baseline REV`. Report missing manual edges for review, including intentional moves. Never recreate them without checking intent.
 - Use `validate_reqmd.py ROOT --target DIR` for scoped checks with full-root resolution.
 - Use `move_requirement.py ROOT sw/@#control new/Doc.md` for explicit moves. Preview first and add `--apply` to execute an authorized move. Preserve identity and record history in Git. Avoid reusing deleted identifiers as a recommendation only.
 

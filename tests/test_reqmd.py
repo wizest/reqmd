@@ -252,3 +252,37 @@ class ReqMdTests(unittest.TestCase):
         self.tool("reqmd_fix")
         self.tool("move_requirement", "sw/@#a", "sys/a.md", "--apply", status=2)
         self.assertEqual(self.read("sw/a.md"), "## [A](@)\nText")
+
+    def commit_fixture(self):
+        for args in (["init", "-q"], ["add", "."],
+                     ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                      "commit", "-qm", "baseline"]):
+            subprocess.run(["git", *args], cwd=self.root, check=True)
+
+    def test_baseline_detects_lost_links_after_regeneration(self):
+        example = SCRIPTS.parents[3] / "reqmd/example"
+        shutil.copytree(example, self.root / "example")
+        self.commit_fixture()
+        (self.root / "example/sw/@.md").unlink()
+        self.tool("reqmd_fix")
+        output = self.tool("validate_reqmd", "--baseline", "HEAD", status=1)
+        self.assertEqual(output.count("missing relation since"), 13)
+        self.assertIn("[SW_BLC_CONTROL]", output)
+        self.tool("validate_reqmd", "--baseline", "unknown-ref", status=2)
+
+    def test_baseline_ignores_direction_and_derived_usage(self):
+        self.write("sw/a.md", "## [A](@)\n[speed](=)\n")
+        self.write("sys/b.md", "## [B](@)\n[velocity](=)\n")
+        self.tool("reqmd_fix")
+        self.write("sw/@.md", self.read("sw/@.md") + "- [B](../sys/@#b)\n")
+        self.write("sw/=.md", self.read("sw/=.md") + "- [velocity](../sys/=#velocity)\n")
+        self.commit_fixture()
+        self.write("sw/a.md", "## [A](@)\nText\n")
+        self.write("sw/@.md", self.read("sw/@.md").replace("- [B](../sys/@#b)", ""))
+        self.write("sys/@.md", self.read("sys/@.md") + "- [A](../sw/@#a)\n")
+        self.tool("reqmd_fix")
+        self.tool("validate_reqmd", "--baseline", "HEAD")
+        self.write("sw/=.md", "# Helper Index\n\n## speed\n")
+        report = self.tool("validate_reqmd", "--target", "sys", "--baseline", "HEAD", status=1)
+        self.assertEqual(report.count("missing relation since"), 1)
+        self.assertIn("[velocity]", report)

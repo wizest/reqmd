@@ -45,13 +45,15 @@ def rel(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
-def iter_index_sections(path: Path):
+def iter_index_sections(path: Path, text: str | None = None):
     kind = index_kind(path)
     current_label: str | None = None
     current_slug: str | None = None
     links: list[tuple[str, str]] = []
 
-    for line in read_text(path).splitlines():
+    if text is None:
+        text = read_text(path)
+    for line in text.splitlines():
         if line.startswith("## "):
             if current_label is not None and current_slug is not None:
                 yield current_label, current_slug, links

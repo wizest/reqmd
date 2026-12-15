@@ -176,3 +176,11 @@ python .codex/skills/reqmd/scripts/move_requirement.py reqmd/example 'sw/@#sw_bl
 이름이 중복되면 출력된 후보 중 하나를 경로와 함께 지정합니다. 직접·간접 연결은 최단 거리로 구분합니다. 확인된 경로를 바탕으로 실제 변경 필요성을 검토합니다.
 
 이동을 적용하려면 마지막 명령에 `--apply`를 추가합니다. 선택한 제목과 본문만 이동하며 뒤따르는 제목은 그대로 둡니다. 변경 이력은 Git에서 관리합니다. 삭제된 식별자의 재사용은 피하도록 권장합니다.
+
+## 9. 커밋 전 관계 누락 확인
+
+```sh
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example --baseline HEAD
+```
+
+마지막 커밋과 현재 파일을 비교합니다. 이미 커밋했다면 `HEAD` 대신 변경 전 커밋을 지정합니다. `REVIEW: missing relation`이 나오면 삭제나 이동이 의도된 변경인지 확인합니다. 비교는 파일을 수정하지 않습니다.

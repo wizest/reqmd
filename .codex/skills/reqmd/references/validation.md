@@ -6,6 +6,10 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 
 When checking a subtree use `validate_reqmd.py ROOT --target DIR`. Resolve links across ROOT. Treat duplicate definitions in a current path as errors. Historical reuse is discouraged and does not require a Git lookup. Allow cycles between distinct nodes.
 
+## Git baseline
+
+Compare the working files with a known revision using `--baseline HEAD` before committing or an earlier revision after committing. Combine with `--target DIR` to check relationships touching that subtree. Review losses in either index type. Only one direction needs to survive. Missing baseline data is a comparison error.
+
 ## Syntax
 
 - Requirement headings use only local `[IDENTIFIER](@)`.

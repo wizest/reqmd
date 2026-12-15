@@ -751,6 +751,7 @@ Source: markdown_for_requirements.md
 Verification: Test
 ```
 
+- When a Git baseline is explicitly supplied, report missing manual relationships for review, ignoring direction and derived usage. Report unavailable baselines as comparison errors.
 - When diagnostics are scoped to a subdirectory, resolve links against the full project root.
 - When the client executes [validate_workspace_command](=), the server shall analyze all discovered ReqMd Markdown files and publish diagnostics for open files plus a summary notification.
 - The [validate_workspace_command](=) is the server command that reruns ReqMd validation across discovered requirement paths and reports diagnostics plus a workspace-level summary.

@@ -8,6 +8,7 @@ import re
 import sys
 from pathlib import Path
 
+from compare_relations import removed_relations
 from update_index import index_path, scan, stale_usage_lines
 
 
@@ -244,6 +245,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate ReqMd documents")
     parser.add_argument("root", nargs="?", default=".", help="Requirement root to validate")
     parser.add_argument("--target", default=".", help="Directory relative to the project root")
+    parser.add_argument("--baseline", metavar="REV", help="Report missing manual relationships against a Git revision")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
@@ -255,6 +257,11 @@ def main() -> int:
     if not scope.is_dir() or not scope.is_relative_to(root):
         parser.error("--target must be a directory within root")
     errors, warnings = validate(root, scope)
+    if args.baseline is not None:
+        try:
+            errors.extend(removed_relations(root, scope, args.baseline))
+        except (OSError, ValueError) as exc:
+            parser.error(f"Cannot compare baseline: {exc}")
     for warning in warnings:
         print(f"WARNING: {warning}")
     for error in errors:

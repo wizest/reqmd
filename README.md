@@ -63,6 +63,8 @@ python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd
 python -m unittest discover -s tests
 ```
 
+직접 작성한 관계의 누락을 확인하려면 검증 명령에 `--baseline HEAD`를 추가합니다. 커밋을 마친 뒤에는 비교할 이전 커밋이나 태그를 지정합니다.
+
 문법과 색인 일치 여부는 도구로 확인합니다. 검증 목적의 독립성, 도움자 선정, EARS 표현은 품질 검토에서 확인합니다.
 
 ## 라이선스
