@@ -2,8 +2,8 @@
 
 Apply these rules when the request or documents are ambiguous.
 
-- Treat RequirementSection content as source of truth; treat `@.md` and `=.md` as derived indexes.
-- Write RequirementBody content in EARS style before updating derived indexes.
+- Preserve manual relationships in both indexes. Derive source locations and helper usage from documents.
+- Recommend EARS in quality review.
 - Treat GeneralSection content as explanatory text, not index input.
 - If a body and an index disagree, update the index or report the conflict.
 - Do not add YAML attributes to index files.

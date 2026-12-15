@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from update_index import index_path
 from pathlib import Path
 
 
@@ -93,32 +94,29 @@ def collect_indexes(root: Path):
     return sections
 
 
-def matches(section, terms: set[str]) -> bool:
-    labels = {section["label"], section["slug"]}
-    return any(term in labels for term in terms)
-
-
-def link_matches(links: list[tuple[str, str]], terms: set[str]) -> bool:
-    for label, target in links:
-        target_fragment = target.split("#", 1)[1] if "#" in target else ""
-        if label in terms or slug(label) in terms or target_fragment in terms:
-            return True
-    return False
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Analyze ReqMd impact from indexes")
     parser.add_argument("root", help="Requirement root to scan")
-    parser.add_argument("terms", nargs="+", help="Identifiers or helpers to analyze")
+    parser.add_argument("terms", nargs="+", help="Names or root-relative index fragments such as sys/=#signal")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    terms = set(args.terms)
-    terms.update(slug(term) for term in args.terms)
-
     sections = collect_indexes(root)
-    direct = [section for section in sections if matches(section, terms)]
-    reverse = [section for section in sections if not matches(section, terms) and link_matches(section["links"], terms)]
+    selected = set()
+    for term in args.terms:
+        if "#" in term:
+            base, fragment = term.split("#", 1)
+            selected.add((index_path(root / "query", base), fragment))
+        else:
+            selected.update((s["path"], s["slug"]) for s in sections
+                            if term in (s["label"], s["slug"]))
+    direct, reverse = [], []
+    for section in sections:
+        if (section["path"], section["slug"]) in selected:
+            direct.append(section)
+        elif any((index_path(section["path"], dest), dest.partition("#")[2]) in selected
+                 for _, dest in section["links"]):
+            reverse.append(section)
 
     print("confirmed:")
     for section in direct:

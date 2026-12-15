@@ -7,6 +7,9 @@ import argparse
 import re
 from pathlib import Path
 
+from update_index import scan
+from validate_reqmd import collect_index_sections
+
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
@@ -74,27 +77,6 @@ def target_index_path(source: Path, target: str) -> Path | None:
     return None
 
 
-def collect_index_sections(root: Path) -> dict[Path, set[str]]:
-    sections: dict[Path, set[str]] = {}
-    for path in markdown_files(root):
-        if not is_index(path):
-            continue
-        kind = index_kind(path)
-        found: set[str] = set()
-        for line in read_text(path).splitlines():
-            if kind == "@":
-                m = re.match(r"^##\s+\[([^\]]+)\]\([^)]+\)", line)
-                if m:
-                    found.add(slug(m.group(1)))
-            elif kind == "=":
-                m = re.match(r"^##\s+(.+?)\s*$", line)
-                if m:
-                    label = LINK_RE.sub(lambda link: link.group(1), m.group(1)).strip()
-                    found.add(slug(label))
-        sections[path.resolve()] = found
-    return sections
-
-
 def repair_file(path: Path, root: Path, sections: dict[Path, set[str]]) -> tuple[bool, list[str]]:
     text = read_text(path)
     unresolved: list[str] = []
@@ -107,7 +89,7 @@ def repair_file(path: Path, root: Path, sections: dict[Path, set[str]]) -> tuple
 
         target_path = target_index_path(path, target)
         target_slug = slug(label)
-        if target_path and target_path.exists() and target_slug in sections.get(target_path.resolve(), set()):
+        if target_path and target_path.exists() and label in sections.get(target_path.resolve(), set()):
             return f"[{label}]({target}#{target_slug})"
 
         unresolved.append(f"{rel(path, root)}: cannot resolve [{label}]({target})")
@@ -126,6 +108,11 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
+    errors = []
+    scan(root, errors)
+    if errors:
+        print("\n".join(errors))
+        return 1
     sections = collect_index_sections(root)
     changed: list[str] = []
     unresolved: list[str] = []

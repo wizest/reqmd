@@ -17,7 +17,7 @@ ReqMd 문서는 요구사항 경로마다 요구사항 문서와 색인 파일�
 | 요구사항 섹션(RequirementSection) | 식별자(Identifier)로 시작하는 요구사항 작성 단위 |
 | 일반 섹션(GeneralSection) | 식별자로 시작하지 않는 설명, 주석, 배경 정보 섹션 |
 | 요구사항 제목(RequirementHeader) | Markdown 제목 깊이, 식별자, 선택적 부제목으로 구성되는 제목 |
-| 요구사항 본문(RequirementBody) | EARS 규칙을 적용하여 요구사항의 의도, 조건, 기대 결과를 작성하는 Markdown 본문 |
+| 요구사항 본문(RequirementBody) | 요구사항의 의도, 조건, 기대 결과를 작성하는 Markdown 본문 |
 | 요구사항 속성(RequirementAttributes) | 요구사항 섹션 안에 작성하는 YAML 속성 블록 |
 | 자식 요구사항(ChildRequirements) | 상위 요구사항보다 더 깊은 heading으로 작성하는 하위 요구사항 |
 
@@ -305,10 +305,9 @@ Attribute
   "<Attribute definition as yaml syntax in ReqMd syntax>"
 
 RequirementBody
-  EARSRequirement
-  EARSRequirement newline RequirementBody
+  "<Markdown text describing one verifiable objective>"
 
-EARSRequirement
+RecommendedEARSExample
   UbiquitousRequirement
   EventDrivenRequirement
   StateDrivenRequirement
@@ -334,8 +333,8 @@ Helper
   "<Relation of symbols in ReqMd syntax>"
 
 ChildRequirements
-  RequirementSection
-  RequirementSection newline ChildRequirements
+  Section
+  Section newline ChildRequirements
 
 GeneralSection
   GeneralHeader newline GeneralBody
@@ -352,9 +351,9 @@ GeneralBody
 
 위 구조에서 요구사항 섹션(RequirementSection)은 요구사항 제목(RequirementHeader), 요구사항 속성(RequirementAttributes), 요구사항 본문(RequirementBody), 자식 요구사항(ChildRequirements)으로 구성됩니다. 일반 섹션(GeneralSection)은 일반 섹션 제목(GeneralHeader)과 일반 섹션 본문(GeneralBody)으로 구성됩니다.
 
-요구사항 제목(RequirementHeader)은 Markdown 제목 깊이(RequirementDepth), 식별자(Identifier), 선택적 부제목(SubTitle)으로 구성됩니다. 요구사항 본문(RequirementBody)은 EARS 규칙을 적용하여 요구사항의 의도, 조건, 기대 결과를 담는 Markdown 설명이며, 도움자(Helper)를 포함할 수 있습니다. 요구사항 속성(RequirementAttributes)은 YAML 코드블록으로 작성하는 속성자(Attribute) 목록입니다.
+요구사항 제목(RequirementHeader)은 Markdown 제목 깊이(RequirementDepth), 식별자(Identifier), 선택적 부제목(SubTitle)으로 구성됩니다. 요구사항 본문(RequirementBody)은 요구사항의 의도, 조건, 기대 결과를 담는 Markdown 설명이며, 도움자(Helper)를 포함할 수 있습니다. 요구사항 속성(RequirementAttributes)은 YAML 코드블록으로 작성하는 속성자(Attribute) 목록입니다.
 
-EARS(Easy Approach to Requirements Syntax) 규칙은 요구사항 본문(RequirementBody)의 자연어 문장을 검증 가능한 형태로 제한하기 위한 작성 규칙입니다. ReqMd는 EARS 자체를 별도 Markdown 문법으로 만들지 않고, 요구사항 문장을 다음 의도에 맞게 작성해야 합니다.
+EARS(Easy Approach to Requirements Syntax)는 조건과 기대 응답을 명확하게 작성하기 위한 권장 방식입니다. 품질 검토에서 다음 유형을 참고하며, 표현 형식만으로 문법 오류를 보고하지 않습니다.
 
 - 보편 요구사항: 항상 적용되는 동작이나 제약을 작성합니다.
 - 이벤트 기반 요구사항: 특정 사건이 발생할 때의 응답을 작성합니다.
@@ -407,6 +406,18 @@ ReqMd 기반 skill은 다음 작업을 안정적으로 수행할 수 있어야 �
 - 개념 도움자와 구현 도움자(`=ActualVariable`)의 연결로 코드 또는 모델 심볼을 추적합니다.
 - 속성자 값을 기준으로 요구사항을 분류, 필터링, 요약합니다.
 
+### 경로와 추적 관계
+
+식별자와 도움자는 각각 대상 색인의 정규화된 경로와 이름을 함께 비교합니다. 상대 경로는 링크가 있는 문서를 기준으로 해석합니다. 같은 경로에서 같은 식별자를 두 번 정의할 수 없습니다. 같은 도움자를 여러 번 사용하면 한 색인 섹션을 공유합니다.
+
+예를 들어 `sw/SwReq.md`의 `[signal](=)`과 `[signal](../sys/=)`은 서로 다른 도움자입니다. 사용 관계는 `sw/@.md`에서 두 색인으로 연결하고, `sw/=.md`와 `sys/=.md`에서도 각각 사용한 요구사항으로 연결합니다.
+
+- 제목 깊이는 문서 목차의 구조만 나타냅니다. 하위 요구사항은 상위 속성을 상속하지 않습니다. 추적 관계는 색인에 명시합니다.
+- 본문의 식별자 링크는 참조 대상이 존재하는지 확인합니다. 언급만으로 추적 관계를 생성하지 않습니다.
+- 요구사항 안에 일반 하위 섹션을 둘 수 있습니다. 일반 제목부터 다음 제목 전까지는 해당 요구사항의 본문에 포함하지 않으며 색인과 추적에서 제외합니다.
+- 추적 또는 변경 영향 분석이 필요한 대상을 도움자로 선택합니다. 같은 색인에서 서로 다른 이름이 같은 앵커로 변환되면 오류입니다. 예를 들어 `=Lamp`와 `=lamp`가 충돌하면 작성자가 경로를 분리하는 등 직접 해결합니다.
+- 식별자가 삭제되어 참조나 색인 링크가 끊어지면 오류로 보고합니다. 관계를 제거하거나 다른 대상으로 연결하기 전에 작성자에게 확인합니다.
+
 ### 작성 단위
 
 요구사항 하나는 하나의 요구사항 섹션(RequirementSection)으로 작성합니다.
@@ -414,7 +425,7 @@ ReqMd 기반 skill은 다음 작업을 안정적으로 수행할 수 있어야 �
 - 요구사항 제목(RequirementHeader)은 항상 `[IDENTIFIER](@)` 형식으로 시작합니다.
 - 같은 경로 안에서 식별자 이름은 중복하지 않습니다.
 - 제목의 식별자 뒤에는 사람이 읽기 쉬운 짧은 제목을 붙일 수 있습니다.
-- 요구사항 본문(RequirementBody)은 EARS 규칙을 적용하여 요구사항의 의도, 조건, 기대 결과를 명확히 적습니다.
+- 요구사항 본문(RequirementBody)은 요구사항의 의도, 조건, 기대 결과를 명확히 적습니다.
 - 요구사항 본문(RequirementBody)은 가능한 한 `항상`, `...할 때`, `...인 경우`, `...동안`, `...가 제공되는 경우`처럼 적용 조건과 기대 응답이 드러나는 문장으로 작성합니다.
 - 여러 요구사항을 한 문장에 섞지 않습니다. 독립적으로 검증해야 하는 내용은 별도 식별자로 분리합니다.
 - 일반 섹션(GeneralSection)은 식별자로 시작하지 않으며 설명, 주석, 배경 정보처럼 색인 대상이 아닌 내용을 작성할 때 사용합니다.
@@ -526,7 +537,7 @@ ReqMd 문서를 수정한 뒤에는 문법 검증, 추적성 검증, 품질 검�
 
 ### 추적성 검증
 
-- 요구사항 본문(RequirementBody)에 등장한 식별자가 `@.md`에 필요한 관계로 반영되었는지 확인합니다.
+- 본문에서 참조한 경로에 해당 식별자를 정의한 요구사항이 있는지 확인합니다.
 - 요구사항 본문(RequirementBody)에 등장한 도움자가 `=.md`에 필요한 연결로 반영되었는지 확인합니다.
 - 요구사항 본문(RequirementBody)에 등장한 도움자가 해당 요구사항 식별자의 `@.md` 색인 섹션에 반영되었는지 확인합니다.
 - 요구사항 본문(RequirementBody)에 등장한 도움자의 `=.md` 색인 섹션에 해당 요구사항 식별자가 반영되었는지 확인합니다.
@@ -539,7 +550,7 @@ ReqMd 문서를 수정한 뒤에는 문법 검증, 추적성 검증, 품질 검�
 
 ### 품질 검증
 
-- 하나의 요구사항이 하나의 검증 가능한 동작 또는 제약을 표현하는지 확인합니다.
+- 하나의 요구사항이 하나의 검증 가능한 목적을 표현하는지 확인합니다.
 - 요구사항 본문(RequirementBody)이 EARS 규칙에 따라 적용 조건과 기대 응답을 구분해 표현하는지 확인합니다.
 - 모호한 표현을 줄입니다. 예: "적절히", "가능하면", "빠르게", "충분히".
 - 수치 조건, 상태 조건, 예외 조건이 필요한 경우 본문에 명시합니다.
@@ -575,7 +586,7 @@ reqmd/
 - `references/validation.md`: 문법, 추적성, 품질 검증 체크리스트와 자동 검증 대상을 둡니다.
 - `references/examples.md`: 좋은 예와 나쁜 예, 요청별 변경 전후 예시를 둡니다.
 - `scripts/validate_reqmd.py`: 반복 가능한 검증을 자동화합니다.
-- `scripts/update_index.py`: 요구사항 본문(RequirementBody)에서 식별자와 도움자를 추출해 색인을 생성하거나 보강합니다.
+- `scripts/update_index.py`: 요구사항 제목에서 식별자를, 본문에서 도움자를 추출해 색인을 생성하거나 보강합니다.
 
 ### 작업 절차
 
@@ -595,7 +606,7 @@ ReqMd skill은 모든 작업에서 다음 공통 절차를 따르도록 설계�
 
 에이전트가 애매한 상황을 만났을 때는 다음 기준을 적용합니다:
 
-- 요구사항 본문(RequirementBody)과 색인이 충돌하면 본문을 원천 정보로 보고 색인을 갱신 대상으로 봅니다.
+- 본문에서 파생된 정보가 색인과 충돌하면 본문을 원천 정보로 보고 색인을 갱신 대상으로 봅니다.
 - 속성자는 요구사항 속성(RequirementAttributes)의 YAML만 원천으로 인정하고, 색인에는 생성하지 않습니다.
 - 관계 방향이 명확하지 않으면 현재 수정 중인 요구사항을 출발점으로 한 링크만 작성합니다.
 - 반대 방향 관계는 문서에 강제로 추가하지 않고, 도구가 계산할 수 있는 정보로 둡니다.
@@ -615,7 +626,7 @@ Skill에는 최소한 다음 검증을 자동화하는 것이 좋습니다.
 - `@.md`, `=.md` 색인 파일에 YAML 코드블록이 없는지 확인합니다.
 - 색인 내부 링크가 fragment 없는 `@`, `=`, `path/@`, `path/=`를 사용하지 않는지 확인합니다.
 - 색인 내부 링크의 fragment가 실제 대상 색인 섹션에 존재하는지 확인합니다.
-- 요구사항 본문(RequirementBody)에 등장한 식별자와 도움자가 색인에 반영되어 있는지 확인합니다.
+- 본문의 식별자 참조가 유효하고 도움자 사용 관계가 두 색인에 반영되었는지 확인합니다.
 - `@.md`의 제목 링크가 실제 원문 요구사항 섹션과 VS Code 호환 원문 heading anchor를 가리키는지 확인합니다.
 - `=.md`의 도움자 색인 섹션 제목에 링크가 없는지 확인합니다.
 

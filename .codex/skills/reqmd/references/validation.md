@@ -23,9 +23,9 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - `@.md` sections include helper links used by that requirement when helpers appear in the RequirementSection body.
 - `=.md` sections include identifier links for RequirementSections that use that helper.
 - Every RequirementSection heading should have a matching section in the local `@.md`.
-- Every helper used in a RequirementSection body should have a matching section in the local `=.md`.
+- Every helper used in a RequirementSection body should have a matching section in the referenced `=.md`.
 - Duplicate index sections are not allowed.
-- Link fragments resolve to real index sections when the target index file exists.
+- Link fragments resolve to real index sections and target files must exist.
 - Bare index links such as `@`, `=`, `path/@`, and `path/=` are not allowed inside index files.
 
 ## Traceability
@@ -39,7 +39,7 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 
 ## Quality
 
-- One requirement should express one verifiable behavior or constraint.
+- One requirement should express one verifiable objective.
 - RequirementBody statements should follow EARS-style structure with a clear condition, trigger, state, option, or exception when applicable, plus the expected response.
 - Avoid vague words such as "appropriate", "quickly", "sufficiently", and "as needed".
 - Include numeric limits, state conditions, timing, and exception behavior when required for verification.

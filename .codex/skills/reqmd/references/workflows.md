@@ -6,7 +6,7 @@ Use these procedures when editing ReqMd documents.
 
 Use this workflow for all ReqMd edits.
 
-1. Limit the pass to one requirement directory.
+1. Include referenced directories when validating and updating helper usage.
 2. Read the requirement document being changed plus local `@.md` and `=.md`.
 3. Make the smallest RequirementSection body or YAML change that satisfies the request.
 4. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>`.
@@ -19,7 +19,7 @@ Use this workflow for all ReqMd edits.
 1. Choose the requirement path and document.
 2. Create a stable `SCREAMING_SNAKE_CASE` identifier.
 3. Add one RequirementSection whose heading starts with `[IDENTIFIER](@)`.
-4. Write one verifiable EARS-style behavior or constraint in the RequirementBody.
+4. Write one verifiable objective, preferably in EARS style, in the RequirementBody.
 5. Add helper links for concepts, signals, states, variables, tests, or model items.
 6. Add YAML attributes as RequirementAttributes inside the RequirementSection.
 7. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>`.

@@ -10,7 +10,10 @@ Use this skill when working with ReqMd requirement documents.
 ReqMd is normal Markdown with project conventions:
 
 - Requirement sections start with identifier links such as `## [SW_BLC_PEDAL_ON](@)`.
-- RequirementSection bodies use EARS-style requirement statements.
+- Write one verifiable objective per requirement. Recommend EARS during quality review.
+- Resolve identifiers and helpers by normalized target index path and exact name. Select helpers for traceability or impact analysis. Run scripts from a root covering all referenced paths.
+- Heading depth only structures the document. Never inherit attributes or infer trace links from nesting or body references. Check that referenced identifiers exist. Exclude nested general sections from indexing.
+- Report broken links after deletion and ask before removing them. Stop on anchor collisions and let the author resolve them.
 - General sections do not start with identifiers and are not indexed.
 - Requirement attributes are YAML blocks inside requirement sections.
 - Identifier indexes are named `@.md`; helper indexes are named `=.md`.
@@ -28,7 +31,7 @@ Minimal context path:
 3. Read `references/syntax.md`, `references/validation.md`, `references/decision-rules.md`, or `references/examples.md` only when the task or script output requires it.
 
 1. Classify the task as authoring, editing, index update, validation, or impact analysis.
-2. Work on one requirement path at a time. Do not edit unrelated directories in the same pass.
+2. Include all referenced index paths when checking a requirement. Do not edit unrelated directories in the same pass.
 3. Inspect the target requirement file plus nearby `@.md` and `=.md` files.
 4. Load only the needed reference for the task:
    - Syntax details: `references/syntax.md`
@@ -57,7 +60,7 @@ When uncertain:
 - Identifiers use `SCREAMING_SNAKE_CASE`.
 - General helpers use `snake_case`.
 - Implementation helpers start with `=`, for example `[=BrakeLampReq](=)`, and preserve actual code/model names.
-- Write RequirementBody content with EARS-style conditions and responses, such as "When ...", "While ...", "Where ...", or "If ..., then ...".
+- Prefer EARS-style conditions and responses, such as "When ...", "While ...", "Where ...", or "If ..., then ...".
 - Derive source locations and helper usage from requirement sections. Preserve identifier-to-identifier and helper-to-helper links recorded only in indexes when updating them. Never rebuild existing indexes from source alone. Recover lost relationships from version history or backups.
 - Do not collect identifiers or helpers from GeneralSection content for indexes.
 - Do not rename identifiers or implementation helpers unless the user explicitly asks.
@@ -80,6 +83,6 @@ Index files use different fragment targets. Keep them separate.
 - `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` runs the standard repair pipeline: `update_index.py`, `repair_index_links.py`, then `validate_reqmd.py`.
 - `python .codex\skills\reqmd\scripts\update_index.py <root>` adds missing index sections and usage links inferred from requirement sections. It skips GeneralSection content.
 - `python .codex\skills\reqmd\scripts\repair_index_links.py <root>` repairs bare index links such as `@`, `=`, `path/@`, and `path/=` when the target index section already exists.
-- `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` reports existing indexed impact links as `confirmed`, reverse indexed matches as `inferred`, and leaves semantic gaps as `review needed`.
+- `python .codex\skills\reqmd\scripts\analyze_impact.py <root> <identifier-or-helper> [...]` accepts names or root-relative targets like `sys/=#signal` and reports existing indexed impact links as `confirmed`, reverse indexed matches as `inferred`, and leaves semantic gaps as `review needed`.
 
 Review script output before relying on it for traceability semantics.

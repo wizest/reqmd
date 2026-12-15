@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+from update_index import index_path, is_identifier_target, scan
+
 
 ID_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 HELPER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -15,13 +17,6 @@ LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_LINK_RE = re.compile(r"^(#{1,6})\s+\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+")
 FENCE_RE = re.compile(r"^\s*```(\w+)?\s*$")
-
-
-class Requirement:
-    def __init__(self, path: Path, req_id: str, helpers: list[str]) -> None:
-        self.path = path
-        self.req_id = req_id
-        self.helpers = helpers
 
 
 def read_text(path: Path) -> str:
@@ -78,41 +73,6 @@ def target_base(target: str) -> str:
     return target.split("#", 1)[0]
 
 
-def is_identifier_target(target: str) -> bool:
-    base = target_base(target)
-    if base == "@" or base.endswith("/@"):
-        return True
-    if base == "@.md" or base.endswith("/@.md"):
-        return "#" in target
-    return False
-
-
-def is_helper_target(target: str) -> bool:
-    base = target_base(target)
-    if base == "=" or base.endswith("/="):
-        return True
-    if base == "=.md" or base.endswith("/=.md"):
-        return "#" in target
-    return False
-
-
-def target_index_path(source: Path, target: str) -> Path | None:
-    base = target_base(target)
-    if base in {"@", "@.md"}:
-        return source.parent / "@.md"
-    if base in {"=", "=.md"}:
-        return source.parent / "=.md"
-    if base.endswith("/@"):
-        return (source.parent / (base + ".md")).resolve()
-    if base.endswith("/@.md"):
-        return (source.parent / base).resolve()
-    if base.endswith("/="):
-        return (source.parent / (base + ".md")).resolve()
-    if base.endswith("/=.md"):
-        return (source.parent / base).resolve()
-    return None
-
-
 def collect_index_sections(root: Path) -> dict[Path, set[str]]:
     sections: dict[Path, set[str]] = {}
     for path in markdown_files(root):
@@ -124,24 +84,24 @@ def collect_index_sections(root: Path) -> dict[Path, set[str]]:
             if kind == "@":
                 m = re.match(r"^##\s+\[([^\]]+)\]\([^)]+\)", line)
                 if m:
-                    found.add(slug(m.group(1)))
+                    found.add(m.group(1))
             elif kind == "=":
                 m = re.match(r"^##\s+(.+?)\s*$", line)
                 if m:
                     label = LINK_RE.sub(lambda link: link.group(1), m.group(1)).strip()
-                    found.add(slug(label))
+                    found.add(label)
         sections[path.resolve()] = found
     return sections
 
 
-def collect_index_links(root: Path) -> dict[Path, dict[str, set[str]]]:
-    index_links: dict[Path, dict[str, set[str]]] = {}
+def collect_index_links(root: Path) -> dict[Path, dict[str, set[tuple[Path, str]]]]:
+    index_links: dict[Path, dict[str, set[tuple[Path, str]]]] = {}
     for path in markdown_files(root):
         if not is_index(path):
             continue
         kind = index_kind(path)
         current: str | None = None
-        found: dict[str, set[str]] = {}
+        found: dict[str, set[tuple[Path, str]]] = {}
         for line in read_text(path).splitlines():
             if line.startswith("## "):
                 current = None
@@ -159,49 +119,18 @@ def collect_index_links(root: Path) -> dict[Path, dict[str, set[str]]]:
                 continue
             if current:
                 for label, _target in iter_links(line):
-                    found.setdefault(current, set()).add(label)
+                    found.setdefault(current, set()).add((index_path(path, _target), label))
         index_links[path.resolve()] = found
     return index_links
 
 
-def collect_source_requirements(root: Path) -> dict[Path, list[Requirement]]:
-    requirements: dict[Path, list[Requirement]] = {}
-    for path in markdown_files(root):
-        if is_index(path):
-            continue
-        current: Requirement | None = None
-        in_fence = False
-        for line in read_text(path).splitlines():
-            if FENCE_RE.match(line):
-                in_fence = not in_fence
-                continue
-            if in_fence:
-                continue
-            m = HEADING_LINK_RE.match(line)
-            if m and is_identifier_target(m.group(3)):
-                current = Requirement(path, m.group(2), [])
-                requirements.setdefault(path.parent, []).append(current)
-                continue
-            if HEADING_RE.match(line):
-                current = None
-                continue
-            if current:
-                for label, target in iter_links(line):
-                    if is_helper_target(target) and label not in current.helpers:
-                        current.helpers.append(label)
-    return requirements
-
-
-def line_for_offset(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
-
-
 def validate(root: Path) -> tuple[list[str], list[str]]:
+    root = root.resolve()
     errors: list[str] = []
     warnings: list[str] = []
     sections = collect_index_sections(root)
     index_links = collect_index_links(root)
-    source_requirements = collect_source_requirements(root)
+    source_requirements = scan(root, errors)
 
     for path in markdown_files(root):
         text = read_text(path)
@@ -209,10 +138,12 @@ def validate(root: Path) -> tuple[list[str], list[str]]:
         code_lines = in_code_block_lines(text)
 
         if is_index(path):
-            validate_index_file(path, root, text, sections, errors)
+            validate_index_file(path, root, text, sections, errors, source_requirements)
             continue
 
         for lineno, line in enumerate(text.splitlines(), start=1):
+            if lineno in code_lines:
+                continue
             m = HEADING_LINK_RE.match(line)
             if not m:
                 continue
@@ -221,71 +152,23 @@ def validate(root: Path) -> tuple[list[str], list[str]]:
                 if not ID_RE.match(name):
                     errors.append(f"ERROR: {relative}:{lineno}: invalid identifier name '{name}'")
 
-        for match in LINK_RE.finditer(text):
-            lineno = line_for_offset(text, match.start())
-            if lineno in code_lines:
-                continue
-            label, target = match.group(1), match.group(2)
-            if is_helper_target(target):
-                if label.startswith("="):
-                    continue
-                if not HELPER_RE.match(label):
-                    errors.append(f"ERROR: {relative}:{lineno}: invalid helper name '{label}'")
-
-    validate_source_index_consistency(root, source_requirements, sections, index_links, errors)
+    for (ids, name), req in source_requirements.items():
+        location = rel(req.path, root)
+        if name not in sections.get(ids, set()):
+            errors.append(f"REPAIRABLE: {location}: missing identifier section {name}")
+        for index, label in sorted(req.references):
+            if (index, label) not in source_requirements:
+                errors.append(f"ERROR: {location}: unknown identifier {label} in {index}")
+        for helpers, helper in sorted(req.helpers):
+            if not helper.startswith("=") and not HELPER_RE.fullmatch(helper):
+                errors.append(f"ERROR: {location}: invalid helper name '{helper}'")
+            for source, label, dest, other in (
+                (ids, name, helpers, helper), (helpers, helper, ids, name)
+            ):
+                links = index_links.get(source, {}).get(slug(label), set())
+                if (dest, other) not in links:
+                    errors.append(f"REPAIRABLE: {source}#{slug(label)}: missing link to {dest}#{slug(other)}")
     return errors, warnings
-
-
-def validate_source_index_consistency(
-    root: Path,
-    source_requirements: dict[Path, list[Requirement]],
-    sections: dict[Path, set[str]],
-    index_links: dict[Path, dict[str, set[str]]],
-    errors: list[str],
-) -> None:
-    for directory, requirements in source_requirements.items():
-        id_index = (directory / "@.md").resolve()
-        helper_index = (directory / "=.md").resolve()
-        id_sections = sections.get(id_index, set())
-        helper_sections = sections.get(helper_index, set())
-        id_links = index_links.get(id_index, {})
-        helper_links = index_links.get(helper_index, {})
-
-        for requirement in requirements:
-            req_fragment = slug(requirement.req_id)
-            req_location = rel(requirement.path, root)
-            if not id_index.exists():
-                errors.append(
-                    f"REPAIRABLE: {req_location}: missing identifier index {rel(id_index, root)}; run update_index.py"
-                )
-                continue
-            if req_fragment not in id_sections:
-                errors.append(
-                    f"REPAIRABLE: {req_location}: missing @.md section for '{requirement.req_id}'; run update_index.py"
-                )
-                continue
-
-            linked_from_req = id_links.get(req_fragment, set())
-            for helper in requirement.helpers:
-                helper_fragment = slug(helper)
-                if not helper_index.exists():
-                    errors.append(
-                        f"REPAIRABLE: {req_location}: missing helper index {rel(helper_index, root)}; run update_index.py"
-                    )
-                    continue
-                if helper_fragment not in helper_sections:
-                    errors.append(
-                        f"REPAIRABLE: {req_location}: missing =.md section for helper '{helper}'; run update_index.py"
-                    )
-                if helper not in linked_from_req:
-                    errors.append(
-                        f"REPAIRABLE: {rel(id_index, root)}: missing helper link '{helper}' in section '{requirement.req_id}'; run update_index.py"
-                    )
-                helper_section_links = helper_links.get(helper_fragment, set())
-                if requirement.req_id not in helper_section_links:
-                    errors.append(
-                        f"REPAIRABLE: {rel(helper_index, root)}: missing identifier link '{requirement.req_id}' in helper section '{helper}'; run update_index.py"
-                    )
 
 
 def validate_index_file(
@@ -294,6 +177,7 @@ def validate_index_file(
     text: str,
     sections: dict[Path, set[str]],
     errors: list[str],
+    requirements: dict,
 ) -> None:
     kind = index_kind(path)
     assert kind is not None
@@ -311,6 +195,12 @@ def validate_index_file(
                     errors.append(f"ERROR: {relative}:{lineno}: malformed identifier index heading link")
                     continue
                 label, target = m.group(1), m.group(2)
+                req = requirements.get((path, label))
+                if not req:
+                    errors.append(f"ERROR: {relative}:{lineno}: missing source for {label}, confirm before removing links")
+                elif ((path.parent / target_base(target)).resolve() != req.path
+                      or target.partition("#")[2] != req.source.partition("#")[2]):
+                    errors.append(f"REPAIRABLE: {relative}:{lineno}: expected source {req.source}")
                 if "#" not in target:
                     errors.append(f"REPAIRABLE: {relative}:{lineno}: index heading link must include source document fragment; run update_index.py")
                 if target.startswith("@#"):
@@ -334,7 +224,7 @@ def validate_index_file(
                 errors.append(f"ERROR: {relative}:{lineno}: invalid helper section '{label}'")
 
     for match in LINK_RE.finditer(text):
-        lineno = line_for_offset(text, match.start())
+        lineno = text.count("\n", 0, match.start()) + 1
         label, target = match.group(1), match.group(2)
         target_without_fragment = target_base(target)
         if "#" not in target and (
@@ -349,11 +239,15 @@ def validate_index_file(
             )
             continue
         if target.startswith("@#") or target.startswith("=#") or target.startswith("@.md#") or target.startswith("=.md#") or "/@#" in target or "/=#" in target or "/@.md#" in target or "/=.md#" in target:
-            target_path = target_index_path(path, target)
+            target_path = index_path(path, target)
             fragment = target.split("#", 1)[1]
-            if target_path and target_path.exists():
+            if target_path not in sections:
+                errors.append(f"ERROR: {relative}:{lineno}: missing target index {target}, review before deleting")
+            elif fragment != slug(label):
+                errors.append(f"ERROR: {relative}:{lineno}: label {label} disagrees with {target}")
+            else:
                 target_sections = sections.get(target_path.resolve(), set())
-                if fragment not in target_sections:
+                if label not in target_sections:
                     errors.append(
                         f"REVIEW: {relative}:{lineno}: target fragment '{fragment}' not found in {rel(target_path, root)}"
                     )
