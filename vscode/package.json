@@ -2,7 +2,7 @@
   "name": "reqmd",
   "displayName": "ReqMd • Requirements as Markdown",
   "description": "Trace Markdown requirements, inspect Git impact and maintain ReqMd indexes with a local Python language server.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "wizest",
   "license": "MIT",
   "repository": {

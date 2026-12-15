@@ -4,7 +4,7 @@ Use these procedures when editing ReqMd documents.
 
 ## Default Workflow
 
-For single-section edits and additions, run task_context with a draft before saving. Continue only on draft_checked. Follow the separate move procedure below for moves. Follow `mcp.md` for saved-file queries. Before each repair below, review preview_indexes for unrelated changes. Only run the repair within the authorized scope. Check the resulting diff and validate_requirements afterward. For read-only tasks skip all writes.
+For single-section edits and additions, run task_context with a draft before saving. For draft_checked, check the diff against the request. For review_required, compare the complete original with the draft and check every removal, including any omitted by truncation. Restore unintended losses and rerun. Accept an intentional removal only when supported by the user request. Do not save blocked drafts. Follow the separate move procedure below for moves. Follow `mcp.md` for saved-file queries. Before each repair below, review preview_indexes for unrelated changes. Only run the repair within the authorized scope. Check the resulting diff and validate_requirements afterward. For read-only tasks skip all writes.
 
 1. Include referenced directories when validating and updating helper usage.
 2. Use task_context for the section and direct connections. Inspect source and indexes only when more context is necessary.
@@ -13,6 +13,8 @@ For single-section edits and additions, run task_context with a draft before sav
 5. If validation still reports `REPAIRABLE`, run the named script once before hand-editing.
 6. Fix only `ERROR` items that are directly supported by source sections.
 7. Report `REVIEW` items instead of deleting or inventing traceability.
+
+For a section beyond the draft size limit or an atomic multi-section edit, test the entire change on a temporary copy of the project with the same CLI validator and index tools. Never split a requirement or discard the tail to fit a tool limit. Confirm that unrelated content and manual edges survive. If the user asks for quality review, apply `validation.md` separately. See `decision-rules.md` and `examples.md` when uncertain.
 
 ## Add Requirement
 

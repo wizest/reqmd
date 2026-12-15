@@ -85,6 +85,7 @@ class Requirement:
     source: str
     helpers: set[tuple[Path, str]] = field(default_factory=set)
     references: set[tuple[Path, str]] = field(default_factory=set)
+    attribute_keys: set[str] = field(default_factory=set)
 
 
 def index_path(doc: Path, target: str) -> Path:
@@ -152,6 +153,7 @@ def collect_requirements(doc: Path, errors: list[str]) -> list[Requirement]:
                     data = yaml.load("\n".join(content), Loader=AttributeLoader)
                     if not isinstance(data, dict):
                         raise ValueError("expected a YAML mapping")
+                    current.attribute_keys.update(map(str, data))
                 except (yaml.YAMLError, TypeError, ValueError) as exc:
                     errors.append(f"ERROR: {doc}:{number}: invalid YAML: {exc}")
             allow_attributes = False

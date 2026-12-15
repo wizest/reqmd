@@ -273,3 +273,53 @@ class MCPTest(unittest.TestCase):
             args.setdefault("draft", draft)
             reply = self.request("tools/call", name="task_context", arguments=args)
             self.assertTrue(reply["isError"], args)
+
+    def test_draft_detects_silent_losses_even_when_indexes_would_validate(self):
+        original = self.call("task_context", selector=TARGET)
+        draft = original["section"].splitlines()[0] + "\n\nOnly plain text."
+        result = self.call("task_context", selector=TARGET, draft=draft)
+        self.assertEqual(result["project"]["errors"], 0)
+        self.assertEqual(result["status"], "review_required")
+        self.assertEqual(result["nextAction"], "compare_source")
+        self.assertEqual(result["removalCount"], 10)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(len(result["removals"]), 5)
+        self.assertEqual(self.call("task_context", selector=TARGET), original)
+
+    def test_review_tracks_paths_and_ignores_code_and_nested_sections(self):
+        doc = self.root / "sw/Other.md"
+        heading = "## [ANOTHER](@) Title"
+        doc.write_text(
+            heading
+            + "\n[SW_BLC_CONTROL](@)\n| [signal](=) | `[ignored](=)` |\n### Notes\n[extra](=)\n",
+            encoding="utf8",
+        )
+        result = self.call(
+            "task_context", selector="ANOTHER", draft=heading + "\n[signal](../sys/=)"
+        )
+        self.assertEqual(result["status"], "review_required")
+        self.assertEqual(
+            result["removals"],
+            [
+                {"kind": "helper", "name": "signal", "index": "sw/=.md"},
+                {"kind": "reference", "name": "SW_BLC_CONTROL", "index": "sw/@.md"},
+            ],
+        )
+
+    def test_shortening_partial_snapshot_requires_review(self):
+        doc = self.root / "Long.md"
+        doc.write_text("## [LONG_TEXT](@) Test\n" + "한" * 1500 + "끝", encoding="utf8")
+        snapshot = self.call("task_context", selector="LONG_TEXT")
+        self.assertTrue(snapshot["sectionTruncated"])
+        edit = self.call(
+            "task_context", selector="LONG_TEXT", draft=snapshot["section"]
+        )
+        self.assertTrue(edit["shortenedTruncatedSection"])
+        self.assertEqual(edit["status"], "review_required")
+        self.assertEqual(edit["removalCount"], 0)
+        complete = self.call("get_requirement", selector="LONG_TEXT")["section"]
+        self.assertTrue(complete.endswith("끝"))
+        result = self.call(
+            "task_context", selector="LONG_TEXT", draft=complete + " 추가"
+        )
+        self.assertEqual(result["status"], "draft_checked")

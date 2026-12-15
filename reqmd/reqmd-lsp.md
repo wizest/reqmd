@@ -907,6 +907,7 @@ Verification: Review
 
 - The local `reqmd/taskContext` request shall return a project summary and optionally one section with direct and indirect counts. Bound the serialized result to 4096 UTF-8 bytes and indicate omissions. The editor shall copy this summary only on explicit request.
 - A draft request shall check one replacement or addition and any generated indexes in temporary storage. Reject ambiguous targets, implicit renames and extra headings. Never change the live workspace during a draft check.
+- When a structurally valid replacement removes top-level YAML keys, helper or identifier targets, or shortens a section whose snapshot was truncated, return `review_required` with removal counts and a bounded sample. Distinguish path-qualified targets. Do not treat structural success as evidence of intended deletion.
 
 ## [REQMD_VSCODE_TRACE_VIEWS](@) Traceability views
 

@@ -61,6 +61,12 @@ async function run() {
     (await v.commands.getCommands()).includes("reqmd.copyContext"),
     "context command",
   );
+  const review = await session.ask("reqmd/taskContext", {
+    selector: snapshot.id,
+    draft: "## [SW_BLC_CONTROL](@) Title\nShort replacement",
+  });
+  assert.strictEqual(review.status, "review_required");
+  assert.strictEqual(review.removalCount, 10);
   const report = await session.ask("reqmd/validate", { summary: true });
   assert.strictEqual(report.errors, 0, "offline validation");
   assert.strictEqual(report.semanticReview, "not_assessed");

@@ -6,7 +6,7 @@ from pathlib import Path
 from model import Project, keystr
 from move_requirement import blocks
 from reqmd_core import traverse
-from update_index import ID_HEADING_RE, anchor
+from update_index import ID_HEADING_RE, anchor, collect_requirements
 
 MAX_BYTES = 4096
 
@@ -20,7 +20,7 @@ def bounded(result):
     if size(result) <= MAX_BYTES:
         return result
     result["truncated"] = True
-    for field in ("diagnostics", "directIds", "candidates", "indexFiles"):
+    for field in ("diagnostics", "directIds", "candidates", "indexFiles", "removals"):
         rows = result.get(field, [])
         while rows and size(result) > MAX_BYTES:
             rows.pop()
@@ -70,6 +70,44 @@ def section_bounds(db, hit):
     return start, stop
 
 
+def section_fields(db, path, name):
+    """Use the indexer's parser, including its table and code exclusions."""
+    entries = collect_requirements(db.stage / path, [])
+    req = next((item for item in entries if item.req_id == name), None)
+    if req is None:
+        return set()
+    fields = {("attribute", label, "") for label in req.attribute_keys}
+    for index, label in req.helpers | req.references:
+        kind = "helper" if index.name == "=.md" else "reference"
+        location = (
+            index.relative_to(db.stage).as_posix()
+            if index.is_relative_to(db.stage)
+            else "outside-root"
+        )
+        fields.add((kind, label, location))
+    return fields
+
+
+def draft_review(db, tmp, hit, draft):
+    """The old links may disappear cleanly from both indexes after syncing."""
+    before = section_fields(db, hit.path, hit.name)
+    after = section_fields(tmp, hit.path, hit.name)
+    removed = sorted(before - after)
+    start, end = section_bounds(db, hit)
+    original = db.text[hit.path][start:end].rstrip()
+    shortened = len(draft.rstrip()) < len(original)
+    # Use the actual serialized snapshot: non-ASCII or escaped characters
+    # may exhaust its byte budget before the section character cap.
+    incomplete = shortened and snapshot(db, hit.key).get("sectionTruncated", True)
+    if not removed and not incomplete:
+        return {}
+    return dict(
+        removalCount=len(removed),
+        removals=[dict(kind=k, name=n, index=i) for k, n, i in removed[:5]],
+        shortenedTruncatedSection=incomplete,
+    )
+
+
 def draft_check(db, key, file, draft):
     if not draft.strip() or len(draft) > 16000:
         raise ValueError("Supply one complete section of 1..16000 characters")
@@ -78,6 +116,7 @@ def draft_check(db, key, file, draft):
     match = ID_HEADING_RE.match(draft)
     if headings != [0] or not match or match[3] != "@":
         raise ValueError("Expected one local requirement heading and its body")
+    hit = None
     if key is not None:
         hit = db.sources.get(key)
         if not hit or match[2] != hit.name or len(match[1]) != hit.depth:
@@ -115,20 +154,28 @@ def draft_check(db, key, file, draft):
         report = check(tmp)
         if key not in tmp.sources or report["project"]["nextAction"] == "review":
             return dict(status="blocked", nextAction="review", **report)
+        review = draft_review(db, tmp, hit, draft) if hit else {}
         edits = tmp.preview({})
         paths = [tmp.path(edit["uri"]) for edit in edits]
         for name, edit in zip(paths, edits):
             tmp.put(name, edit["after"])
         report = check(tmp)
         ok = not report["project"]["errors"] and key in tmp.sources
+        status, action = "draft_checked", "review_diff"
+        if not ok:
+            status, action = "blocked", "review"
+        elif review:
+            status, action = "review_required", "compare_source"
+        report["truncated"] |= len(paths) > 5 or review.get("removalCount", 0) > 5
         return dict(
-            status="draft_checked" if ok else "blocked",
-            nextAction="review_diff" if ok else "review",
+            status=status,
+            nextAction=action,
             id=keystr(key),
             file=path.as_posix(),
             indexCount=len(paths),
             indexFiles=[p.as_posix() for p in paths[:5]],
-            **{**report, "truncated": report["truncated"] or len(paths) > 5},
+            **review,
+            **report,
         )
     finally:
         tmp.temp.cleanup()
@@ -174,8 +221,13 @@ def task_context(db, params):
             )
     if draft is not None:
         return bounded(draft_check(db, key, file, draft))
+    return snapshot(db, key)
+
+
+def snapshot(db, key):
     result = check(db)
     result.update(status="snapshot", nextAction=result["project"]["nextAction"])
+    hit = None
     if key is not None:
         hit = db.sources.get(key) or db.index[key]
         start, end = section_bounds(db, hit)
