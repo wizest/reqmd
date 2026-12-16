@@ -4,7 +4,18 @@ const v = require("vscode"),
 async function run() {
   const ext = v.extensions.getExtension("wizest.reqmd");
   assert(ext, "Extension registration");
-  const { sessions } = await ext.activate();
+  const { sessions, tree } = await ext.activate();
+  if (!v.workspace.workspaceFolders?.length) {
+    assert.strictEqual(sessions.size, 0);
+    const entries = await tree.getChildren();
+    assert(entries[0].label.includes("프로젝트 폴더"));
+    assert.strictEqual(
+      tree.getTreeItem(entries[0]).command.command,
+      "vscode.openFolder",
+    );
+    console.log("REQMD LOOSE FILE OK");
+    return;
+  }
   const f = v.workspace.workspaceFolders[0];
   const session = sessions.get(f.uri.toString());
   await session.ready;
@@ -14,6 +25,52 @@ async function run() {
   await v.window.showTextDocument(doc);
   await session.reload();
   assert(session.items.length >= 70, "Explorer");
+  const original = session.ask;
+  const good = session.items;
+  try {
+    for (const invalid of [null, {}, [null]]) {
+      session.ask = async () => invalid;
+      assert.strictEqual(await session.reload(), false);
+      assert.strictEqual(session.items, good);
+      const entries = await tree.getChildren();
+      assert(entries[0].label.includes("reqmd/nodes"));
+      assert.strictEqual(entries[1].label, "목록 다시 불러오기");
+      assert.strictEqual(entries[1].command.command, "reqmd.refresh");
+      assert(entries.some((row) => row.children?.length));
+    }
+    session.ask = async () => {
+      throw Error("server unavailable");
+    };
+    await session.reload();
+    assert((await tree.getChildren())[0].label.includes("server unavailable"));
+    session.ask = async () => [];
+    await v.commands.executeCommand("reqmd.refresh", f.uri.toString());
+    assert.deepStrictEqual(session.items, []);
+    assert.strictEqual(session.error, undefined);
+    assert((await tree.getChildren())[0].label.includes("(0)"));
+    for (const late of [[], null, new Error("stale")]) {
+      let finish;
+      session.ask = () =>
+        new Promise((resolve, reject) => {
+          finish = () => (late instanceof Error ? reject(late) : resolve(late));
+        });
+      const stale = session.reload();
+      session.ask = async () => good;
+      assert(await session.reload());
+      finish();
+      await stale;
+      assert.strictEqual(session.items, good);
+      assert.strictEqual(session.error, undefined);
+    }
+    session.ask = async () => null;
+    await session.reload();
+  } finally {
+    session.ask = original;
+  }
+  await v.commands.executeCommand("reqmd.refresh", f.uri.toString());
+  assert.strictEqual(session.error, undefined);
+  assert(session.items.length >= 70, "real server recovery");
+  console.log("REQMD TREE RECOVERY OK");
   const pos = doc.positionAt(doc.getText().indexOf("SW_BLC_CONTROL") + 2);
   const get = (name, ...args) =>
     v.commands.executeCommand(

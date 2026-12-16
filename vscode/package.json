@@ -2,7 +2,7 @@
   "name": "reqmd",
   "displayName": "ReqMd • Requirements as Markdown",
   "description": "Trace Markdown requirements, inspect Git impact and maintain ReqMd indexes with a local Python language server.",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "publisher": "wizest",
   "license": "MIT",
   "repository": {
@@ -79,7 +79,7 @@
       {
         "command": "reqmd.refresh",
         "category": "ReqMd",
-        "title": "탐색기 새로 고침"
+        "title": "목록 다시 불러오기"
       }
     ],
     "viewsContainers": {

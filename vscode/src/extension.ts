@@ -34,12 +34,35 @@ const config = (folder: v.WorkspaceFolder) =>
 const normalize = (s: string) => s.replace(/\r\n/g, "\n");
 const fail = (e: unknown) => v.window.showErrorMessage("ReqMd • " + String(e));
 
+function validItem(item: unknown): item is Item {
+  if (!item || typeof item !== "object") return false;
+  const n = item as Partial<Item>;
+  const range = n.location?.range;
+  return (
+    (n.kind === "identifier" || n.kind === "helper") &&
+    [n.id, n.label, n.title, n.path, n.location?.uri].every(
+      (x) => typeof x === "string",
+    ) &&
+    Array.isArray(n.neighbors) &&
+    n.neighbors.every((x) => typeof x === "string") &&
+    [range?.start, range?.end].every(
+      (pos) =>
+        pos && Number.isInteger(pos.line) && Number.isInteger(pos.character),
+    )
+  );
+}
+
 class Session {
   client: LanguageClient;
   items: Item[] = [];
   ready: Promise<void>;
   watcher: v.FileSystemWatcher;
   pending = false;
+  error?: string;
+  loaded = false;
+  private generation = 0;
+  private disposed = false;
+  restartNeeded = false;
   constructor(readonly folder: v.WorkspaceFolder) {
     const cfg = config(folder);
     const command =
@@ -77,26 +100,56 @@ class Session {
       this.reload().catch(fail),
     );
     this.ready = this.client.start();
-    this.ready.catch(() =>
-      v.window.showErrorMessage(
-        "ReqMd 서버를 시작하지 못했습니다. Python 3.10+와 reqmd.pythonPath를 확인하세요.",
-      ),
-    );
+    void this.reload();
   }
   async ask<T>(method: string, params: object = {}): Promise<T> {
     await this.ready;
     return this.client.sendRequest<T>(method, params);
   }
   async reload() {
-    this.items = await this.ask<Item[]>("reqmd/nodes");
-    refresh.fire();
+    if (this.disposed) return false;
+    const version = ++this.generation;
+    try {
+      const result = await this.ask<unknown>("reqmd/nodes");
+      if (version !== this.generation) return false;
+      if (!Array.isArray(result) || !result.every(validItem)) {
+        const reason =
+          result === null
+            ? "null"
+            : Array.isArray(result)
+              ? "잘못된 항목"
+              : typeof result;
+        throw Error(
+          "reqmd/nodes 응답이 유효한 목록이 아닙니다 (" + reason + ").",
+        );
+      }
+      this.items = result;
+      this.loaded = true;
+      this.restartNeeded = false;
+      this.error = undefined;
+      refresh.fire();
+      return true;
+    } catch (e) {
+      if (version !== this.generation) return false;
+      this.restartNeeded =
+        (e as { code?: number } | null)?.code === -32002 ||
+        !this.client.isRunning();
+      this.error =
+        (e instanceof Error ? e.message : String(e)) || "목록 요청 실패";
+      if (!this.client.isRunning())
+        this.error += " • Python 3.10+와 reqmd.pythonPath를 확인하세요.";
+      refresh.fire();
+      return false;
+    }
   }
   async dispose() {
+    this.disposed = true;
+    ++this.generation;
     this.watcher.dispose();
     await this.client.dispose();
   }
   async choose(identifierOnly = false) {
-    await this.reload();
+    if (!(await this.reload())) return;
     const editor = v.window.activeTextEditor;
     const current = this.items.find(
       (n) =>
@@ -239,26 +292,52 @@ const tree: v.TreeDataProvider<Entry> = {
   },
   getChildren(entry) {
     if (entry) return entry.children;
-    return [...sessions.values()].flatMap((s) => [
-      ...["identifier", "helper"].map((kind) => {
-        const items = s.items.filter((n) => n.kind === kind);
-        const paths = [...new Set(items.map((n) => n.path))].sort();
-        return {
-          label:
-            s.folder.name +
-            " • " +
-            (kind === "identifier" ? "요구사항" : "도움자") +
-            " (" +
-            items.length +
-            ")",
-          children: paths.map((p) => ({
-            label: p,
-            children: items
-              .filter((n) => n.path === p)
-              .map((item) => ({ label: item.label, item })),
-          })),
-        };
-      }),
+    if (!sessions.size)
+      return [
+        {
+          label: "ReqMd 프로젝트 폴더를 열어 주세요.",
+          command: { command: "vscode.openFolder", title: "폴더 열기" },
+        },
+      ];
+    return [...sessions.values()].flatMap((s): Entry[] => [
+      ...(s.error
+        ? [
+            { label: s.folder.name + " • 목록 오류 • " + s.error },
+            {
+              label: "목록 다시 불러오기",
+              command: {
+                title: "목록 다시 불러오기",
+                command: "reqmd.refresh",
+                arguments: [s.folder.uri.toString()],
+              },
+            },
+          ]
+        : []),
+      ...(s.loaded
+        ? [
+            ...["identifier", "helper"].map((kind) => {
+              const items = s.items.filter((n) => n.kind === kind);
+              const paths = [...new Set(items.map((n) => n.path))].sort();
+              return {
+                label:
+                  s.folder.name +
+                  " • " +
+                  (kind === "identifier" ? "요구사항" : "도움자") +
+                  " (" +
+                  items.length +
+                  ")",
+                children: paths.map((p) => ({
+                  label: p,
+                  children: items
+                    .filter((n) => n.path === p)
+                    .map((item) => ({ label: item.label, item })),
+                })),
+              };
+            }),
+          ]
+        : s.error
+          ? []
+          : [{ label: s.folder.name + " • 목록 불러오는 중…" }]),
       {
         label: s.folder.name + " • 도구",
         children: [
@@ -293,7 +372,7 @@ async function open(n: Item) {
 }
 
 async function panel(s: Session, mode: string, id?: string) {
-  await s.reload();
+  if (!(await s.reload())) return;
   if (mode === "graph" && !id) {
     id = (await s.choose())?.id;
     if (!id) return;
@@ -340,7 +419,7 @@ async function panel(s: Session, mode: string, id?: string) {
         nodes.some((x) => x.id === m.other && x.kind === n.kind)
       ) {
         await s.preview({ relation: [n.id, m.other], remove: !!m.remove });
-        await s.reload();
+        if (!(await s.reload())) return;
         nodes.splice(0, nodes.length, ...s.items);
         await web.postMessage({ nodes, id, mode, git });
       }
@@ -367,7 +446,13 @@ async function run(command: string, arg?: string, id?: string) {
     (sessions.size === 1
       ? [...sessions.values()][0].folder
       : await v.window.showWorkspaceFolderPick());
-  if (!folder) return;
+  if (!folder) {
+    if (!sessions.size)
+      void v.window.showInformationMessage(
+        "ReqMd 프로젝트 폴더를 열어 주세요.",
+      );
+    return;
+  }
   const s = sessions.get(folder.uri.toString());
   if (!s) throw Error("로컬 작업 폴더를 여세요.");
   switch (command) {
@@ -388,6 +473,17 @@ async function run(command: string, arg?: string, id?: string) {
     case "update":
       return s.preview();
     case "refresh":
+      if (s.error && s.restartNeeded) {
+        const key = folder.uri.toString();
+        await s.dispose();
+        if (sessions.get(key) !== s) return;
+        const replacement = new Session(folder);
+        replacement.items = s.items;
+        replacement.loaded = s.loaded;
+        sessions.set(key, replacement);
+        refresh.fire();
+        return;
+      }
       return s.reload();
     case "validate": {
       const report = await s.ask<{
@@ -470,6 +566,7 @@ export async function activate(ctx: v.ExtensionContext) {
       if (!e.affectsConfiguration("reqmd")) return;
       await deactivate();
       v.workspace.workspaceFolders?.forEach(add);
+      refresh.fire();
     }),
   );
   for (const name of [
@@ -489,7 +586,7 @@ export async function activate(ctx: v.ExtensionContext) {
       ),
     );
   v.workspace.workspaceFolders?.forEach(add);
-  return { sessions };
+  return { sessions, tree };
 }
 export async function deactivate() {
   await Promise.all([...sessions.values()].map((s) => s.dispose()));

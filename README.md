@@ -41,6 +41,8 @@ ProDoc은 문서의 YAML frontmatter에 `reqmd_prodoc`을 선언해 에이전트
 - F12, Shift+F12, F2로 정의 이동, 참조 검색, 이름 변경을 실행합니다.
 - 명령 팔레트에서 `ReqMd`를 검색해 영향 그래프, 추적성 매트릭스, Git 변경 영향을 확인합니다.
 
+Windows에서는 VSIX 설치 후 **파일 → 폴더 열기**로 프로젝트를 여세요. 0.2.4부터 인코딩된 드라이브 경로를 처리하며 탐색기 요청이 실패하면 마지막 정상 목록과 오류 이유, **목록 다시 불러오기**가 표시됩니다. [설치와 복구 안내](vscode/README.md)를 참고하세요.
+
 ### 로컬 빌드
 
 Node.js 22 이상과 Python 환경의 PyYAML이 필요합니다.
@@ -52,7 +54,7 @@ npm ci
 npm run package
 ```
 
-빌드 결과는 `vscode/reqmd-0.2.2.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
+빌드 결과는 `vscode/reqmd-0.2.4.vsix`입니다. 확장에 포함되는 공통 Python 모듈은 빌드 시 Codex 스크립트에서 복사합니다.
 
 ## Agent Skill
 

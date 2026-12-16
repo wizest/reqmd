@@ -120,3 +120,11 @@
 - 계획은 URI 변환과 초기화, 클라이언트 상태 및 재시도 처리, VSIX 호스트 검증과 문서 갱신이다.
 - vscode/server/model.py, server.py, .codex/skills/reqmd/scripts/reqmd_core.py와 bridge/client.py에 드라이브 구분자 전용 정규화, 루트 대체, 초기화 오류 보존, 문서 범위 예외 구분을 반영했다. tests/test_lsp.py에 추가한 항목을 포함한 LSP 테스트 14개 통과. Linux의 Python nturl2path로 Windows 변환을 시험했다.
 - 완료 2026-12-16T03:12:24Z. 다음 단계는 목록 상태와 재시도 UI다.
+
+## 14. 탐색기 복구와 VSIX 0.2.4
+
+- 시작 2026-12-16T03:12:24Z. null 응답이 s.items.filter까지 전달되는 경로를 수정하고 갱신 순서, 복구 및 폴더 없는 사용을 시험한다.
+- vscode/src/extension.ts에서 응답 배열과 항목을 검사하고 최신 요청만 적용한다. 실패 시 마지막 정상 목록과 오류, 재시도 명령을 표시하며 폴더가 없으면 열기 명령을 제공한다. vscode/test-host.cjs에 회귀 검사를 추가했다. README.md, vscode/README.md, vscode/package.json 및 package-lock.json을 0.2.4에 맞췄다.
+- 신규 0.2.4 검증 결과는 Python 56건 통과(기존 53건 포함), Ruff 통과, 문서 70개 통과, TypeScript 및 VSIX 빌드 성공이다. VSIX 무결성과 포함된 서버 Python 파일의 원본 일치를 확인했다. 패키지 model.local에서 Windows 경로 변환을 모의 실행해 %3A, %3a, 콜론과 한글, 공백, 리터럴 %20 및 % 보존을 확인했다.
+- VSIX를 풀어 Linux VS Code 1.109.5 확장 호스트에서 예제 폴더와 단일 Markdown 파일을 따로 열었다. 실제 목록 조회, 주입한 빈 배열·null·잘못된 응답·요청 예외, 이전 목록 보존, 응답 순서 역전, 수동 복구 및 폴더 열기 안내 검사를 통과했다.
+- 완료 2026-12-16T03:15:23Z. 남은 확인은 Windows VS Code에서 이 0.2.4 설치본을 직접 실행하는 것이다. 사용자 Windows 확인은 도도 0.2.3에 한한다. 원격 배포 없이 로컬 커밋과 다운로드 파일을 제공한다.
