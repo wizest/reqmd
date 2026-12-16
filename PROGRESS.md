@@ -112,3 +112,11 @@
 - 변경 파일은 .codex/skills/reqmd/SKILL.md와 references/mcp.md, README.md, reqmd/reqmd-lsp.md, vscode/{README,DIAGNOSTICS}.md이다. 실제 LSP의 5가지 출력 예시를 기록했다.
 - 회귀 테스트 53개 통과, 문서 70개 오류·경고 0건, 색인 변경안 0건. Codex MCP 9개 호출, VS Code Linux 호스트에서 설치본의 한국어 수정 안내 표시 및 VSIX 내부 모듈 원본 일치 확인.
 - 완료 2026-12-15T22:43:14Z. 이번 구현의 남은 작업은 없다. 실제 30B 모델의 수정 성공률 비교는 해당 모델 환경 확보 후 진행할 과제다.
+
+## 13. Windows 파일 URI와 LSP 초기화 오류 복구
+
+- 시작 2026-12-16 03:10:33 UTC. 로컬 development c096aba는 깨끗하며 원격 master 730f850을 포함한다. 원격 development는 없다. 저장소 버전은 0.2.2이고 사용자가 별도로 검증한 도도 0.2.3과 구별하기 위해 신규 빌드는 0.2.4로 한다.
+- 전달받은 수정 설명으로 재구현한다. Windows에서 0.2.3이 정상 동작했다는 사용자 확인은 새 빌드의 Windows 실측 결과와 구별한다.
+- 계획은 URI 변환과 초기화, 클라이언트 상태 및 재시도 처리, VSIX 호스트 검증과 문서 갱신이다.
+- vscode/server/model.py, server.py, .codex/skills/reqmd/scripts/reqmd_core.py와 bridge/client.py에 드라이브 구분자 전용 정규화, 루트 대체, 초기화 오류 보존, 문서 범위 예외 구분을 반영했다. tests/test_lsp.py에 추가한 항목을 포함한 LSP 테스트 14개 통과. Linux의 Python nturl2path로 Windows 변환을 시험했다.
+- 완료 2026-12-16T03:12:24Z. 다음 단계는 목록 상태와 재시도 UI다.

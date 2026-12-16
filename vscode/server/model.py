@@ -19,7 +19,7 @@ from analyze_impact import iter_index_sections, is_index
 from compare_relations import relations
 from move_requirement import blocks, move
 from repair_index_links import repair_file
-from reqmd_core import graph_for, traverse
+from reqmd_core import graph_for, traverse, windows_drive_path
 from update_index import (
     INLINE_CODE,
     LINK_RE,
@@ -38,7 +38,12 @@ def local(uri):
     parsed = urlparse(uri)
     if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
         raise ValueError("Only local file URIs are supported")
-    return Path(url2pathname(parsed.path)).resolve()
+    path = windows_drive_path(parsed.path) if os.name == "nt" else parsed.path
+    return Path(url2pathname(path)).resolve()
+
+
+class OutsideScope(ValueError):
+    """An editor document is outside this project's document selector."""
 
 
 def units(s):
@@ -231,10 +236,10 @@ class Project:
     def path(self, uri):
         absolute = local(uri)
         if not absolute.is_relative_to(self.root):
-            raise ValueError("Document outside ReqMd scope")
+            raise OutsideScope("Document outside ReqMd scope")
         path = absolute.relative_to(self.root)
         if path.suffix != ".md" or not self.allowed(path):
-            raise ValueError("Document outside ReqMd scope")
+            raise OutsideScope("Document outside ReqMd scope")
         return path
 
     def reload(self, path):

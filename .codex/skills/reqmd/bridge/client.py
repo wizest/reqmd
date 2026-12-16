@@ -19,7 +19,7 @@ SERVER = SKILL.parents[2] / "vscode/server/server.py"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 from move_requirement import blocks  # noqa: E402
-from reqmd_core import traverse  # noqa: E402
+from reqmd_core import traverse, windows_drive_path  # noqa: E402
 
 
 def receive(stream, replies):
@@ -147,7 +147,8 @@ class LanguageServer:
         parsed = urlparse(uri)
         if parsed.scheme != "file" or parsed.netloc:
             raise ValueError("Expected local LSP location")
-        return Path(url2pathname(parsed.path)).resolve().relative_to(self.root)
+        path = windows_drive_path(parsed.path) if os.name == "nt" else parsed.path
+        return Path(url2pathname(path)).resolve().relative_to(self.root)
 
     def location(self, loc):
         return dict(

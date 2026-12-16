@@ -19,7 +19,7 @@ if not (here / "reqmd_core.py").exists():
     sys.path.insert(0, str(here.parents[1] / ".codex/skills/reqmd/scripts"))
 
 from features import CAPABILITIES, request  # noqa: E402
-from model import Project, local, offset  # noqa: E402
+from model import OutsideScope, Project, local, offset  # noqa: E402
 
 
 def receive(stream):
@@ -73,6 +73,7 @@ def serve(reader, writer):
 
     threading.Thread(target=listen, daemon=True).start()
     db = None
+    init_error = "ReqMd server has not been initialized"
     published = set()
     deadline = None
     shutting_down = False
@@ -124,19 +125,42 @@ def serve(reader, writer):
                 send(id=rid, error=dict(code=-32800, message="Cancelled"))
                 continue
             if method == "initialize":
-                db = Project(
-                    local(params["rootUri"]), params.get("initializationOptions") or {}
-                )
+                if db is not None:
+                    raise ValueError("Already initialized")
+                root_uri = params.get("rootUri")
+                if not root_uri:
+                    folders = params.get("workspaceFolders")
+                    if (
+                        isinstance(folders, list)
+                        and folders
+                        and isinstance(folders[0], dict)
+                    ):
+                        root_uri = folders[0].get("uri")
+                if not isinstance(root_uri, str) or not root_uri:
+                    raise ValueError(
+                        "Missing rootUri or workspaceFolders[0].uri. Open a project folder."
+                    )
+                root = local(root_uri)
+                if not root.is_dir():
+                    raise ValueError(f"Workspace folder not found: {root}")
+                options = params.get("initializationOptions") or {}
+                if not isinstance(options, dict):
+                    raise ValueError("Invalid initializationOptions")
+                db = Project(root, options)
                 capabilities = CAPABILITIES.copy()
                 if db.options.get("clientCommands"):
                     capabilities.pop("executeCommandProvider")
                 result = dict(capabilities=capabilities, serverInfo=dict(name="ReqMd"))
-            elif method == "initialized":
-                db.load()
-                deadline = time.monotonic()
             elif method == "shutdown":
                 shutting_down = True
                 deadline = None
+            elif db is None:
+                if rid is not None:
+                    send(id=rid, error=dict(code=-32002, message=init_error))
+                continue
+            elif method == "initialized":
+                db.load()
+                deadline = time.monotonic()
             elif method in (
                 "textDocument/didOpen",
                 "textDocument/didChange",
@@ -185,6 +209,18 @@ def serve(reader, writer):
                 )
             elif rid is not None:
                 result = request(db, method, params)
+                if (
+                    method.startswith("reqmd/")
+                    and method != "reqmd/source"
+                    and result is None
+                ):
+                    send(
+                        id=rid,
+                        error=dict(
+                            code=-32601, message=f"Unsupported method: {method}"
+                        ),
+                    )
+                    continue
             if rid is not None:
                 if rid in cancelled:
                     cancelled.discard(rid)
@@ -194,13 +230,23 @@ def serve(reader, writer):
         except Exception as exc:
             if not isinstance(exc, ValueError):
                 traceback.print_exc(file=sys.stderr)
+            if method in ("initialize", "initialized"):
+                init_error = f"ReqMd initialization failed: {exc}"
+                if method == "initialized" and db is not None:
+                    db.temp.cleanup()
+                    db = None
+                    deadline = None
+                if rid is None:
+                    send(
+                        method="window/logMessage",
+                        params=dict(type=1, message=init_error),
+                    )
             if rid is not None:
-                if isinstance(exc, ValueError) and (
-                    "scope" in str(exc) or "relative path" in str(exc)
-                ):
+                if isinstance(exc, OutsideScope) and method.startswith("textDocument/"):
                     send(id=rid, result=None)
                 else:
-                    send(id=rid, error=dict(code=-32602, message=str(exc)))
+                    message = init_error if method == "initialize" else str(exc)
+                    send(id=rid, error=dict(code=-32602, message=message))
     if db:
         db.temp.cleanup()
 

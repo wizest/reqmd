@@ -1,8 +1,14 @@
 """Shared graph operations on path-qualified ReqMd section anchors."""
 
+import re
 from collections import deque
 
 from update_index import index_path
+
+
+def windows_drive_path(path):
+    """Only unescape a drive delimiter. url2pathname decodes the rest once."""
+    return re.sub(r"^(/?[a-zA-Z])%3[aA](?=/|$)", r"\1:", path, count=1)
 
 
 def graph_for(sections):

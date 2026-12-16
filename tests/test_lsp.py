@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "vscode/server/server.py"
 
 
-class Protocol(unittest.TestCase):
+class ServerTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -26,18 +26,6 @@ class Protocol(unittest.TestCase):
         self.addCleanup(self.stop)
         self.counter = 0
         self.messages = []
-        result = self.call(
-            "initialize",
-            rootUri=self.root.as_uri(),
-            # Explicit validation must publish even without background diagnostics.
-            initializationOptions={"diagnostics": False},
-        )
-        self.assertTrue(result["capabilities"]["renameProvider"]["prepareProvider"])
-        self.notify("initialized")
-        self.file = self.root / "sw/SwReq.md"
-        self.doc = dict(uri=self.file.as_uri())
-        self.text = self.file.read_text(encoding="utf-8-sig")
-        self.pos = dict(line=7, character=7)
 
     def stop(self):
         if self.proc.poll() is None:
@@ -70,6 +58,23 @@ class Protocol(unittest.TestCase):
                     raise ValueError(msg["error"]["message"])
                 return msg["result"]
             self.messages.append(msg)
+
+
+class Protocol(ServerTest):
+    def setUp(self):
+        super().setUp()
+        result = self.call(
+            "initialize",
+            rootUri=self.root.as_uri(),
+            # Explicit validation must publish even without background diagnostics.
+            initializationOptions={"diagnostics": False},
+        )
+        self.assertTrue(result["capabilities"]["renameProvider"]["prepareProvider"])
+        self.notify("initialized")
+        self.file = self.root / "sw/SwReq.md"
+        self.doc = dict(uri=self.file.as_uri())
+        self.text = self.file.read_text(encoding="utf-8-sig")
+        self.pos = dict(line=7, character=7)
 
     def test_navigation_and_rename(self):
         args = dict(textDocument=self.doc, position=self.pos)
@@ -332,3 +337,66 @@ Priority: Should
             guide["example"], "[SYS_BLC_CONTROL](../sys/@#sys_blc_control)"
         )
         self.assertEqual(guide["nextAction"], "preview_indexes")
+
+
+class Initialization(ServerTest):
+    def test_no_root_then_recover_with_workspace_folder(self):
+        for params in [
+            {},
+            {"rootUri": None, "workspaceFolders": []},
+            {"rootUri": (self.root / "missing").as_uri()},
+        ]:
+            with self.assertRaisesRegex(ValueError, "initialization failed"):
+                self.call("initialize", **params)
+            with self.assertRaisesRegex(ValueError, "initialization failed"):
+                self.call("reqmd/nodes")
+        self.call(
+            "initialize",
+            rootUri=None,
+            workspaceFolders=[{"uri": self.root.as_uri(), "name": "sample"}],
+        )
+        self.notify("initialized")
+        self.assertTrue(self.call("reqmd/nodes"))
+        with self.assertRaisesRegex(ValueError, "outside ReqMd scope"):
+            self.call(
+                "reqmd/source",
+                textDocument={"uri": (self.root.parent / "outside.md").as_uri()},
+                position={"line": 0, "character": 0},
+            )
+
+    def test_root_precedence_and_valid_empty_list(self):
+        folder = self.root / "한글 %20 Folder"
+        folder.mkdir()
+        self.call(
+            "initialize",
+            rootUri=folder.as_uri(),
+            workspaceFolders=[{"uri": self.root.as_uri()}],
+        )
+        self.notify("initialized")
+        self.assertEqual(self.call("reqmd/nodes"), [])
+
+
+class WindowsPaths(unittest.TestCase):
+    def test_drive_and_single_decoding(self):
+        import nturl2path
+        from urllib.parse import urlparse
+        from pathlib import PureWindowsPath
+
+        sys.path.insert(0, str(ROOT / ".codex/skills/reqmd/scripts"))
+        try:
+            from reqmd_core import windows_drive_path
+        finally:
+            sys.path.pop(0)
+        for drive in ("c%3A", "C%3a", "C:"):
+            path = urlparse(
+                f"file:///{drive}/Work/Space%20%ED%95%9C%EA%B8%80/100%25/%2520%253A.md"
+            ).path
+            normalized = windows_drive_path(path)
+            self.assertEqual(
+                normalized[2:], ":/Work/Space%20%ED%95%9C%EA%B8%80/100%25/%2520%253A.md"
+            )
+            self.assertEqual(
+                PureWindowsPath(nturl2path.url2pathname(normalized)),
+                PureWindowsPath("C:/Work/Space 한글/100%/%20%3A.md"),
+            )
+        self.assertEqual(windows_drive_path("/data/c%3A/a%20b"), "/data/c%3A/a%20b")
