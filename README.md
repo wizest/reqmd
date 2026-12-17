@@ -77,10 +77,16 @@ Python 3에 `python3 -m pip install -r .codex/skills/reqmd/requirements.txt`로 
 ProDoc skill은 다음 작업을 돕습니다.
 
 - `reqmd_prodoc` frontmatter 작성 및 검증
-- `requirement_refs`에 따른 문서 내용 준수 확인
+- `requirement_specs`에 따른 문서 내용 준수 확인
 - `knowledge_files`를 참고한 문서 작성
 - `propagation_docs`에 따른 lateral/upstream/downstream 영향 분석과 전파
 - 전파 과정에서 필요한 ReqMd 색인 갱신
+
+### ProDoc 지식 변경 검토
+
+최초 수정 전에 한 번만 `python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project init`을 실행합니다. 같은 명령의 마지막 인자를 `scan`으로 바꾸면 바뀐 지식과 직접 영향을 받는 문서를, `next`로 바꾸면 이어서 검토할 한 건을 확인합니다. Python 3.10 이상 표준 라이브러리로 동작합니다.
+
+지식 변경만으로 본문을 일괄 수정하지 않습니다. 최신 근거로 검토한 결과 실제 변경된 섹션을 따라 상위 의도, 하위 동작, 동급 인터페이스를 각각 점검합니다. [실행과 복구](reqmd/programmable_documentation.md#로컬-실행과-복구)와 [제동 보조 예제](reqmd/example-project/README.md)를 참고하세요.
 
 ## ReqMd 검증
 

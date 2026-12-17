@@ -140,3 +140,10 @@
 - 시작 2026-12-17T15:23:27Z. 지식 파일과 문서별 기준선을 저장하고 변경 후 직접 참조 문서를 다시 검토한다. 다음 작업은 실제 본문 차이와 근거를 확인하고 방향별 전파를 이어가는 로컬 실행기와 통합 테스트다.
 - 완료 2026-12-17T15:27:01Z. scripts/workflow.py와 tests/test_prodoc.py, .gitignore 수정. 프로젝트별 .prodoc/workflow.sqlite에 지식·명세·본문 해시, 변경 줄, 처리 경로, 인용과 검토 이력을 보존한다. scan/next로 최신 지식을 확인하고 finish에서 근거와 본문을 재검사한다. 보류·재개와 만료된 전파 재검토를 지원한다.
 - ProDoc 11건과 Ruff 통과. 예제 복사본에서 초기 실험 DB의 held 필드 누락을 발견해 버전 확인과 이전 상태 호환을 추가했다. 재실행 시 공유 지식 갱신으로 문서 10개가 검토 대상이 됐다. 원본 예제는 변경하지 않았다.
+
+## 17. 사용 지침, 예제 및 최종 검증
+- 시작 2026-12-17T15:27:01Z. 사양과 스킬의 수동 반복 지침을 실행기 기반으로 교체하고 실제 예제에서 근거 갱신과 방향별 처리를 검증한다.
+- 완료 2026-12-17T15:30:12Z. README.md, reqmd/programmable_documentation.md, reqmd/example-project/README.md, .codex/skills/prodoc의 SKILL.md·agents/openai.yaml·references 두 문서와 tests/test_prodoc.py를 갱신했다. 승인 근거의 적용 범위와 대체 이력, 방향별 판단, 중단 복구와 예제를 정리했다.
+- 전체 회귀 68건 통과(기존 56건과 ProDoc 12건). Markdown 70개 검증, ProDoc 10개, 예시 결과 보고서, 스킬 YAML 2개, Ruff와 git diff --check 통과. 예제 복사본에서 전용 지식 1개 변경 → 직접 검토 1건 → 실제 시스템 섹션 변경 → 6개 전파 후보 등록, 상위 무변경 추적과 하위 작업 확인, 공유 지식 재변경 → 직접 영향 10건을 확인했다.
+- 구현 단계 완료. 재개 기준은 c1938b7, 51ec106 이후 이 단계 커밋이다. 실제 프로젝트는 기준선이 있으면 init을 반복하지 않고 python .codex/skills/prodoc/scripts/workflow.py ROOT next 로 재개한다. held는 사유를 해결한 뒤 resume ID로 복귀한다.
+- 범위와 향후 검토 — scan과 next 실행 시 변경을 탐지한다. 원문 이력은 Git 등으로 관리하며 .prodoc 상태를 별도로 보존한다. 근거의 권위와 의미적 적합성은 작성자·AI의 판단이 필요하다. 실제 소형 모델 성능과 Windows 실행은 미측정이다. VS Code 확장과 ReqMd 구현은 이번 변경 범위에서 제외했다.

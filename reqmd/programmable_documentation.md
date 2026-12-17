@@ -55,6 +55,15 @@ ProDoc 문서 작성 및 검증에서 `requirement_specs`는 필수 항목입니
 `requirement_specs`가 문서의 준수 기준이라면, `knowledge_files`는 그 기준에 맞게 본문을 작성하기 위한 근거와 문맥입니다.
 `knowledge_files`는 도메인 문맥을 제공하는 참고 자료이므로 ReqMd 형식일 필요는 없습니다.
 
+#### 계속 갱신되는 지식
+
+지식은 작업 시작 시점의 고정된 가정으로 취급하지 않습니다. 각 문서는 마지막으로 검토한 지식의 버전을 따로 기억합니다. 파일의 추가·수정·삭제와 연결 변경을 확인하고, 직접 참조하는 문서마다 영향 여부를 다시 판단합니다. 파일이 사라지면 선언을 임의로 삭제하지 않고 복구 또는 참조 변경을 검토합니다.
+
+- 근거를 추가하거나 정정할 때 출처, 적용 범위, 효력 시점, 승인 상태와 대체한 결정을 기록합니다. 확인되지 않은 값은 미확정으로 남깁니다. 원문 이력은 버전 관리로 보존합니다.
+- 최근에 편집된 초안이 유효한 승인을 자동으로 대체하지 않습니다. 출처 간 충돌, 효력 불명, 정책 변경은 판단이 끝날 때까지 보류합니다. 문서에서 추론한 내용을 스스로 승인해 지식에 다시 넣지 않습니다.
+- 지식 변경은 직접 참조 문서의 검토를 시작합니다. 검토 결과 실제로 본문이 변경되면 그 문서의 전파 구조를 따릅니다. 매 단계에서 대상 문서의 최신 지식을 새로 읽습니다.
+- 검토 중 근거가 다시 바뀌면 이전 확인은 만료됩니다. 근거가 삭제된 경우 이전 버전의 내용과 현재 적용 가능한 대체 근거를 대조합니다.
+
 ### propagation_docs
 
 `propagation_docs`는 현재 ProDoc 문서의 변경이 영향을 줄 수 있는 다른 ProDoc 문서 목록입니다. 선언되지 않으면 변경 전파 단계는 수행하지 않습니다.
@@ -229,7 +238,7 @@ ProDoc은 ReqMd 식별자 색인 규칙을 새로 정의하지 않습니다.
 - 자동 변경이 문서의 의도, 정책, 아키텍처 결정을 바꿀 수 있어 사용자 판단이 필요한 경우
 - 동일한 Queue item이 이미 처리 이력에 기록되어 반복 처리가 되는 경우
 
-현재 전파 경로에서 이미 처리 중인 ProDoc 문서를 다시 만나 순환 경로가 되면 전체 전파를 중단합니다.
+현재 경로에 있는 문서로 돌아가는 전파는 해당 경로에서 중단하고 경로를 기록합니다. 독립적인 다른 경로의 검토는 계속합니다.
 순환 경로는 현재 전파 경로의 문서 stack으로 판단합니다.
 처리 이력은 동일한 Queue item이 반복 처리되는 것을 막기 위해 사용합니다.
 동일 item 여부는 최소한 처리 문서, source 문서, 전파 방향, 입력 RequirementSection 목록, 입력 변경 내용을 기준으로 판단합니다.
@@ -248,7 +257,7 @@ ProDoc은 ReqMd 식별자 색인 규칙을 새로 정의하지 않습니다.
 
 ```mermaid
 flowchart TD
-    A["Start"] --> B["Enqueue initial item"]
+    A["Request or knowledge scan"] --> B["Queue affected documents"]
     B --> C{"Queue has item?"}
     C -->|No| Z["Report results"]
     C -->|Yes| D["Dequeue item"]
@@ -258,7 +267,9 @@ flowchart TD
     F -->|No| C
     F -->|Yes| G["Parse frontmatter"]
     G --> H["Run UpdateContent"]
-    H --> J{"Trace relation change?"}
+    H --> R{"Current evidence and no blocking review?"}
+    R -->|No| P["Hold target or reassess"] --> C
+    R -->|Yes| J{"Trace relation change?"}
     J -->|Yes| J2["Update ReqMd index if needed"]
     J -->|No| H2{"Content change?"}
     J2 --> H2
@@ -269,6 +280,24 @@ flowchart TD
     K -->|Yes| L["Enqueue propagation items"]
     L --> C
 ```
+
+## 로컬 실행과 복구
+
+프로젝트 폴더에는 전파 대상 문서를 모두 포함합니다. 아래 명령은 저장소 루트에서 실행합니다. 최초 기준선은 검토된 문서와 지식의 조합이며, 변경 전 한 번만 등록합니다.
+
+```sh
+python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project init
+python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project scan
+python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project next
+```
+
+1. 지식과 명세를 갱신한 뒤에는 `scan`으로 영향을 확인합니다. 직접 수정 요청은 `start System_Requirements.md --summary "요청 내용"`으로 등록합니다. `next`도 매번 다시 검사합니다. 상시 감시는 하지 않습니다.
+2. `next`가 준 대상, 방향, 입력 범위, 변경 줄과 문서 작성 기준을 확인합니다. 해당 문서만 작업하고 다시 `next`로 실제 변경 ID와 최신 토큰을 받습니다. 작업 재개 시에도 `next`부터 실행합니다.
+3. `finish TOKEN --changed --summary "변경 근거" --cite "Project_Knowledge.md#5"`로 실제 변경을 기록합니다. 변경된 지식 파일마다 현재 근거 줄을 인용합니다. 다른 문서에서 받은 작업은 출력마다 `--trace 입력ID=출력ID`를 추가합니다. 여러 관계에는 옵션을 반복합니다.
+4. 변경이 없으면 `--unchanged`로 이유를 남깁니다. 변경된 지식의 인용은 유지합니다. `--review`는 해당 문서를 보류하고 `resume 번호`로 재개합니다. 만료된 입력은 근거를 재검토합니다. 삭제된 식별자나 섹션 밖 변경은 자동 전파하지 않습니다.
+5. `history`에서 경로, 근거 버전과 판단 이력을 확인합니다. 대기와 보류가 모두 비어야 전체 완료입니다. 작업자는 문서·색인 검증과 의미 판단을 담당합니다. 실행기는 파일 변경을 대신 작성하지 않습니다.
+
+상태는 프로젝트의 `.prodoc/workflow.sqlite`에 보관합니다. 원문 저장소와 함께 별도로 백업하고 협업 시 한 작업자가 순서대로 처리합니다. 원문을 소급 복구할 수 있는 이력은 Git 등으로 관리합니다. 실행 절차와 결과 형식은 [전파 지침](../.codex/skills/prodoc/references/propagation.md)을 따릅니다.
 
 ## Skill 전환 시 고려 항목
 

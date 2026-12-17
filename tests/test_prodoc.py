@@ -1,3 +1,4 @@
+import shutil
 import json
 import subprocess
 import sys
@@ -277,3 +278,55 @@ none
             ok=False,
         )
         self.assertEqual(self.flow("next")["pending"], 1)
+
+    def test_example_knowledge_to_configured_routes(self):
+        # Exercise the actual ten-document graph without modifying the checkout.
+        demo = self.root / "demo"
+        shutil.copytree(EX, demo, ignore=shutil.ignore_patterns(".prodoc"))
+        shutil.copytree(
+            EX.parent / "example-aspice",
+            self.root / "example-aspice",
+            ignore=shutil.ignore_patterns("*.pdf"),
+        )
+        self.root = demo
+        system = demo / "System_Requirements.md"
+        self.put(
+            system.name,
+            system.read_text(encoding="utf-8").replace(
+                "    - Project_Knowledge.md",
+                "    - Project_Knowledge.md\n    - Decision.md",
+            ),
+        )
+        self.put("Decision.md", "Draft. Await confirmation.\n")
+        self.assertEqual(self.flow("init")["initialized"], 10)
+        self.put(
+            "Decision.md",
+            "Approved in test fixture. During self-test preserve normal braking.\n",
+        )
+        self.assertEqual(list(self.flow("scan")["affected"]), [system.name])
+        self.put(
+            system.name,
+            system.read_text(encoding="utf-8").replace(
+                "support is unavailable,",
+                "support is unavailable, including during self-test,",
+            ),
+        )
+        result = self.complete("changed", "--cite", "Decision.md#1")
+        self.assertEqual(result["changed"], ["SYS_REQ_NORMAL_BRAKING_PRESERVATION"])
+        self.assertEqual(result["pending"], 6)
+        task = self.flow("next")["task"]
+        self.assertEqual(task["direction"], "upstream")
+        self.assertEqual(task["target"], "Stakeholder_Requirements.md")
+        self.assertNotIn("Decision.md", task["knowledge"])
+        self.complete(
+            "unchanged",
+            "--trace",
+            "SYS_REQ_NORMAL_BRAKING_PRESERVATION=STK_REQ_BRAKE_ASSIST",
+        )
+        self.assertEqual(self.flow("next")["task"]["direction"], "downstream")
+        self.put(
+            "Project_Knowledge.md",
+            (demo / "Project_Knowledge.md").read_text(encoding="utf-8")
+            + "\nNew evidence\n",
+        )
+        self.assertEqual(len(self.flow("scan")["affected"]), 10)
