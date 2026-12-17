@@ -135,15 +135,16 @@ class Session {
     this.timer = setTimeout(() => void this.inspect(uri), 250);
   }
   async workflow(op: string, params: object = {}) {
-    if (
-      v.workspace.textDocuments.some(
-        (d) => d.isDirty && d.uri.scheme === "file",
-      )
-    )
-      throw Error("변경된 파일을 저장한 뒤 다시 실행하세요.");
+    const dirtyUris =
+      op === "history"
+        ? []
+        : v.workspace.textDocuments
+            .filter((d) => d.isDirty && d.uri.scheme === "file")
+            .map((d) => d.uri.toString());
     const data = await this.ask<any>("prodoc/workflow", {
       command: op,
       ...params,
+      dirtyUris,
     });
     if (!data || typeof data !== "object")
       throw Error("작업 응답을 확인할 수 없습니다. 다음 검토를 다시 여세요.");
@@ -341,7 +342,8 @@ async function run(op: string, uri?: v.Uri, id?: number) {
   } else if (op === "resume") {
     const value = id ?? (await v.window.showInputBox({ prompt: "보류 번호" }));
     if (!value) return;
-    data = await s.workflow(op, { id: value });
+    await s.workflow(op, { id: value });
+    data = await s.workflow("next");
   } else if (op === "finish") data = await finish(s);
   else data = await s.workflow(op);
   if (!data) return;

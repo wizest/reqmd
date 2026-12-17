@@ -15,7 +15,7 @@ parser.add_argument("code", help="path to VS Code executable")
 parser.add_argument("flags", nargs=argparse.REMAINDER)
 args = parser.parse_args()
 
-for loose in [False, True]:
+for mode in ["MULTI", "HOST", "LOOSE"]:
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder)
         project = base / "한글 %20"
@@ -31,6 +31,17 @@ for loose in [False, True]:
             ignore=shutil.ignore_patterns("*.pdf"),
         )
         (project / ".prodoc-host-test").touch()
+        target = project
+        if mode == "MULTI":
+            other = base / "other"
+            shutil.copytree(project, other)
+            target = base / "review.code-workspace"
+            target.write_text(
+                json.dumps({"folders": [{"path": str(project)}, {"path": str(other)}]}),
+                encoding="utf-8",
+            )
+        elif mode == "LOOSE":
+            target = project / "System_Requirements.md"
         with zipfile.ZipFile(here / f"prodoc-{version}.vsix") as bundle:
             assert bundle.testzip() is None
             bundle.extractall(base)
@@ -46,15 +57,19 @@ for loose in [False, True]:
             "--extensions-dir=" + str(base / "extensions"),
             "--extensionDevelopmentPath=" + str(base / "extension"),
             "--extensionTestsPath=" + str(here / "test-host.cjs"),
-            str(project / "System_Requirements.md" if loose else project),
+            str(target),
         ]
         proc = subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90
         )
-        expected = b"PRODOC LOOSE OK" if loose else b"PRODOC HOST OK"
+        expected = f"PRODOC {mode} OK".encode()
         if proc.returncode or expected not in proc.stdout:
             raise SystemExit(
-                proc.stdout.decode(errors="replace")[-2200:]
+                "\n".join(
+                    line[:300]
+                    for line in proc.stdout.decode(errors="replace").splitlines()
+                    if "Error" in line or "test-host" in line
+                )[-1800:]
                 or "Host did not report success"
             )
         print(expected.decode())

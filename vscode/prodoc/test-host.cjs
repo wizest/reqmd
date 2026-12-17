@@ -26,6 +26,26 @@ exports.run = async () => {
   const editor = await v.window.showTextDocument(doc);
   await s.ready;
   await until(() => s.info?.sections.length === 5);
+  if (v.workspace.workspaceFolders.length === 2) {
+    const other = v.workspace.workspaceFolders[1];
+    await v.workspace.fs.stat(v.Uri.joinPath(other.uri, ".prodoc-host-test"));
+    const peer = api.sessions.get(other.uri.toString());
+    assert.equal((await s.workflow("init")).initialized, 10);
+    const edit = async (uri) => {
+      const ed = await v.window.showTextDocument(
+        await v.workspace.openTextDocument(uri),
+      );
+      await ed.edit((b) => b.insert(new v.Position(0, 0), "draft "));
+    };
+    await edit(v.Uri.joinPath(other.uri, "Project_Knowledge.md"));
+    assert.equal((await s.workflow("scan")).pending, 0);
+    await assert.rejects(peer.workflow("init"), /저장/);
+    await edit(v.Uri.joinPath(folder.uri, "..", "example-aspice", "@.md"));
+    await assert.rejects(s.workflow("scan"), /저장/);
+    assert(Array.isArray(await s.workflow("history")));
+    console.log("PRODOC MULTI OK");
+    return;
+  }
   assert(api.tree.getChildren().some((i) => i.label === "하위 · 구체화 (3)"));
   const defs = await v.commands.executeCommand(
     "vscode.executeDefinitionProvider",
@@ -65,5 +85,22 @@ exports.run = async () => {
   await v.workspace.fs.writeFile(k, Buffer.from("지식 변경\n"));
   const scan = await s.workflow("scan");
   assert.equal(Object.keys(scan.affected).length, 10);
+  const before = (await s.workflow("next")).task;
+  const held = await s.workflow("finish", {
+    token: before.token,
+    mode: "review",
+    summary: "승인 대기",
+  });
+  assert.equal(held.held.length, 1);
+  await v.workspace.fs.writeFile(k, Buffer.from("승인 범위 수정\n"));
+  const resumed = await v.commands.executeCommand(
+    "prodoc.resume",
+    folder.uri,
+    before.id,
+  );
+  assert.equal(resumed.task.id, before.id);
+  assert.notEqual(resumed.task.token, before.token);
+  assert.equal(resumed.held.length, 0);
+  assert.equal(resumed.pending, 10);
   console.log("PRODOC HOST OK");
 };
