@@ -11,12 +11,11 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from extract_sections import extract, frontmatter_end, read_text
-from resolve_specs import INDEX_HEADING_RE, source_heading_line
+from criteria import resolve
 from validate_prodoc import (
     candidate,
     extract_frontmatter,
     parse_prodoc,
-    resolve_req_index,
     validate_doc,
 )
 
@@ -52,9 +51,13 @@ def body(path):
 
 
 def context(path):
-    errors = validate_doc(path)
+    try:
+        data = parse_prodoc(extract_frontmatter(path))
+    except ValueError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+    criteria = list(resolve(path.parent, data["requirement_specs"]))
+    errors = validate_doc(path, criteria=criteria)
     check(not errors, "\n".join(errors))
-    data = parse_prodoc(extract_frontmatter(path))
     facts = {}
     for name in data["knowledge_files"]:
         check(name not in facts, f"duplicate knowledge file {name}")
@@ -64,27 +67,10 @@ def context(path):
         except UnicodeDecodeError:
             lines = None
         facts[name] = {"sha256": hashlib.sha256(raw).hexdigest(), "lines": lines}
-    specs = {}
-    for entry in data["requirement_specs"]:
-        ref, ids = next(iter(entry.items()))
-        index = resolve_req_index(path.parent, ref)
-        links = dict(INDEX_HEADING_RE.findall(read_text(index)))
-        for ident in ids:
-            name, _, fragment = links.get(ident, "").partition("#")
-            src = index.parent / name
-            line = (
-                source_heading_line(src, fragment)
-                if src.is_file() and fragment
-                else None
-            )
-            check(
-                line
-                and any(
-                    s["id"] == ident and s["start_line"] == line for s in extract(src)
-                ),
-                f"{index}: repair {ident} source/anchor",
-            )
-            specs[ref + "#" + ident] = [name, line, body(src)["sections"][ident]]
+    specs = {
+        c.ref + "#" + c.ident: [c.name, c.source_line, digest(c.content)]
+        for c in criteria
+    }
     return {"knowledge": facts, "specs": specs, "routes": data["propagation_docs"]}
 
 

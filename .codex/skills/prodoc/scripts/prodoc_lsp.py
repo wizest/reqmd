@@ -13,12 +13,11 @@ from urllib.request import url2pathname
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from extract_sections import extract, read_text, frontmatter_end
-from resolve_specs import INDEX_HEADING_RE, source_heading_line
+from criteria import resolve
 from validate_prodoc import (
     candidate,
     extract_frontmatter,
     parse_prodoc,
-    resolve_req_index,
     validate_doc,
 )
 import workflow
@@ -73,12 +72,13 @@ def inspect(path, text):
     if not info["prodoc"]:
         return info
 
-    def row(value):
+    def row(value, after=0):
         return next(
             (
                 i
                 for i, line in enumerate(lines[: frontmatter_end(lines) or len(lines)])
-                if re.sub(r"\s+#.*", "", line.strip()).removeprefix("- ").rstrip(":")
+                if i > after
+                and re.sub(r"\s+#.*", "", line.strip()).removeprefix("- ").rstrip(":")
                 == value
             ),
             1,
@@ -95,8 +95,8 @@ def inspect(path, text):
             )
         )
 
-    def link(kind, label, target, dest=0):
-        n = row(label)
+    def link(kind, label, target, dest=0, after=0):
+        n = row(label, after)
         start = units(lines[n].split(label, 1)[0])
         info["links"].append(
             dict(
@@ -127,7 +127,7 @@ def inspect(path, text):
         )
         problem("PD001", why, fix, n)
         return info
-    for error in validate_doc(path, text):
+    for error in validate_doc(path, text, criteria=()):
         msg = error.removeprefix(str(path) + ": ")
         value = msg.split(" -> ")[0].split(" in ")[0]
         key = next(
@@ -152,32 +152,22 @@ def inspect(path, text):
             "문서 기준 상대 경로와 대상 파일, 색인 및 섹션 ID의 존재와 중복을 확인하세요.",
             row(key),
         )
-    for entry in data["requirement_specs"]:
-        ref, ids = next(iter(entry.items()))
-        index = resolve_req_index(path.parent, ref)
-        link("requirement_specs", ref, index)
-        if not index.is_file():
-            continue
-        entries = dict(INDEX_HEADING_RE.findall(read_text(index)))
-        for ident in ids:
-            if ident not in entries:
-                continue
-            name, _, anchor = entries[ident].partition("#")
-            src = (index.parent / name).resolve()
-            line = (
-                source_heading_line(src, anchor) if src.is_file() and anchor else None
+    indexes = set()
+    for c in resolve(path.parent, data["requirement_specs"]):
+        if c.ref not in indexes:
+            link("requirement_specs", c.ref, c.index)
+            indexes.add(c.ref)
+        if c.error:
+            problem(
+                c.code,
+                c.error,
+                "색인과 원문을 대조하고 해당 ID와 앵커를 수정한 뒤 다시 검사하세요.",
+                row(c.ident, row(c.ref))
+                if c.index_line or c.index.is_file()
+                else row(c.ref),
             )
-            if not line or not any(
-                x["id"] == ident and x["start_line"] == line for x in extract(src)
-            ):
-                problem(
-                    "PD003",
-                    f"{ident}의 원문을 찾을 수 없습니다.",
-                    f"{index}에서 {name} 파일과 #{anchor}가 해당 ID를 가리키는지 확인하세요.",
-                    row(ident),
-                )
-            else:
-                link("criterion", ident, src, line - 1)
+        else:
+            link("criterion", c.ident, c.source, c.source_line - 1, row(c.ref))
     for kind, refs in [
         ("knowledge_files", data["knowledge_files"]),
         *data["propagation_docs"].items(),

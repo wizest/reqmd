@@ -330,3 +330,60 @@ none
             + "\nNew evidence\n",
         )
         self.assertEqual(len(self.flow("scan")["affected"]), 10)
+
+    def test_criterion_requires_unique_local_definition(self):
+        for text in (
+            "## [DOC](@) Title\n## [DOC](@) Duplicate",
+            "## [DOC](other.md) Title",
+            "## [OTHER](@) Title\n## [DOC](@) Actual",
+            "~~~md\n## [DOC](@) Title\n~~~",
+        ):
+            with self.subTest(text=text):
+                self.put("criteria.md", text)
+                self.cli("validate_prodoc", "A.md", ok=False)
+                self.cli("resolve_specs", "A.md", ok=False)
+                data = json.loads(self.cli("prodoc_lsp", "--inspect", "A.md", ok=False))
+                self.assertEqual([d["code"] for d in data["diagnostics"]], ["PD003"])
+                self.assertFalse(any(lk["kind"] == "criterion" for lk in data["links"]))
+                self.cli("workflow", ".", "init", ok=False)
+
+    def test_fenced_index_and_comments(self):
+        link = "## [DOC](criteria.md#doc-title)"
+        self.put("@.md", "~~~md\n" + link + "\n~~~")
+        self.cli("validate_prodoc", "A.md", ok=False)
+        self.put("@.md", link + "\n" + link)
+        self.cli("resolve_specs", "A.md", ok=False)
+        self.put("@.md", "~~~md\n" + link + "\n~~~\n" + link)
+        self.put("criteria.md", "~~~\n## [DOC](@) Title\n~~~\n## [DOC](@) Title")
+        doc = (
+            (self.root / "A.md")
+            .read_text()
+            .replace("reqmd_prodoc:", "reqmd_prodoc: # header")
+        )
+        self.put("A.md", doc)
+        self.cli("validate_prodoc", ".")
+        self.assertIn("source_line: 4", self.cli("resolve_specs", "A.md"))
+        self.assertEqual(self.flow("init")["initialized"], 2)
+        self.put("A.md", doc.replace("reqmd_prodoc:", "reqmd_prodoc:\nreqmd_prodoc:"))
+        self.cli("validate_prodoc", "A.md", ok=False)
+
+    def test_criterion_repair_during_review(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "verify")
+        task = self.flow("next")["task"]
+        self.put("criteria.md", "## [DOC](@) Title\n## [DOC](@) Duplicate")
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            task["token"],
+            "--unchanged",
+            "--summary",
+            "reject",
+            ok=False,
+        )
+        self.put("criteria.md", "## [DOC](@) Title\nThe limit must be measurable.")
+        refreshed = self.flow("next")["task"]
+        self.assertTrue(refreshed["specs_changed"])
+        self.assertNotEqual(refreshed["token"], task["token"])
+        self.assertEqual(refreshed["id"], task["id"])

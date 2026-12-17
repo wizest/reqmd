@@ -32,7 +32,9 @@ def frontmatter_end(lines: list[str]) -> int:
 
 def is_prodoc(lines: list[str]) -> bool:
     end = frontmatter_end(lines)
-    return end > 0 and any(line.rstrip() == "reqmd_prodoc:" for line in lines[:end])
+    return end > 0 and any(
+        re.fullmatch(r"reqmd_prodoc:(?:\s+#.*)?\s*", line) for line in lines[:end]
+    )
 
 
 def yaml_attributes(lines: list[str], start: int, end: int) -> list[str]:
@@ -91,7 +93,7 @@ def extract(path: Path, text=None) -> list[dict[str, object]]:
     for idx, line in visible(lines, frontmatter_end(lines)):
         m_req = REQ_HEADING_RE.match(line)
         m_heading = HEADING_RE.match(line)
-        if m_req:
+        if m_req and m_req[3] == "@":
             if current:
                 current["end_line"] = idx - 1
                 sections.append(current)

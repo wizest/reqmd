@@ -64,6 +64,6 @@ It intentionally uses no external YAML dependency.
 
 ## Editing constraints
 
-Use space indentation as shown, unquoted paths, one root or @.md per list item, and at least one distinct ID per root. Do not repeat a field or direction. Declare each target only once, under one direction. Do not link to the same document. Optional empty lists may be omitted. Use a plain top-level reqmd_prodoc key on its own line. The parser accepts the documented YAML subset only.
+Use space indentation as shown, unquoted paths, one root or @.md per list item, and at least one distinct ID per root. Do not repeat a field or direction. Declare each target only once, under one direction. Do not link to the same document. Optional empty lists may be omitted. Use one top-level reqmd_prodoc key. A trailing comment separated by whitespace is allowed. The parser accepts the documented YAML subset only.
 
 Treat knowledge_files as versioned sources. Record origin, scope, status, effective dates and supersession in the knowledge itself when available. Do not infer those values. Keep previous versions accessible. See propagation.md for rescanning and revision checks.

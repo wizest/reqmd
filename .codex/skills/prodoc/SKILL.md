@@ -12,7 +12,7 @@ Use the following commands from this skill's scripts directory with an absolute 
 
 For a saved file run `python -I -B prodoc_lsp.py --inspect FILE` from this skill's scripts directory. This runs the same inspection as the editor, without starting VS Code or touching the workflow database. Return code 1 indicates diagnostics. If prodoc is false, stop unless converting the file. Never apply edits based on an outdated buffer.
 
-- Fix diagnostics first. PD001 covers declarations, PD002 references and IDs, PD003 the index-to-source link. Read the suggested correction. Do not invent a replacement ID.
+- Fix diagnostics first. PD001 covers declarations, PD002 references and IDs, PD003 the index-to-source link. Read the suggested correction. Do not invent a replacement ID. For PD003, match the anchor to exactly one local [ID](@) heading outside code fences. Never choose a duplicate by position. After repair run next again and compare the revised criterion against the draft.
 - Follow links of kind criterion to the named source line. Use knowledge_files for evidence and the direction links only as possible routes. Read only relevant sections. Link line and diagnostic positions are zero-based UTF-16. Section ranges and workflow citations are one-based.
 - After saving, re-run the inspector and check `python validate_prodoc.py ROOT`. Keep editor and CLI on the same project ROOT. Do not process tasks simultaneously in both clients.
 

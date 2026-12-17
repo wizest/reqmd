@@ -20,6 +20,7 @@ reqmd_prodoc:
 
 from __future__ import annotations
 
+from criteria import resolve
 from extract_sections import extract, is_prodoc
 import argparse
 import re
@@ -27,7 +28,6 @@ import sys
 from pathlib import Path
 
 ID_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
-INDEX_HEADING_RE = re.compile(r"^## \[([A-Z][A-Z0-9_]*)\]", re.M)
 
 
 class ProDocError(ValueError):
@@ -47,7 +47,8 @@ def extract_frontmatter(path: Path, text=None) -> list[str]:
 
 
 def parse_prodoc(lines: list[str]) -> dict:
-    if sum(line.rstrip() == "reqmd_prodoc:" for line in lines) != 1:
+    lines = [re.sub(r"\s+#.*$", "", line).rstrip() for line in lines]
+    if sum(line == "reqmd_prodoc:" for line in lines) != 1:
         raise ProDocError("expected one top-level reqmd_prodoc key")
 
     data = {"requirement_specs": [], "knowledge_files": [], "propagation_docs": {}}
@@ -58,7 +59,6 @@ def parse_prodoc(lines: list[str]) -> dict:
     seen = set()
     active = False
     for raw in lines:
-        raw = re.sub(r"\s+#.*$", "", raw).rstrip()
         if raw and not raw[0].isspace() and not raw.startswith("#"):
             active = raw == "reqmd_prodoc:"
         if not active:
@@ -145,16 +145,7 @@ def parse_prodoc(lines: list[str]) -> dict:
     return data
 
 
-def resolve_req_index(base: Path, ref: str) -> Path:
-    p = (base / ref).resolve()
-    if p.is_dir():
-        return p / "@.md"
-    if p.name == "@.md":
-        return p
-    return p / "@.md"
-
-
-def validate_doc(path: Path, text=None) -> list[str]:
+def validate_doc(path: Path, text=None, *, criteria=None) -> list[str]:
     errors: list[str] = []
     base = path.parent
     try:
@@ -165,26 +156,11 @@ def validate_doc(path: Path, text=None) -> list[str]:
     sections = [x["id"] for x in extract(path, text)]
     if len(set(sections)) != len(sections):
         errors.append(f"{path}: duplicate section ID")
-    for item in data["requirement_specs"]:
-        for ref_path, ids in item.items():
-            index = resolve_req_index(base, ref_path)
-            if not index.is_file():
-                errors.append(
-                    f"{path}: missing requirement index {ref_path} -> {index}"
-                )
-                continue
-            try:
-                available = INDEX_HEADING_RE.findall(
-                    index.read_text(encoding="utf-8-sig")
-                )
-            except OSError as exc:
-                errors.append(f"{path}: cannot read requirement index {index}: {exc}")
-                continue
-            for ident in ids:
-                if available.count(ident) != 1:
-                    errors.append(
-                        f"{path}: requirement ID {ident} missing or duplicated in {index}"
-                    )
+    if criteria is None:
+        criteria = resolve(base, data["requirement_specs"])
+    for c in criteria:
+        if c.error:
+            errors.append(f"{path}: {c.error}")
 
     for rel in data["knowledge_files"]:
         if not (base / rel).resolve().is_file():

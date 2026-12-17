@@ -165,3 +165,8 @@
 - 전체 71건 통과(기존 68건 + 표준 입출력 LSP 3건), Markdown 70개와 ProDoc 10개, Ruff, YAML, 패키지 내 Python 코드 일치와 압축 무결성 통과. /tmp/checkpdportable로 run_host.py를 실행해 두 모드 모두 재검증했다.
 - 다음 야간 회차 제안 ① 파서와 진단의 경계 조건, 특히 손상된 기준 원문과 주석·중복 키 ② 근거 갱신 도중 보류·재개와 여러 폴더 상태, 스캔 비용 ③ Windows URI·확장 단축 흐름과 소형 모델 지침 대조. 실제 재현과 수정에 따라 우선순위를 조정한다.
 - 이후 빌드 방법은 npm --prefix vscode/prodoc run package, 호스트는 bash /tmp/checkpdportable (현재 환경) 또는 DEVELOPMENT.md 참고. 내용이 바뀌면 0.1.0보다 높은 새 버전으로 빌드한다. /workspace/shared/downloads의 새 ProDoc-버전.vsix, ProDoc-버전-skill.zip, ProDoc-버전-source.zip을 제공한다. 현재 Windows 실기와 소형 모델 정확도는 미검증이다.
+
+## 21. 야간 1차 — 작성 기준 원문의 신뢰성
+- 시작 2026-12-17T17:03:56Z. development 8d7267b, 작업 트리 깨끗함. 변조된 기준 색인과 중복 ID, 주석이 있는 머리말을 CLI·LSP·워크플로에서 비교하고 누락된 검사를 통일한다.
+- 재현 결과 0.1.0 CLI는 다른 ID 제목을 가리키는 링크를 통과시켰고 원문 중복은 편집기에서도 통과했다. criteria.py로 색인·지역 정의·앵커 확인을 통합했다. 코드 블록 예시를 제외하고 주석이 붙은 키와 중복 키를 구분한다.
+- 2026-12-17T17:06:16Z ProDoc 전용 18건, Ruff, VSIX 0.1.1 빌드 통과. 검토 중 기준 손상 후 재개와 토큰 갱신을 확인했다. 다음은 전체 검증과 산출물 갱신이다.
