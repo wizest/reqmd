@@ -211,3 +211,29 @@ for drive in ("C:","c%3A","C%3a"):
         subprocess.run(
             [sys.executable, "-I", "-B", "-c", script, str(SERVER.parent)], check=True
         )
+
+    def test_repair_steps_are_consistent(self):
+        bad = self.text.replace("SYS_2_BP_1", "SYS_2_BP_11")
+        r = self.exchange(
+            self.init,
+            ("textDocument/didOpen", dict(textDocument=dict(self.doc, text=bad))),
+            (
+                "textDocument/hover",
+                dict(textDocument=self.doc, position={"line": 4, "character": 9}),
+            ),
+            ("prodoc/workflow", {"command": "init"}),
+        )
+        d = r[1]["params"]["diagnostics"][0]
+        self.assertEqual(d["message"], r[2]["result"]["contents"]["value"])
+        for label in (
+            "검사 기준",
+            "확인된 값",
+            "위치",
+            "수정 순서",
+            "중단 조건",
+            "재검증",
+        ):
+            self.assertIn(label, d["message"])
+        self.assertEqual(d["data"]["line"], 5)
+        self.assertIn("SYS_2_BP_1", d["data"]["candidates"])
+        self.assertEqual(r[3]["error"]["data"]["rule"], "workflow.unsaved")

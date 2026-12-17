@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from difflib import get_close_matches
 
 from extract_sections import extract, frontmatter_end, read_text, visible
 
@@ -20,6 +21,8 @@ class Criterion:
     source_line: int = 0
     content: tuple[str, ...] = ()
     error: str = ""
+    rule: str = ""
+    suggestions: tuple[str, ...] = ()
 
     @property
     def source(self):
@@ -75,6 +78,7 @@ def resolve(base, declarations):
                 ref,
                 index,
                 ids[0],
+                rule="index.read",
                 error=f"cannot read requirement index {index}: {exc}",
             )
             continue
@@ -82,6 +86,11 @@ def resolve(base, declarations):
             c = Criterion(ref, index, ident)
             matches = entries.get(ident, [])
             if len(matches) != 1:
+                c.rule = "index.duplicate" if matches else "index.missing"
+                if not matches:
+                    c.suggestions = tuple(
+                        get_close_matches(ident, entries, n=3, cutoff=0.65)
+                    )
                 c.error = f"{index}: {ident} 색인 항목이 {len(matches)}개입니다. 실제 링크를 하나만 두세요."
                 yield c
                 continue
@@ -94,12 +103,16 @@ def resolve(base, declarations):
                 sections, anchors, lines = sources[src]
                 hits = sections.get(ident, [])
                 if len(hits) != 1:
+                    c.rule = "source.definition"
                     c.error = f"{src}: {ident} 원문 제목이 {len(hits)}개입니다. 원문 ID를 한 번만 선언하세요."
                 elif anchors.get(c.fragment.lower()) != hits[0]["start_line"]:
+                    c.rule = "source.anchor"
+                    c.source_line = hits[0]["start_line"]
                     c.error = f"{index}:{c.index_line}의 #{c.fragment}가 {src}의 {ident} 제목과 일치하지 않습니다."
                 else:
                     c.source_line = hits[0]["start_line"]
                     c.content = tuple(lines[c.source_line - 1 : hits[0]["end_line"]])
             except (OSError, ValueError) as exc:
+                c.rule = "source.read"
                 c.error = f"{ident} 원문 {target} 읽기 실패 · {exc}"
             yield c

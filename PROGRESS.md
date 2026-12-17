@@ -187,3 +187,8 @@
 - 완료 2026-12-17T21:06:42Z. vscode/prodoc의 src/extension.ts, README.md, package.json, test-host.cjs 변경. 0.1.3에서는 사용자에게 가능한 처리 방식만 표시하고 근거 파일을 선택한 뒤 파일별 유효 줄 번호를 입력한다. 쉼표가 든 파일명도 직접 분할하지 않는다. 인용 근거와 추적 관계의 의미는 작성자가 판단한다.
 - 전체 81건, Markdown 70개와 ProDoc 10개, 스킬 YAML, TypeScript 빌드, VSIX 무결성·서버 원본 일치 통과. Linux VS Code 다중 폴더·단일 폴더·단일 파일 호스트 검사 통과. 실제 Windows 환경, 소형 모델 정확도, 대화상자 직접 입력은 미검증이다.
 - 야간 3회 완료. 아침 보고 시 Git 및 실제 산출물을 확인하고 /workspace/shared/downloads/ProDoc-0.1.3.vsix와 같은 버전의 -skill.zip, -source.zip을 사용한다. 원격 푸시 없음.
+
+## 24. 상세 오류 진단과 스킬 복구 절차
+- 시작 2026-12-17T21:20:21Z. development a6dea62, 작업 트리 깨끗함. ProDoc의 문법·참조·원문 오류와 워크플로 실패에 위치, 원인, 기대·실제값, 복구 순서, 재검증 조건을 제공한다. 이후 VS Code 상세 보기와 Codex 스킬을 같은 진단에 연결하고 패키지를 재검증한다.
+- 완료 2026-12-17T21:24:45Z. .codex/skills/prodoc/scripts의 diagnostics.py, criteria.py, validate_prodoc.py, prodoc_lsp.py, workflow.py와 tests/test_prodoc*.py를 수정했다. 진단 26종과 실행 오류 13종을 구조화했다. 파서에서 원래 행을 보존해 중복과 오류 항목을 직접 표시하며 CLI --diagnose와 workflow --json-errors로 첫 문제를 읽을 수 있다.
+- ProDoc 29건 및 Ruff 통과. 실제 진단과 호버, 단건 JSON과 전체 검사 일치, 근거 위치·중복·입력 만료·재시도 확인. 다음은 VS Code의 상세 보기와 스킬 복구 절차다.

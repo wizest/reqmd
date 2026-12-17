@@ -11,13 +11,8 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from extract_sections import extract, frontmatter_end, read_text
-from criteria import resolve
-from validate_prodoc import (
-    candidate,
-    extract_frontmatter,
-    parse_prodoc,
-    validate_doc,
-)
+from diagnostics import Blocked, failure, render
+from validate_prodoc import analyze, candidate
 
 GUIDE = {
     "self": "최신 근거와 현재 본문을 대조하세요. 적용 범위와 효력을 확인하고 충돌·근거 부족은 review에 남기세요.",
@@ -51,13 +46,9 @@ def body(path):
 
 
 def context(path):
-    try:
-        data = parse_prodoc(extract_frontmatter(path))
-    except ValueError as exc:
-        raise ValueError(f"{path}: {exc}") from exc
-    criteria = list(resolve(path.parent, data["requirement_specs"]))
-    errors = validate_doc(path, criteria=criteria)
-    check(not errors, "\n".join(errors))
+    data, criteria, _, findings = analyze(path, read_text(path))
+    if findings:
+        raise Blocked(findings[0]["data"])
     facts = {}
     for name in data["knowledge_files"]:
         check(name not in facts, f"duplicate knowledge file {name}")
@@ -459,6 +450,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json-errors", action="store_true")
     parser.add_argument("root", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("init", "scan", "next", "history"):
@@ -480,7 +472,11 @@ def main():
         result = run(args)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError, sqlite3.Error) as exc:
-        parser.exit(1, f"REVIEW: {exc}\n")
+        data = failure(exc, args.root, args.command)
+        if args.json_errors:
+            print(json.dumps({"ok": False, "error": data}, ensure_ascii=False))
+            raise SystemExit(1)
+        parser.exit(1, f"REVIEW: {render(data)}\n")
 
 
 if __name__ == "__main__":

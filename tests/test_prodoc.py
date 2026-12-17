@@ -452,3 +452,101 @@ none
         self.put("A.md", (self.root / "A.md").read_text() + "\n# General\nneeds review")
         task = self.flow("next")["task"]
         self.assertEqual(task["finish_requirements"]["modes"], ["review"])
+
+    def test_diagnostic_locations_and_recovery(self):
+        original = (self.root / "A.md").read_text()
+        for old, new, rule, row in [
+            ("reqmd_prodoc:", "reqmd_prodoc", "root.key", 2),
+            ("knowledge_files:", "knowledge_file:", "field.unknown", 6),
+            (
+                "knowledge_files:",
+                "knowledge_files:\n  knowledge_files:",
+                "field.duplicate",
+                7,
+            ),
+            ("- DOC", "- doc", "spec.id", 5),
+            ("- DOC", "- DOC\n      - DOC", "entry.duplicate", 6),
+            ("- DOC", "- DOCX", "index.missing", 5),
+            ("facts.md", "missing.md", "knowledge.missing", 7),
+            ("downstream:", "dowstream:", "route.direction", 9),
+            ("B.md", "A.md", "route.self", 10),
+            ("B.md", "facts.md", "route.plain", 10),
+            ("B.md", "B.md\n    lateral:\n      - B.md", "route.duplicate", 12),
+        ]:
+            with self.subTest(rule=rule):
+                self.put("A.md", original.replace(old, new))
+                first = json.loads(
+                    self.cli("prodoc_lsp", "--diagnose", "A.md", ok=False)
+                )["first"]
+                self.assertEqual(first["rule"], rule)
+                self.assertEqual(first["line"], row)
+                self.assertTrue(first["blocking"])
+                self.assertTrue(
+                    first["actual"]
+                    and first["expected"]
+                    and first["verify"]
+                    and first["stopIf"]
+                )
+                self.assertGreaterEqual(len(first["steps"]), 2)
+                self.assertEqual(
+                    first,
+                    json.loads(self.cli("prodoc_lsp", "--inspect", "A.md", ok=False))[
+                        "diagnostics"
+                    ][0]["data"],
+                )
+                if rule == "index.missing":
+                    self.assertIn("DOC", first["candidates"])
+        self.put("A.md", original)
+        self.assertEqual(
+            json.loads(self.cli("prodoc_lsp", "--diagnose", "A.md"))["count"], 0
+        )
+
+    def test_structured_workflow_errors(self):
+        def attempt(*args):
+            return json.loads(
+                self.cli("workflow", "--json-errors", ".", *args, ok=False)
+            )["error"]
+
+        self.assertEqual(attempt("next")["rule"], "workflow.baseline")
+        self.flow("init")
+        self.amend("facts.md")
+        task = self.flow("next")["task"]
+        flags = [
+            "finish",
+            task["token"],
+            "--summary",
+            "updated",
+            "--unchanged",
+            "--cite",
+            "facts.md#8",
+        ]
+        problem = attempt(*flags)
+        self.assertEqual(problem["rule"], "workflow.citation")
+        self.assertIn("1..1", problem["actual"])
+        self.assertNotIn(task["token"], str(problem))
+        self.put("facts.md", "newer revision")
+        self.assertEqual(attempt(*flags)["rule"], "workflow.stale")
+        (self.root / "facts.md").unlink()
+        self.assertEqual(attempt("next")["rule"], "knowledge.missing")
+        self.put("facts.md", "recovered")
+        self.assertEqual(self.flow("next")["task"]["id"], task["id"])
+
+    def test_diagnostics_related_body_and_index(self):
+        self.put(
+            "A.md", (self.root / "A.md").read_text() + "\n## [A_ID](@) duplicate\n"
+        )
+        self.put("@.md", "## [DOC](criteria.md#wrong-anchor)")
+        diagnostics = json.loads(self.cli("prodoc_lsp", "--inspect", "A.md", ok=False))[
+            "diagnostics"
+        ]
+        self.assertEqual(
+            [d["data"]["rule"] for d in diagnostics],
+            ["source.anchor", "body.duplicate"],
+        )
+        self.assertEqual(len(diagnostics[0]["relatedInformation"]), 2)
+        self.assertEqual(
+            diagnostics[1]["relatedInformation"][0]["location"]["range"]["start"][
+                "line"
+            ],
+            11,
+        )

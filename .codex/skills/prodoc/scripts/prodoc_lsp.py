@@ -18,8 +18,9 @@ from validate_prodoc import (
     candidate,
     extract_frontmatter,
     parse_prodoc,
-    validate_doc,
+    analyze,
 )
+from diagnostics import failure, render, issue, span, units
 import workflow
 
 HELP = {
@@ -48,17 +49,6 @@ def local(uri):
     return Path(url2pathname(path)).resolve()
 
 
-def span(line, start=0, end=0):
-    return {
-        "start": {"line": line, "character": start},
-        "end": {"line": line, "character": end},
-    }
-
-
-def units(text):
-    return len(text.encode("utf-16-le")) // 2
-
-
 def inspect(path, text):
     text = text.removeprefix("\ufeff")
     lines = text.splitlines()
@@ -72,31 +62,11 @@ def inspect(path, text):
     if not info["prodoc"]:
         return info
 
-    def row(value, after=0):
-        return next(
-            (
-                i
-                for i, line in enumerate(lines[: frontmatter_end(lines) or len(lines)])
-                if i > after
-                and re.sub(r"\s+#.*", "", line.strip()).removeprefix("- ").rstrip(":")
-                == value
-            ),
-            1,
-        )
+    data, criteria, rows, info["diagnostics"] = analyze(path, text)
+    if not data:
+        return info
 
-    def problem(code, why, fix, n=1):
-        info["diagnostics"].append(
-            dict(
-                range=span(n, 0, units(lines[n])),
-                severity=1,
-                source="ProDoc",
-                code=code,
-                message=f"{why}\n수정 방법 · {fix}",
-            )
-        )
-
-    def link(kind, label, target, dest=0, after=0):
-        n = row(label, after)
+    def link(kind, label, target, n, dest=0):
         start = units(lines[n].split(label, 1)[0])
         info["links"].append(
             dict(
@@ -108,72 +78,34 @@ def inspect(path, text):
             )
         )
 
-    try:
-        data = parse_prodoc(extract_frontmatter(path, text))
-    except ValueError as exc:
-        why = str(exc)
-        n = next(
-            (
-                i
-                for i, entry in enumerate(lines)
-                if entry.strip() and why.endswith(entry.strip())
-            ),
-            1,
-        )
-        fix = (
-            "첫 줄과 머리말 끝을 각각 --- 로 닫으세요."
-            if "unterminated" in why
-            else "필수 requirement_specs의 경로와 ID, 두 칸 들여쓰기, 중복 키와 방향(lateral, upstream, downstream)을 확인하세요."
-        )
-        problem("PD001", why, fix, n)
-        return info
-    for error in validate_doc(path, text, criteria=()):
-        msg = error.removeprefix(str(path) + ": ")
-        value = msg.split(" -> ")[0].split(" in ")[0]
-        key = next(
-            (
-                s
-                for s in sorted(
-                    [
-                        entry.strip()[2:].rstrip(":")
-                        for entry in lines[: frontmatter_end(lines)]
-                        if entry.strip().startswith("- ")
-                    ],
-                    key=len,
-                    reverse=True,
-                )
-                if s and s in value
-            ),
-            "reqmd_prodoc",
-        )
-        problem(
-            "PD002",
-            msg,
-            "문서 기준 상대 경로와 대상 파일, 색인 및 섹션 ID의 존재와 중복을 확인하세요.",
-            row(key),
-        )
     indexes = set()
-    for c in resolve(path.parent, data["requirement_specs"]):
+    for c in criteria:
         if c.ref not in indexes:
-            link("requirement_specs", c.ref, c.index)
+            link("requirement_specs", c.ref, c.index, rows["requirement_specs", c.ref])
             indexes.add(c.ref)
-        if c.error:
-            problem(
-                c.code,
-                c.error,
-                "색인과 원문을 대조하고 해당 ID와 앵커를 수정한 뒤 다시 검사하세요.",
-                row(c.ident, row(c.ref))
-                if c.index_line or c.index.is_file()
-                else row(c.ref),
+        if not c.error:
+            link(
+                "criterion",
+                c.ident,
+                c.source,
+                rows["requirement_specs", c.ref, c.ident],
+                c.source_line - 1,
             )
-        else:
-            link("criterion", c.ident, c.source, c.source_line - 1, row(c.ref))
-    for kind, refs in [
-        ("knowledge_files", data["knowledge_files"]),
-        *data["propagation_docs"].items(),
-    ]:
+    for ref in data["knowledge_files"]:
+        link(
+            "knowledge_files",
+            ref,
+            (path.parent / ref).resolve(),
+            rows["knowledge_files", ref],
+        )
+    for kind, refs in data["propagation_docs"].items():
         for ref in refs:
-            link(kind, ref, (path.parent / ref).resolve())
+            link(
+                kind,
+                ref,
+                (path.parent / ref).resolve(),
+                rows["propagation_docs", kind, ref],
+            )
     info["sections"] = [
         {k: s[k] for k in ("id", "title", "start_line", "end_line")}
         for s in extract(path, text)
@@ -184,6 +116,14 @@ def inspect(path, text):
 def edit_feature(method, info, text, pos):
     n = pos.get("line", 0)
     lines = text.splitlines()
+    if method == "textDocument/hover":
+        messages = [
+            d["message"]
+            for d in info["diagnostics"]
+            if d["range"]["start"]["line"] == n
+        ]
+        if messages:
+            return {"contents": {"kind": "plaintext", "value": "\n\n".join(messages)}}
     if method == "textDocument/documentSymbol":
         return [
             dict(
@@ -314,7 +254,7 @@ def serve():
             issues = inspect(local(uri), text)["diagnostics"]
         except (OSError, ValueError) as exc:
             issues = [
-                dict(range=span(0), source="ProDoc", severity=1, message=str(exc))
+                issue(local(uri), text.splitlines(), 0, "PD002", "file.read", str(exc))
             ]
         send(
             method="textDocument/publishDiagnostics",
@@ -407,24 +347,53 @@ def serve():
             if "id" in msg:
                 send(id=msg["id"], result=result)
         except Exception as exc:
+            detail = failure(exc, root, p.get("command", method))
             if "id" in msg:
                 send(
                     id=msg["id"],
                     error=dict(
                         code=-32601 if isinstance(exc, NotImplementedError) else -32602,
-                        message=str(exc),
+                        message=render(detail),
+                        data=detail,
                     ),
                 )
             else:
-                send(method="window/logMessage", params=dict(type=1, message=str(exc)))
+                send(
+                    method="window/logMessage",
+                    params=dict(type=1, message=render(detail)),
+                )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inspect", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect", type=Path)
+    mode.add_argument(
+        "--diagnose",
+        type=Path,
+        help="Return only the first blocking issue and the issue count",
+    )
     args = parser.parse_args()
-    if args.inspect:
-        result = inspect(args.inspect.resolve(), read_text(args.inspect))
-        print(json.dumps(result, ensure_ascii=True, indent=2))
-        sys.exit(int(bool(result["diagnostics"])))
+    if args.inspect or args.diagnose:
+        sys.stdout.reconfigure(encoding="utf-8")
+        path = (args.inspect or args.diagnose).resolve()
+        try:
+            result = inspect(path, read_text(path))
+        except (OSError, ValueError) as exc:
+            result = dict(
+                prodoc=None,
+                uri=path.as_uri(),
+                links=[],
+                sections=[],
+                diagnostics=[issue(path, [], 0, "PD002", "file.read", str(exc))],
+            )
+        problems = result["diagnostics"]
+        if args.diagnose:
+            result = dict(
+                prodoc=result["prodoc"],
+                count=len(problems),
+                first=problems[0]["data"] if problems else None,
+            )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        sys.exit(int(bool(problems)))
     serve()
