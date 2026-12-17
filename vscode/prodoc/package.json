@@ -23,7 +23,7 @@
   },
   "name": "prodoc",
   "displayName": "ProDoc • Programmable Documentation",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "문서 작성 기준과 최신 지식을 검사하고 추상화·구체화 작업을 이어갑니다.",
   "activationEvents": [
     "onLanguage:markdown"
@@ -79,6 +79,17 @@
         "command": "prodoc.copy",
         "title": "현재 문서 분석 JSON 복사",
         "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.diagnostics",
+        "category": "ProDoc",
+        "title": "오류 상세 및 수정 가이드",
+        "icon": "$(issues)"
+      },
+      {
+        "command": "prodoc.copyFirst",
+        "category": "ProDoc",
+        "title": "첫 오류와 수정 단계 JSON 복사"
       }
     ],
     "views": {
@@ -93,6 +104,11 @@
       "view/title": [
         {
           "command": "prodoc.refresh",
+          "when": "view == prodoc.inspector",
+          "group": "navigation"
+        },
+        {
+          "command": "prodoc.diagnostics",
           "when": "view == prodoc.inspector",
           "group": "navigation"
         }

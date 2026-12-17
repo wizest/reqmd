@@ -15,7 +15,7 @@ parser.add_argument("code", help="path to VS Code executable")
 parser.add_argument("flags", nargs=argparse.REMAINDER)
 args = parser.parse_args()
 
-for mode in ["MULTI", "HOST", "LOOSE"]:
+for mode in ["HOST", "MULTI", "LOOSE"]:
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder)
         project = base / "한글 %20"

@@ -6,7 +6,11 @@ type Info = {
   prodoc: boolean;
   links: Link[];
   sections: { id: string; title: string; start_line: number }[];
-  diagnostics: { message: string; range: { start: { line: number } } }[];
+  diagnostics: {
+    message: string;
+    data: Record<string, unknown>;
+    range: { start: { line: number } };
+  }[];
 };
 type Entry = {
   label: string;
@@ -57,8 +61,26 @@ function jump(label: string, uri: v.Uri, line: number) {
     selection: new v.Range(line, 0, line, 0),
   });
 }
-const error = (e: unknown) =>
-  v.window.showErrorMessage("ProDoc · " + String(e));
+let output: v.OutputChannel;
+function displayDetails(message: string) {
+  output.clear();
+  output.appendLine(message);
+  output.show(true);
+}
+async function error(e: unknown) {
+  const msg = e instanceof Error ? e.message : String(e);
+  const body = msg.includes("수정 순서")
+    ? msg
+    : msg +
+      "\n\n다음 확인 · 현재 프로젝트 폴더와 문서를 확인하고 ‘ProDoc: 문서 다시 검사’를 실행하세요. 검토 상태가 바뀌었으면 ‘다음 검토 열기’에서 최신 작업 번호와 근거를 확인하세요.";
+  const choice = await v.window.showErrorMessage(
+    "ProDoc · " + body.split("\n")[0],
+    "상세 및 수정 방법",
+    "오류 복사",
+  );
+  if (choice === "상세 및 수정 방법") displayDetails(body);
+  if (choice === "오류 복사") await v.env.clipboard.writeText(body);
+}
 class Session {
   client: LanguageClient;
   ready: Promise<void>;
@@ -66,6 +88,7 @@ class Session {
   info?: Info;
   uri?: v.Uri;
   failure?: string;
+  startup?: string;
   generation = 0;
   state?: State;
   note?: string;
@@ -103,8 +126,17 @@ class Session {
     );
     this.ready = this.client.start();
     this.ready.catch((e) => {
-      this.failure =
-        String(e) + " · Python 3.10 이상과 prodoc.pythonPath를 확인하세요.";
+      this.startup = this.failure = [
+        "[PD005 · python.start] ProDoc 언어 서버를 시작할 수 없습니다.",
+        "프로젝트 · " + folder.uri.fsPath,
+        "실행 파일 · " + python,
+        "확인된 값 · " + String(e),
+        "수정 순서",
+        "1. 터미널에서 해당 Python 실행 파일의 --version 결과가 3.10 이상인지 확인하세요.",
+        "2. VS Code 사용자 설정 prodoc.pythonPath에 Python 실행 파일의 전체 경로를 입력하세요. 폴더나 추가 인자는 제외하세요.",
+        "3. ‘Developer: Reload Window’를 실행한 뒤 프로젝트 폴더의 Markdown을 여세요.",
+        "재검증 · ProDoc 문서 다시 검사에서 작성 기준과 본문 섹션을 확인하세요. 기존 .prodoc 상태는 보존하세요.",
+      ].join("\n");
       changed.fire();
     });
   }
@@ -131,7 +163,7 @@ class Session {
       this.info = result;
       this.failure = undefined;
     } catch (e) {
-      if (ticket === this.generation) this.failure = String(e);
+      if (ticket === this.generation) this.failure = this.startup ?? String(e);
     }
     changed.fire();
   }
@@ -170,7 +202,14 @@ class Session {
     const rows: Entry[] = [];
     if (this.failure)
       rows.push(
-        { label: "검사 오류 · " + this.failure },
+        {
+          ...command(
+            "검사 오류 · " + this.failure.split("\n")[0],
+            "prodoc.diagnostics",
+            this.folder.uri,
+          ),
+          tooltip: this.failure,
+        },
         command("다시 검사", "prodoc.refresh", this.folder.uri),
       );
     if (this.note) rows.push({ label: this.note });
@@ -209,8 +248,22 @@ class Session {
     if (!doc?.prodoc || !this.uri)
       return [...rows, { label: "reqmd_prodoc 머리말이 있는 문서를 여세요." }];
     const uri = this.uri;
-    for (const diag of doc.diagnostics)
-      rows.push(jump(diag.message.split("\n")[0], uri, diag.range.start.line));
+    if (doc.diagnostics.length) {
+      rows.push(
+        command(
+          "오류 상세 및 수정 가이드 (" + doc.diagnostics.length + ")",
+          "prodoc.diagnostics",
+          this.folder.uri,
+        ),
+      );
+      for (const diag of doc.diagnostics) {
+        const line = diag.range.start.line;
+        rows.push({
+          ...jump(line + 1 + "행 · " + diag.message.split("\n")[0], uri, line),
+          tooltip: diag.message,
+        });
+      }
+    }
     for (const k of Object.keys(names)) {
       const links = doc.links.filter((l) => l.kind === k);
       if (links.length)
@@ -353,12 +406,57 @@ async function run(op: string, uri?: v.Uri, id?: number) {
     session(uri || active) ??
     (sessions.size === 1 ? [...sessions.values()][0] : undefined);
   if (!s) throw Error("ProDoc 프로젝트 폴더의 문서를 열어 주세요.");
-  if (op === "refresh" || op === "copy") {
-    const target = uri ? s.uri : (active ?? s.uri);
-    if (!target) return;
+  if (["refresh", "copy", "diagnostics", "copyFirst"].includes(op)) {
+    if (s.startup) {
+      displayDetails(s.startup);
+      return;
+    }
+    const target = uri
+      ? s.uri
+      : active?.scheme === "file" && session(active) === s
+        ? active
+        : s.uri;
+    if (!target) throw Error("분석할 프로젝트의 Markdown 문서를 먼저 여세요.");
     await s.inspect(target);
-    if (op === "copy" && s.info && !s.failure)
-      await v.env.clipboard.writeText(JSON.stringify(s.info, null, 2));
+    if (s.failure) {
+      displayDetails(s.failure);
+      return;
+    }
+    const info = s.info;
+    if (!info || s.uri?.toString() !== target.toString()) return;
+    if (op === "copy")
+      await v.env.clipboard.writeText(JSON.stringify(info, null, 2));
+    if (op === "copyFirst" || op === "diagnostics") {
+      const problems = info.diagnostics;
+      const detail = problems.length
+        ? problems
+            .map(
+              (d, i) =>
+                "[" + (i + 1) + "/" + problems.length + "] " + d.message,
+            )
+            .join("\n\n")
+        : info.prodoc
+          ? "현재 문서의 구조 검사에서 오류가 없습니다. 근거의 의미와 적용 범위는 별도로 확인하세요."
+          : "일반 Markdown입니다. 최상위 reqmd_prodoc 선언이 없어 검사를 적용하지 않았습니다.";
+      if (op === "copyFirst" && problems.length) {
+        await v.env.clipboard.writeText(
+          JSON.stringify(
+            { count: problems.length, first: problems[0].data },
+            null,
+            2,
+          ),
+        );
+        void v.window.showInformationMessage(
+          "ProDoc · 첫 오류의 근거와 수정 단계를 복사했습니다.",
+        );
+      } else
+        displayDetails(
+          target.fsPath +
+            "\n검사 시점의 결과입니다. 수정 후 다시 실행하세요.\n\n" +
+            detail,
+        );
+      return detail;
+    }
     return;
   }
   let data;
@@ -418,6 +516,8 @@ async function run(op: string, uri?: v.Uri, id?: number) {
   return data;
 }
 export function activate(context: v.ExtensionContext) {
+  output = v.window.createOutputChannel("ProDoc · 오류 상세 및 수정 가이드");
+  context.subscriptions.push(output);
   function add(folder: v.WorkspaceFolder) {
     sessions.set(folder.uri.toString(), new Session(folder, context));
   }
@@ -461,6 +561,8 @@ export function activate(context: v.ExtensionContext) {
   );
   for (const op of [
     "refresh",
+    "diagnostics",
+    "copyFirst",
     "init",
     "scan",
     "start",

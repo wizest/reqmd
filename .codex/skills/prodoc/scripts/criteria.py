@@ -79,7 +79,7 @@ def resolve(base, declarations):
                 index,
                 ids[0],
                 rule="index.read",
-                error=f"cannot read requirement index {index}: {exc}",
+                error=f"기준 색인 읽기 실패 · {index} · {exc}",
             )
             continue
         for ident in ids:
@@ -89,7 +89,19 @@ def resolve(base, declarations):
                 c.rule = "index.duplicate" if matches else "index.missing"
                 if not matches:
                     c.suggestions = tuple(
-                        get_close_matches(ident, entries, n=3, cutoff=0.65)
+                        get_close_matches(
+                            ident,
+                            [
+                                key
+                                for key in entries
+                                if key.startswith(
+                                    ident.rpartition("_")[0]
+                                    + ("_" if "_" in ident else "")
+                                )
+                            ],
+                            n=3,
+                            cutoff=0.65,
+                        )
                     )
                 c.error = f"{index}: {ident} 색인 항목이 {len(matches)}개입니다. 실제 링크를 하나만 두세요."
                 yield c

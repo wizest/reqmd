@@ -192,3 +192,10 @@
 - 시작 2026-12-17T21:20:21Z. development a6dea62, 작업 트리 깨끗함. ProDoc의 문법·참조·원문 오류와 워크플로 실패에 위치, 원인, 기대·실제값, 복구 순서, 재검증 조건을 제공한다. 이후 VS Code 상세 보기와 Codex 스킬을 같은 진단에 연결하고 패키지를 재검증한다.
 - 완료 2026-12-17T21:24:45Z. .codex/skills/prodoc/scripts의 diagnostics.py, criteria.py, validate_prodoc.py, prodoc_lsp.py, workflow.py와 tests/test_prodoc*.py를 수정했다. 진단 26종과 실행 오류 13종을 구조화했다. 파서에서 원래 행을 보존해 중복과 오류 항목을 직접 표시하며 CLI --diagnose와 workflow --json-errors로 첫 문제를 읽을 수 있다.
 - ProDoc 29건 및 Ruff 통과. 실제 진단과 호버, 단건 JSON과 전체 검사 일치, 근거 위치·중복·입력 만료·재시도 확인. 다음은 VS Code의 상세 보기와 스킬 복구 절차다.
+
+## 25. ProDoc 0.1.4 편집기와 스킬
+- 시작 2026-12-17T21:24:45Z. VS Code에서 상세 진단을 확인하고 복사할 수 있게 하고 작은 모델이 한 번에 한 건씩 복구하도록 스킬을 정리한다.
+- 완료 2026-12-17T21:28:50Z. ProDoc 0.1.4는 진단 26종, 실행 오류 13종, Python 시작 오류 1종을 안내한다. VS Code 문제·호버·트리·출력·첫 오류 JSON 복사와 스킬의 단건 복구 절차를 연계했다. README, ProDoc 사양, 스킬 및 메타데이터, criteria.py와 diagnostics.py, vscode/prodoc의 클라이언트·매니페스트·사용 설명·진단 예제·호스트 검사를 갱신했다.
+- 중간 호스트 실패는 잘못된 테스트 분기와 호버의 공백 표현에 의존한 단언을 정리했다. Linux VS Code에서 실제 오류를 넣고 출력·호버·트리와 수정 후 상태를 확인했다. 단일 폴더·다중 폴더·단일 파일 모드 모두 통과했다. 전체 85건, Markdown 70개, ProDoc 10개, Ruff·Prettier·YAML·TypeScript 및 VSIX 검사 통과.
+- 예제 복사본의 SYS_2_BP_11 오타가 5행 9열로 진단됐다. 패키지와 스킬에서 --diagnose 결과가 바이트 단위로 일치하고 원래 ID 복구 후 0건이 됐다. 실제 소형 모델의 성공률, Windows 실기 및 클립보드 직접 조작은 미측정이다.
+- 아침 보고는 기존 0.1.3 대신 /workspace/shared/downloads의 최신 ProDoc-0.1.4.vsix, ProDoc-0.1.4-skill.zip, ProDoc-0.1.4-source.zip, ProDoc-0.1.4-diagnostics.md를 기준으로 한다. 원격 푸시 없음.

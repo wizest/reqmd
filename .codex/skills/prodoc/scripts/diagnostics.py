@@ -261,12 +261,21 @@ def units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+IMPACT = {
+    "PD001": "선언을 해석할 수 없어 후속 참조 검사를 진행하지 않았습니다. 이 항목을 고친 다음 다시 검사하세요.",
+    "PD002": "문서 관계 또는 입력 근거가 확정되지 않았습니다. 해당 프로젝트의 기준선·전파 검토를 진행할 수 없습니다.",
+    "PD003": "색인이 가리키는 기준을 검증할 수 없어 해당 ID의 원문 이동과 검토 확정을 차단했습니다.",
+    "PD004": "요청이 실패했습니다. 완료로 기록하지 말고 현재 작업 상태를 다시 확인하세요.",
+}
+
+
 def render(data):
     lines = [
         f"[{data['code']} · {data['rule']}] {data['title']}",
         f"위치 · {data['location']}",
         f"검사 기준 · {data['expected']}",
         f"확인된 값 · {data['actual']}",
+        f"영향 · {data['impact']}",
     ]
     if data.get("evidence"):
         lines.append("확인 근거 · " + data["evidence"])
@@ -282,8 +291,12 @@ def issue(path, lines, n, code, key, actual, evidence="", related=()):
     rule = RULES[key]
     n = max(0, min(n, len(lines) - 1))
     line = lines[n] if lines else ""
-    start = units(line[: len(line) - len(line.lstrip())])
+    offset = len(line) - len(line.lstrip())
+    if line[offset:].startswith("- "):
+        offset += 2
+    start = units(line[:offset])
     data = dict(
+        impact=IMPACT[code],
         code=code,
         rule=key,
         title=rule.title,
@@ -465,6 +478,7 @@ def failure(exc, root, command):
         key = "request"
     rule = WORKFLOW[key]
     return dict(
+        impact=IMPACT["PD004"],
         code="PD004",
         rule="workflow." + key,
         title=rule.title,

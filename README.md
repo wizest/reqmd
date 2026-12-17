@@ -87,8 +87,10 @@ ProDoc skill은 다음 작업을 돕습니다.
 [ProDoc 확장](vscode/prodoc/README.md)은 별도로 설치합니다. 탐색기에서 작성 기준 원문과 지식, 방향별 대상, 본문을 확인하고 저장된 프로젝트의 검토 작업을 진행할 수 있습니다. Python 표준 라이브러리만 사용합니다. Codex 스킬은 같은 언어 서버의 단건 검사 기능을 사용합니다.
 
 ```sh
-python -I -B .codex/skills/prodoc/scripts/prodoc_lsp.py --inspect reqmd/example-project/System_Requirements.md
+python -I -B .codex/skills/prodoc/scripts/prodoc_lsp.py --diagnose reqmd/example-project/System_Requirements.md
 ```
+
+한 번에 첫 오류와 수정 안내만 받으려면 위 명령을 사용합니다. 전체 진단과 링크는 `--inspect`로 확인합니다. VS Code에서는 **ProDoc: 오류 상세 및 수정 가이드**를 실행합니다. [실제 진단 예시](vscode/prodoc/DIAGNOSTICS.md)를 참고하세요.
 
 개발 시에는 저장소 루트에서 Node.js 22 이상으로 아래 명령을 실행합니다. 첫 명령은 공통 개발 도구를 설치하고 두 번째 명령은 ProDoc VSIX만 생성합니다.
 

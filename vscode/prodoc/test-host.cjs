@@ -62,6 +62,30 @@ exports.run = async () => {
       .getDiagnostics(uri)
       .some((d) => d.source === "ProDoc" && d.range.start.line === 4),
   );
+  const details = await v.commands.executeCommand(
+    "prodoc.diagnostics",
+    folder.uri,
+  );
+  assert.match(details, /index.missing/);
+  assert.match(details, /WRONG_ID/);
+  assert.match(details, /재검증/);
+  assert(
+    api.tree.getChildren().some((row) => row.tooltip?.includes("중단 조건")),
+  );
+  const hover = await v.commands.executeCommand(
+    "vscode.executeHoverProvider",
+    uri,
+    new v.Position(4, 9),
+  );
+  const hoverText = hover
+    .flatMap((h) => h.contents.map((c) => String(c.value ?? c)))
+    .join("\n");
+  assert(
+    hoverText.includes("수정") &&
+      hoverText.includes("재검증") &&
+      hoverText.includes("WRONG"),
+    "Error hover: " + JSON.stringify(hoverText).slice(0, 220),
+  );
   await assert.rejects(s.workflow("scan"), /저장/);
   await editor.edit((b) => b.replace(doc.lineAt(4).range, orig));
   await doc.save();
