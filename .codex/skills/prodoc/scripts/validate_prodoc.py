@@ -20,6 +20,7 @@ reqmd_prodoc:
 
 from __future__ import annotations
 
+from extract_sections import extract, is_prodoc
 import argparse
 import re
 import sys
@@ -29,7 +30,7 @@ ID_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 INDEX_HEADING_RE = re.compile(r"^## \[([A-Z][A-Z0-9_]*)\]", re.M)
 
 
-class ProDocError(Exception):
+class ProDocError(ValueError):
     pass
 
 
@@ -45,15 +46,22 @@ def extract_frontmatter(path: Path) -> list[str]:
 
 
 def parse_prodoc(lines: list[str]) -> dict:
-    if not any(line.strip() == "reqmd_prodoc:" for line in lines):
-        raise ProDocError("missing reqmd_prodoc key")
+    if sum(line.rstrip() == "reqmd_prodoc:" for line in lines) != 1:
+        raise ProDocError("expected one top-level reqmd_prodoc key")
 
     data = {"requirement_specs": [], "knowledge_files": [], "propagation_docs": {}}
     section: str | None = None
     direction: str | None = None
     current_req_path: str | None = None
 
+    seen = set()
+    active = False
     for raw in lines:
+        raw = re.sub(r"\s+#.*$", "", raw).rstrip()
+        if raw and not raw[0].isspace() and not raw.startswith("#"):
+            active = raw == "reqmd_prodoc:"
+        if not active:
+            continue
         if not raw.strip() or raw.strip().startswith("#"):
             continue
         indent = len(raw) - len(raw.lstrip(" "))
@@ -64,10 +72,17 @@ def parse_prodoc(lines: list[str]) -> dict:
             direction = None
             current_req_path = None
             continue
+        if text in ("knowledge_files: []", "propagation_docs: {}") or (
+            section == "propagation_docs" and text.endswith(": []")
+        ):
+            text = text.split(":")[0] + ":"
         if indent == 2 and text.endswith(":"):
             key = text[:-1]
             if key not in {"requirement_specs", "knowledge_files", "propagation_docs"}:
                 raise ProDocError(f"unsupported reqmd_prodoc key: {key}")
+            if key in seen:
+                raise ProDocError(f"duplicate field {key}")
+            seen.add(key)
             section = key
             direction = None
             current_req_path = None
@@ -98,18 +113,28 @@ def parse_prodoc(lines: list[str]) -> dict:
                 direction = text[:-1]
                 if direction not in {"lateral", "upstream", "downstream"}:
                     raise ProDocError(f"unsupported propagation direction: {direction}")
-                data["propagation_docs"].setdefault(direction, [])
+                if direction in data["propagation_docs"]:
+                    raise ProDocError(f"duplicate direction {direction}")
+                data["propagation_docs"][direction] = []
                 continue
             if indent == 6 and text.startswith("- "):
                 if not direction:
                     raise ProDocError("propagation target without direction")
-                data["propagation_docs"].setdefault(direction, []).append(text[2:].strip())
+                data["propagation_docs"].setdefault(direction, []).append(
+                    text[2:].strip()
+                )
                 continue
 
         raise ProDocError(f"unsupported frontmatter line: {raw}")
 
     if not data["requirement_specs"]:
         raise ProDocError("requirement_specs is required")
+    for entry in data["requirement_specs"]:
+        for path, ids in entry.items():
+            if not ids or len(ids) != len(set(ids)):
+                raise ProDocError(
+                    f"{path}: specify one or more distinct requirement IDs"
+                )
     return data
 
 
@@ -118,8 +143,6 @@ def resolve_req_index(base: Path, ref: str) -> Path:
     if p.is_dir():
         return p / "@.md"
     if p.name == "@.md":
-        return p
-    if p.exists() and p.is_file():
         return p
     return p / "@.md"
 
@@ -132,31 +155,61 @@ def validate_doc(path: Path) -> list[str]:
     except (OSError, UnicodeError, ProDocError) as exc:
         return [f"{path}: {exc}"]
 
+    sections = [x["id"] for x in extract(path)]
+    if len(set(sections)) != len(sections):
+        errors.append(f"{path}: duplicate section ID")
     for item in data["requirement_specs"]:
         for ref_path, ids in item.items():
             index = resolve_req_index(base, ref_path)
-            if not index.exists():
-                errors.append(f"{path}: missing requirement index {ref_path} -> {index}")
+            if not index.is_file():
+                errors.append(
+                    f"{path}: missing requirement index {ref_path} -> {index}"
+                )
                 continue
             try:
-                available = set(INDEX_HEADING_RE.findall(index.read_text(encoding="utf-8-sig")))
+                available = INDEX_HEADING_RE.findall(
+                    index.read_text(encoding="utf-8-sig")
+                )
             except OSError as exc:
                 errors.append(f"{path}: cannot read requirement index {index}: {exc}")
                 continue
             for ident in ids:
-                if ident not in available:
-                    errors.append(f"{path}: requirement ID {ident} not found in {index}")
+                if available.count(ident) != 1:
+                    errors.append(
+                        f"{path}: requirement ID {ident} missing or duplicated in {index}"
+                    )
 
     for rel in data["knowledge_files"]:
-        if not (base / rel).resolve().exists():
+        if not (base / rel).resolve().is_file():
             errors.append(f"{path}: missing knowledge file {rel}")
 
+    targets_seen = set()
     for direction, targets in data["propagation_docs"].items():
         for rel in targets:
-            if not (base / rel).resolve().exists():
+            target = (base / rel).resolve()
+            if target in targets_seen or target == path.resolve():
+                errors.append(f"{path}: duplicate or self propagation target {rel}")
+            targets_seen.add(target)
+            if target.is_file() and not is_prodoc(
+                target.read_text(encoding="utf-8-sig").splitlines()
+            ):
+                errors.append(f"{path}: target is not ProDoc {rel}")
+            if not target.is_file():
                 errors.append(f"{path}: missing {direction} propagation target {rel}")
 
     return errors
+
+
+def candidate(path):
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return False
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if re.match(r"^reqmd_prodoc\s*:", line):
+            return True
+    return False
 
 
 def iter_markdown(target: Path):
@@ -168,7 +221,9 @@ def iter_markdown(target: Path):
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Validate ProDoc frontmatter.")
-    parser.add_argument("targets", nargs="+", help="ProDoc markdown files or directories")
+    parser.add_argument(
+        "targets", nargs="+", help="ProDoc markdown files or directories"
+    )
     args = parser.parse_args(argv)
 
     errors: list[str] = []
@@ -180,12 +235,11 @@ def main(argv: list[str]) -> int:
             continue
         for path in iter_markdown(target):
             try:
-                fm = extract_frontmatter(path)
-            except ProDocError:
-                continue
-            if any(line.strip() == "reqmd_prodoc:" for line in fm):
-                checked += 1
-                errors.extend(validate_doc(path))
+                if target.is_file() or candidate(path):
+                    checked += 1
+                    errors.extend(validate_doc(path))
+            except (OSError, ValueError) as exc:
+                errors.append(f"{path}: {exc}")
 
     if errors:
         print("ProDoc validation failed:")
