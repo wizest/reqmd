@@ -23,7 +23,13 @@ type Task = {
   guide: string;
   changed: string[];
   input_sections: string[];
-  source_current: boolean;
+  finish_requirements: {
+    modes: string[];
+    min_citations: number;
+    required_files: string[];
+    citation_lines: Record<string, [number, number]>;
+    trace_outputs: string[];
+  };
   knowledge_delta: Record<string, unknown>;
   knowledge: Record<string, string>;
 };
@@ -259,15 +265,11 @@ const tree: v.TreeDataProvider<Entry> = {
 async function finish(s: Session) {
   const task = s.state?.task;
   if (!task) throw Error("먼저 ‘다음 검토 열기’로 최신 변경을 확인하세요.");
-  const mode = await v.window.showQuickPick(
-    task.source_current
-      ? [task.changed.length ? "changed" : "unchanged", "review"]
-      : ["review", "superseded"],
-    {
-      title: task.target + " · 변경 " + (task.changed.join(", ") || "없음"),
-      placeHolder: "review는 보류, superseded는 만료된 입력을 재검토합니다.",
-    },
-  );
+  const rules = task.finish_requirements;
+  const mode = await v.window.showQuickPick(rules.modes, {
+    title: task.target + " · 변경 " + (task.changed.join(", ") || "없음"),
+    placeHolder: "review는 보류, superseded는 만료된 입력을 재검토합니다.",
+  });
   if (!mode) return;
   const summary = await v.window.showInputBox({
     prompt: "판단 근거 또는 보류 사유",
@@ -275,20 +277,63 @@ async function finish(s: Session) {
   if (!summary) return;
   const params: any = { mode, summary, token: task.token };
   if (mode === "changed" || mode === "unchanged") {
-    const paths = Object.keys(task.knowledge);
+    const paths = Object.keys(rules.citation_lines);
     if (paths.length) {
-      const cite = await v.window.showInputBox({
-        prompt: "근거 파일#줄을 쉼표로 구분 · " + paths.join(", "),
-        placeHolder: paths[0] + "#1",
-      });
-      if (cite === undefined) return;
-      params.cite = cite
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean);
+      const selected = await v.window.showQuickPick(
+        paths.map((label) => ({
+          label,
+          picked: rules.required_files.includes(label),
+          description: rules.required_files.includes(label)
+            ? "갱신된 필수 근거"
+            : "선택 근거",
+        })),
+        {
+          canPickMany: true,
+          title: "직접 확인한 근거 파일 선택",
+          placeHolder:
+            "최소 " +
+            rules.min_citations +
+            "개 · 판단이 어려우면 review로 보류하세요.",
+        },
+      );
+      if (!selected) return;
+      const missing = rules.required_files.filter(
+        (f) => !selected.some((i) => i.label === f),
+      );
+      if (missing.length || selected.length < rules.min_citations)
+        throw Error(
+          missing.length
+            ? "누락된 필수 근거 · " + missing.join(", ")
+            : "근거 파일을 한 개 이상 선택하세요.",
+        );
+      params.cite = [];
+      for (const { label } of selected) {
+        const [lo, hi] = rules.citation_lines[label];
+        const numbers = await v.window.showInputBox({
+          title: label,
+          prompt: hi
+            ? "근거 줄 번호 " + lo + "~" + hi + " · 여러 줄은 쉼표로 구분"
+            : "빈 파일 또는 바이너리 전체를 확인했다면 0을 입력하세요.",
+          validateInput: (value) =>
+            value
+              .split(",")
+              .every(
+                (n) =>
+                  /^\d+$/.test(n.trim()) && Number(n) >= lo && Number(n) <= hi,
+              )
+              ? undefined
+              : "유효한 줄 번호 " + lo + "~" + hi + "를 입력하세요.",
+        });
+        if (numbers === undefined) return;
+        for (const n of numbers.split(","))
+          params.cite.push(label + "#" + n.trim());
+      }
     }
     if (task.input_sections.length) {
       const trace = await v.window.showInputBox({
+        title: rules.trace_outputs.length
+          ? "필수 출력 · " + rules.trace_outputs.join(", ")
+          : "추적 관계 (선택)",
         prompt:
           "입력ID=출력ID를 쉼표로 구분 · 입력 " +
           task.input_sections.join(", "),

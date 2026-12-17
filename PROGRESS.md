@@ -184,3 +184,6 @@
 - 시작 2026-12-17T21:03:48Z. development b54de9e 깨끗함. 동일 경로의 URI 표기가 바뀌어도 편집 중 내용이 유지되는지, 근거·추적 입력 오류를 받은 사용자가 재시도할 수 있는지 확인한다.
 - 2026-12-17T21:06:07Z 0.1.2에서 System과 %53ystem으로 같은 파일을 조회하니 미저장 진단이 누락됐다. prodoc_lsp.py에서 정규화한 경로로 초기 URI를 찾고 최초 URI로 진단을 정리한다. Windows 드라이브 인코딩·한글·공백·리터럴 %20·%·#은 Python nturl2path 모의 시험으로 확인했다.
 - workflow.py가 제공하는 finish_requirements로 현재 처리 방식, 필수 근거·줄 범위, 연결할 출력 ID를 실제 검증과 공유한다. 기존에는 유효 범위 없이 잘못된 인용만 통지했다. 사양, SKILL.md, references/propagation.md와 tests/test_prodoc*.py를 맞췄다. ProDoc 전용 25건과 Ruff 통과. 다음은 설치본과 전체 검증 결과 확인이다.
+- 완료 2026-12-17T21:06:42Z. vscode/prodoc의 src/extension.ts, README.md, package.json, test-host.cjs 변경. 0.1.3에서는 사용자에게 가능한 처리 방식만 표시하고 근거 파일을 선택한 뒤 파일별 유효 줄 번호를 입력한다. 쉼표가 든 파일명도 직접 분할하지 않는다. 인용 근거와 추적 관계의 의미는 작성자가 판단한다.
+- 전체 81건, Markdown 70개와 ProDoc 10개, 스킬 YAML, TypeScript 빌드, VSIX 무결성·서버 원본 일치 통과. Linux VS Code 다중 폴더·단일 폴더·단일 파일 호스트 검사 통과. 실제 Windows 환경, 소형 모델 정확도, 대화상자 직접 입력은 미검증이다.
+- 야간 3회 완료. 아침 보고 시 Git 및 실제 산출물을 확인하고 /workspace/shared/downloads/ProDoc-0.1.3.vsix와 같은 버전의 -skill.zip, -source.zip을 사용한다. 원격 푸시 없음.

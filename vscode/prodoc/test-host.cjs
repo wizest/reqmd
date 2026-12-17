@@ -75,6 +75,15 @@ exports.run = async () => {
   assert.equal(data.pending, 1);
   const next = await v.commands.executeCommand("prodoc.next");
   assert.equal(next.task.direction, "self");
+  assert.deepEqual(next.task.finish_requirements.modes, [
+    "unchanged",
+    "review",
+  ]);
+  const alternate = uri.toString().replace("System", "%53ystem");
+  const viaAlias = await s.ask("prodoc/inspect", {
+    textDocument: { uri: alternate },
+  });
+  assert.equal(viaAlias.sections.length, 5);
   const done = await s.workflow("finish", {
     token: next.task.token,
     mode: "unchanged",
@@ -102,5 +111,12 @@ exports.run = async () => {
   assert.notEqual(resumed.task.token, before.token);
   assert.equal(resumed.held.length, 0);
   assert.equal(resumed.pending, 10);
+  assert.deepEqual(resumed.task.finish_requirements.required_files, [
+    "Project_Knowledge.md",
+  ]);
+  assert.deepEqual(
+    resumed.task.finish_requirements.citation_lines["Project_Knowledge.md"],
+    [1, 1],
+  );
   console.log("PRODOC HOST OK");
 };
