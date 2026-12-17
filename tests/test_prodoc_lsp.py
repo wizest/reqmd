@@ -1,0 +1,126 @@
+"""Exercise the real isolated stdio endpoint and skill JSON mode."""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVER = ROOT / ".codex/skills/prodoc/scripts/prodoc_lsp.py"
+
+
+class Protocol(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "한글 %20"
+        for src, dest in [
+            ("example-project", self.root),
+            ("example-aspice", self.root.parent / "example-aspice"),
+        ]:
+            shutil.copytree(
+                ROOT / "reqmd" / src,
+                dest,
+                ignore=shutil.ignore_patterns("*.pdf", ".prodoc"),
+            )
+        self.file = self.root / "System_Requirements.md"
+        self.text = self.file.read_text(encoding="utf-8-sig")
+        self.doc = {"uri": self.file.as_uri()}
+        self.init = (
+            "initialize",
+            dict(rootUri=None, workspaceFolders=[{"uri": self.root.as_uri()}]),
+        )
+        self.open = (
+            "textDocument/didOpen",
+            dict(textDocument=dict(self.doc, text=self.text)),
+        )
+
+    def exchange(self, *requests):
+        data = b""
+        for idx, (method, params) in enumerate([*requests, ("exit", {})]):
+            msg = dict(jsonrpc="2.0", method=method, params=params)
+            if "/did" not in method and method != "exit":
+                msg["id"] = idx
+            b = json.dumps(msg).encode()
+            data += f"Content-Length: {len(b)}\r\n\r\n".encode() + b
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", str(SERVER)],
+            input=data,
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+        self.assertFalse(result.stderr, result.stderr)
+        out = result.stdout
+        responses = []
+        while out:
+            header, out = out.split(b"\r\n\r\n", 1)
+            length = int(header.split(b":")[1])
+            responses.append(json.loads(out[:length]))
+            out = out[length:]
+        return responses
+
+    def test_editor_and_skill_agree(self):
+        at = dict(textDocument=self.doc, position=dict(line=4, character=7))
+        result = self.exchange(
+            self.init,
+            self.open,
+            ("prodoc/inspect", at),
+            ("textDocument/definition", at),
+            ("textDocument/hover", at),
+            ("textDocument/documentSymbol", at),
+            ("textDocument/completion", dict(at, position={"line": 15})),
+        )
+        self.assertEqual(result[1]["params"]["diagnostics"], [])
+        skill = subprocess.check_output(
+            [sys.executable, "-I", "-B", str(SERVER), "--inspect", str(self.file)]
+        )
+        self.assertEqual(result[2]["result"], json.loads(skill))
+        self.assertIn("SYS_2", result[3]["result"]["uri"])
+        self.assertIn("원문", result[4]["result"]["contents"]["value"])
+        self.assertEqual(len(result[5]["result"]), 5)
+        self.assertIn("upstream", [x["label"] for x in result[6]["result"]])
+        self.assertFalse((self.root / ".prodoc").exists())
+
+    def test_unsaved_and_recovery(self):
+        result = self.exchange(
+            self.init,
+            self.open,
+            (
+                "textDocument/didChange",
+                dict(
+                    textDocument=self.doc,
+                    contentChanges=[
+                        {"text": self.text.replace("SYS_2_BP_1", "UNKNOWN")}
+                    ],
+                ),
+            ),
+            ("prodoc/workflow", {"command": "init"}),
+            ("textDocument/didSave", dict(textDocument=self.doc, text=self.text)),
+            ("prodoc/workflow", {"command": "init"}),
+            ("prodoc/workflow", {"command": "next"}),
+        )
+        self.assertEqual(
+            result[2]["params"]["diagnostics"][0]["range"]["start"]["line"], 4
+        )
+        self.assertIn("저장", result[3]["error"]["message"])
+        self.assertEqual(result[4]["params"]["diagnostics"], [])
+        self.assertEqual(result[5]["result"]["initialized"], 10)
+        self.assertEqual(result[6]["result"]["pending"], 0)
+
+    def test_invalid_and_plain(self):
+        plain = {"uri": (self.root / "README.md").as_uri()}
+        r = self.exchange(
+            ("initialize", {}),
+            self.init,
+            ("prodoc/inspect", dict(textDocument=plain)),
+            ("prodoc/workflow", {"command": "scan"}),
+            ("prodoc/unknown", {}),
+        )
+        self.assertIn("폴더", r[0]["error"]["message"])
+        self.assertFalse(r[2]["result"]["prodoc"])
+        self.assertIn("init", r[3]["error"]["message"])
+        self.assertEqual(r[4]["error"]["code"], -32601)

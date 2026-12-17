@@ -427,6 +427,26 @@ def execute(root, state, args):
     )
 
 
+def run(args):
+    root = args.root.resolve()
+    check(root.is_dir(), "provide the project directory")
+    folder = root / ".prodoc"
+    check(not folder.is_symlink(), "expected a local .prodoc directory")
+    if args.command != "init":
+        check((folder / "workflow.sqlite").is_file(), "run init before editing")
+    folder.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(folder / "workflow.sqlite")) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS workflow (id INTEGER PRIMARY KEY, data TEXT)"
+        )
+        row = db.execute("SELECT data FROM workflow WHERE id=1").fetchone()
+        state = json.loads(row[0]) if row else {}
+        result = execute(root, state, args)
+        db.execute("INSERT OR REPLACE INTO workflow VALUES(1,?)", (json.dumps(state),))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -446,23 +466,8 @@ def main():
     done.add_argument("--trace", action="append", default=[])
     done.add_argument("--cite", action="append", default=[])
     args = parser.parse_args()
-    root = args.root.resolve()
     try:
-        check(root.is_dir(), "provide the project directory")
-        folder = root / ".prodoc"
-        check(not folder.is_symlink(), "expected a local .prodoc directory")
-        folder.mkdir(exist_ok=True)
-        with closing(sqlite3.connect(folder / "workflow.sqlite")) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS workflow (id INTEGER PRIMARY KEY, data TEXT)"
-            )
-            row = db.execute("SELECT data FROM workflow WHERE id=1").fetchone()
-            state = json.loads(row[0]) if row else {}
-            result = execute(root, state, args)
-            db.execute(
-                "INSERT OR REPLACE INTO workflow VALUES(1,?)", (json.dumps(state),)
-            )
+        result = run(args)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.exit(1, f"REVIEW: {exc}\n")

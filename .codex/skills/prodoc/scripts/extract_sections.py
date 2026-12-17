@@ -82,8 +82,8 @@ def section_links(lines: list[str], start: int, end: int) -> list[str]:
     return links
 
 
-def extract(path: Path) -> list[dict[str, object]]:
-    lines = read_text(path).splitlines()
+def extract(path: Path, text=None) -> list[dict[str, object]]:
+    lines = (read_text(path) if text is None else text).splitlines()
     sections: list[dict[str, object]] = []
     current: dict[str, object] | None = None
     current_level = 0

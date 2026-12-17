@@ -34,8 +34,9 @@ class ProDocError(ValueError):
     pass
 
 
-def extract_frontmatter(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8-sig")
+def extract_frontmatter(path: Path, text=None) -> list[str]:
+    if text is None:
+        text = path.read_text(encoding="utf-8-sig")
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         raise ProDocError("missing YAML frontmatter fence")
@@ -129,6 +130,12 @@ def parse_prodoc(lines: list[str]) -> dict:
 
     if not data["requirement_specs"]:
         raise ProDocError("requirement_specs is required")
+    if len(set(data["knowledge_files"])) != len(data["knowledge_files"]):
+        raise ProDocError("duplicate knowledge file")
+    if len({next(iter(x)) for x in data["requirement_specs"]}) != len(
+        data["requirement_specs"]
+    ):
+        raise ProDocError("duplicate requirement_specs path")
     for entry in data["requirement_specs"]:
         for path, ids in entry.items():
             if not ids or len(ids) != len(set(ids)):
@@ -147,15 +154,15 @@ def resolve_req_index(base: Path, ref: str) -> Path:
     return p / "@.md"
 
 
-def validate_doc(path: Path) -> list[str]:
+def validate_doc(path: Path, text=None) -> list[str]:
     errors: list[str] = []
     base = path.parent
     try:
-        data = parse_prodoc(extract_frontmatter(path))
+        data = parse_prodoc(extract_frontmatter(path, text))
     except (OSError, UnicodeError, ProDocError) as exc:
         return [f"{path}: {exc}"]
 
-    sections = [x["id"] for x in extract(path)]
+    sections = [x["id"] for x in extract(path, text)]
     if len(set(sections)) != len(sections):
         errors.append(f"{path}: duplicate section ID")
     for item in data["requirement_specs"]:
@@ -200,8 +207,10 @@ def validate_doc(path: Path) -> list[str]:
     return errors
 
 
-def candidate(path):
-    lines = path.read_text(encoding="utf-8-sig").splitlines()
+def candidate(path, text=None):
+    lines = (
+        path.read_text(encoding="utf-8-sig") if text is None else text
+    ).splitlines()
     if not lines or lines[0].strip() != "---":
         return False
     for line in lines[1:]:
