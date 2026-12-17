@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -113,3 +114,166 @@ none
                 "B.md",
                 ok=not old,
             )
+
+    def flow(self, *args):
+        return json.loads(self.cli("workflow", ".", *args))
+
+    def amend(self, name):
+        path = self.root / name
+        self.put(name, path.read_text().replace("limit 10", "limit 15"))
+
+    def complete(self, mode, *flags):
+        task = self.flow("next")["task"]
+        return self.flow(
+            "finish",
+            task["token"],
+            "--" + mode,
+            "--summary",
+            "limit assessment",
+            *flags,
+        )
+
+    def test_knowledge_revisions(self):
+        self.assertEqual(self.flow("init")["initialized"], 2)
+        self.cli("workflow", ".", "init", ok=False)
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.amend("facts.md")
+        scan = self.flow("scan")
+        self.assertEqual(set(scan["affected"]), {"A.md", "B.md"})
+        self.assertEqual(
+            scan["affected"]["A.md"]["facts.md"]["ranges"], [["replace", 1, 1, 1, 1]]
+        )
+        task = self.flow("next")["task"]
+        self.assertEqual(task, self.flow("next")["task"])
+        self.put("facts.md", "limit 20")
+        err = self.cli(
+            "workflow",
+            ".",
+            "finish",
+            task["token"],
+            "--unchanged",
+            "--summary",
+            "old",
+            ok=False,
+        )
+        self.assertIn("stale", err)
+        self.assertEqual(
+            self.complete("unchanged", "--cite", "facts.md#1")["pending"], 1
+        )
+        self.assertEqual(list(self.flow("scan")["affected"]), ["B.md"])
+        self.complete("unchanged", "--cite", "facts.md#1")
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.amend("A.md")
+        self.put("facts.md", "limit 10\n")
+        self.assertEqual(self.flow("scan")["pending"], 2)
+
+    def test_review_and_resume(self):
+        self.flow("init")
+        self.amend("facts.md")
+        held = self.complete("review")
+        self.assertEqual(held["pending"], 1)
+        self.assertEqual(self.flow("next")["task"]["target"], "B.md")
+        self.complete("unchanged", "--cite", "facts.md#1")
+        self.assertIsNone(self.flow("next")["task"])
+        self.flow("resume", held["held"][0]["id"])
+        self.assertEqual(self.flow("next")["task"]["target"], "A.md")
+        self.complete("unchanged", "--cite", "facts.md#1")
+        self.assertEqual(self.flow("next")["pending"], 0)
+
+    def test_propagation(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "apply limit")
+        self.amend("A.md")
+        token = self.flow("next")["task"]["token"]
+        for flags in [
+            ["--unchanged"],
+            ["--changed"],
+            ["--changed", "--cite", "facts.md#99"],
+        ]:
+            self.cli(
+                "workflow", ".", "finish", token, "--summary", "bad", *flags, ok=False
+            )
+        self.complete("changed", "--cite", "facts.md#1")
+        self.assertEqual(self.flow("next")["task"]["direction"], "downstream")
+        self.amend("B.md")
+        task = self.flow("next")["task"]
+        self.assertEqual(task["input_sections"], ["A_ID"])
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            task["token"],
+            "--changed",
+            "--cite",
+            "facts.md#1",
+            "--summary",
+            "missing trace",
+            ok=False,
+        )
+        result = self.complete(
+            "changed", "--cite", "facts.md#1", "--trace", "A_ID=B_ID"
+        )
+        self.assertEqual(result["stopped"][0]["path"], ["A.md", "B.md", "A.md"])
+        self.assertEqual(self.flow("next")["pending"], 0)
+
+    def test_stale_source(self):
+        self.flow("init")
+        self.flow("start", "B.md", "--summary", "abstract")
+        self.amend("B.md")
+        self.complete("changed", "--cite", "facts.md#1")
+        item = self.flow("next")["task"]
+        self.assertEqual(item["direction"], "upstream")
+        self.doc("B", "upstream", "A")
+        self.assertFalse(self.flow("next")["task"]["source_current"])
+        self.assertEqual(self.complete("superseded")["recheck"], "B.md")
+        self.assertEqual(self.flow("next")["task"]["target"], "B.md")
+
+    def test_multihop_lateral_and_recovery(self):
+        self.doc("B", "lateral", "C")
+        self.doc("C", "upstream", "A")
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "update")
+        self.amend("A.md")
+        self.complete("changed", "--cite", "facts.md#1")
+        self.amend("B.md")
+        self.complete("changed", "--cite", "facts.md#1", "--trace", "A_ID=B_ID")
+        item = self.flow("next")["task"]
+        self.assertEqual(item["path"], ["A.md", "B.md", "C.md"])
+        self.assertEqual(item["direction"], "lateral")
+        self.assertEqual(item["input_sections"], ["B_ID"])
+        self.assertIn("B_ID", item["source_lines"])
+        self.complete("unchanged", "--trace", "B_ID=C_ID")
+        self.assertEqual(self.flow("history")[-1]["trace"], ["B_ID=C_ID"])
+        self.assertEqual(self.flow("next")["pending"], 0)
+
+    def test_knowledge_update_during_propagation(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "update")
+        self.amend("A.md")
+        self.complete("changed", "--cite", "facts.md#1")
+        self.amend("facts.md")
+        self.assertTrue(self.complete("superseded")["requeued"])
+        for target in ("A.md", "B.md"):
+            self.assertEqual(self.flow("next")["task"]["target"], target)
+            self.complete("unchanged", "--cite", "facts.md#1")
+        task = self.flow("next")["task"]
+        self.assertTrue(task["source_current"])
+        self.assertEqual(task["input_sections"], ["A_ID"])
+
+    def test_protect_unmapped_changes(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "delete")
+        self.put("A.md", (self.root / "A.md").read_text().split("##")[0])
+        item = self.flow("next")["task"]
+        self.assertEqual(item["removed"], ["A_ID"])
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            item["token"],
+            "--unchanged",
+            "--summary",
+            "bad",
+            ok=False,
+        )
+        self.assertEqual(self.flow("next")["pending"], 1)

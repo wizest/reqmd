@@ -1,0 +1,474 @@
+"""Resumable ProDoc review. Writes only the local .prodoc database."""
+
+import argparse
+import hashlib
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from datetime import datetime, timezone
+from difflib import SequenceMatcher
+from pathlib import Path
+
+from extract_sections import extract, frontmatter_end, read_text
+from resolve_specs import INDEX_HEADING_RE, source_heading_line
+from validate_prodoc import (
+    candidate,
+    extract_frontmatter,
+    parse_prodoc,
+    resolve_req_index,
+    validate_doc,
+)
+
+GUIDE = {
+    "self": "최신 근거와 현재 본문을 대조하세요. 적용 범위와 효력을 확인하고 충돌·근거 부족은 review에 남기세요.",
+    "upstream": "추상화하세요. 입력의 공통 의도와 외부 제약만 남기고 구현 세부사항은 제외하세요. 정책 변경은 review에 남기세요.",
+    "downstream": "구체화하세요. 상위 의도를 보존하고 대상 책임에 맞게 조건·행동·검증 기준으로 나누세요. 근거 없는 수치는 추가하지 마세요.",
+    "lateral": "같은 수준에서 용어·인터페이스·제약을 맞추세요. 상위 정책이나 하위 구현으로 범위를 넓히지 마세요.",
+}
+
+
+def check(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def digest(value):
+    return hashlib.sha256(
+        json.dumps(value, ensure_ascii=False, sort_keys=True).encode()
+    ).hexdigest()
+
+
+def body(path):
+    lines = read_text(path).splitlines()
+    sections = {}
+    offset = frontmatter_end(lines)
+    rest = lines[offset:]
+    for s in extract(path):
+        start, end = s["start_line"] - 1, s["end_line"]
+        sections[s["id"]] = digest(lines[start:end])
+        rest[start - offset : end - offset] = [None] * (end - start)
+    return {"sections": sections, "outside": digest([x for x in rest if x is not None])}
+
+
+def context(path):
+    errors = validate_doc(path)
+    check(not errors, "\n".join(errors))
+    data = parse_prodoc(extract_frontmatter(path))
+    facts = {}
+    for name in data["knowledge_files"]:
+        check(name not in facts, f"duplicate knowledge file {name}")
+        raw = (path.parent / name).read_bytes()
+        try:
+            lines = [digest(line) for line in raw.decode("utf-8-sig").splitlines()]
+        except UnicodeDecodeError:
+            lines = None
+        facts[name] = {"sha256": hashlib.sha256(raw).hexdigest(), "lines": lines}
+    specs = {}
+    for entry in data["requirement_specs"]:
+        ref, ids = next(iter(entry.items()))
+        index = resolve_req_index(path.parent, ref)
+        links = dict(INDEX_HEADING_RE.findall(read_text(index)))
+        for ident in ids:
+            name, _, fragment = links.get(ident, "").partition("#")
+            src = index.parent / name
+            line = (
+                source_heading_line(src, fragment)
+                if src.is_file() and fragment
+                else None
+            )
+            check(
+                line
+                and any(
+                    s["id"] == ident and s["start_line"] == line for s in extract(src)
+                ),
+                f"{index}: repair {ident} source/anchor",
+            )
+            specs[ref + "#" + ident] = [name, line, body(src)["sections"][ident]]
+    return {"knowledge": facts, "specs": specs, "routes": data["propagation_docs"]}
+
+
+def changes(old, new):
+    out = {}
+    for name in sorted(set(old) | set(new)):
+        before, after = old.get(name, {}), new.get(name, {})
+        if before == after:
+            continue
+        entry = {"before": before.get("sha256"), "after": after.get("sha256")}
+        if before.get("lines", []) is not None and after.get("lines", []) is not None:
+            matcher = SequenceMatcher(
+                None, before.get("lines", []), after.get("lines", []), autojunk=False
+            )
+            entry["ranges"] = [
+                (tag, i + 1, j - i, k + 1, end - k)
+                for tag, i, j, k, end in matcher.get_opcodes()
+                if tag != "equal"
+            ]
+        out[name] = entry
+    return out
+
+
+def documents(root):
+    for p in sorted(root.rglob("*.md")):
+        if ".prodoc" not in p.parts and candidate(p):
+            yield p.resolve().relative_to(root).as_posix()
+
+
+def log(state, event, **data):
+    state["history"].append(
+        dict(time=datetime.now(timezone.utc).isoformat(), event=event, **data)
+    )
+
+
+def enqueue(state, target, summary, parent=None, direction="self", inputs=None):
+    source = parent["target"] if parent else None
+    path = parent["path"] if parent else []
+    if target in path:
+        log(state, "cycle", path=path + [target])
+        return
+    seq = state["serial"] + 1
+    run = parent["run"] if parent else seq
+    key = digest([run, target, source, direction, inputs, summary])
+    if key in state["seen"]:
+        log(state, "repeated", target=target, run=run)
+        return
+    state["seen"].append(key)
+    state["serial"] = seq
+    state["queue"].append(
+        dict(
+            id=seq,
+            run=run,
+            target=target,
+            path=path + [target],
+            source=source,
+            source_context=parent["source_context"] if parent else None,
+            direction=direction,
+            inputs=inputs or {},
+            summary=summary,
+        )
+    )
+
+
+def scan(root, state, initial=False):
+    affected = {}
+    found = set(documents(root))
+    missing = set(state["base"]) - found
+    check(not missing, f"restore missing ProDoc or its frontmatter: {sorted(missing)}")
+    for name in sorted(found):
+        file = root / name
+        ctx = context(file)
+        for targets in ctx["routes"].values():
+            for dest in targets:
+                check(
+                    (file.parent / dest).resolve().relative_to(root).as_posix()
+                    in found,
+                    f"target outside project: {dest}",
+                )
+        if name not in state["base"]:
+            state["base"][name] = dict(context=ctx if initial else {}, body=body(file))
+        old = state["base"][name]["context"]
+        if old != ctx:
+            affected[name] = changes(old.get("knowledge", {}), ctx["knowledge"])
+            if not any(
+                q["target"] == name and not q["source"]
+                for q in state["queue"] + state["held"]
+            ):
+                enqueue(state, name, "근거 또는 선언 갱신에 따른 영향 검토")
+    return affected
+
+
+def source_status(root, state, item):
+    if not item["source"]:
+        return True, None, False
+    src = root / item["source"]
+    ctx = context(src)
+    routes = ctx["routes"].get(item["direction"], [])
+    current = body(src)["sections"]
+    same_inputs = root / item["target"] in [
+        (src.parent / p).resolve() for p in routes
+    ] and all(current.get(k) == v for k, v in item["inputs"].items())
+    reviewed = state["base"][item["source"]]["context"] == ctx
+    return (
+        same_inputs and reviewed and digest(ctx) == item["source_context"],
+        digest(ctx),
+        same_inputs,
+    )
+
+
+def task(root, state, item):
+    name = item["target"]
+    path = root / name
+    ctx = context(path)
+    base = state["base"][name]
+    old = base["context"]
+    current = body(path)
+    before = base["body"]["sections"]
+    changed = {k: v for k, v in current["sections"].items() if before.get(k) != v}
+    removed = sorted(set(before) - set(current["sections"]))
+    valid, revision, same_inputs = source_status(root, state, item)
+    token = digest([item, ctx, base, valid, revision, current])[:24]
+    detail = dict(
+        item,
+        token=token,
+        guide=GUIDE[item["direction"]],
+        source_current=valid,
+        source_revision=revision,
+        same_inputs=same_inputs,
+        source_lines={
+            s["id"]: [s["start_line"], s["end_line"]]
+            for s in extract(root / item["source"])
+            if s["id"] in item["inputs"]
+        }
+        if item["source"]
+        else {},
+        input_sections=list(item["inputs"]),
+        sections=list(current["sections"]),
+        changed=list(changed),
+        removed=removed,
+        outside_changed=current["outside"] != base["body"]["outside"],
+        knowledge={k: v["sha256"] for k, v in ctx["knowledge"].items()},
+        knowledge_delta=changes(old.get("knowledge", {}), ctx["knowledge"]),
+        requirement_specs=list(ctx["specs"]),
+        specs_changed=old.get("specs") != ctx["specs"],
+        routes=ctx["routes"],
+    )
+    del detail["inputs"]
+    return detail, ctx, current, changed
+
+
+def finish(root, state, item, args):
+    view, ctx, current, changed = task(root, state, item)
+    check(
+        args.token == view["token"] and args.token == state.get("issued"),
+        "stale task or evidence. Run next and review current inputs again",
+    )
+    check(args.summary.strip(), "provide a rationale with --summary")
+    name = item["target"]
+    if args.review:
+        state["queue"].pop(0)
+        state["held"].append(item)
+        item["review"] = args.summary
+        log(state, "review", item=item.copy(), token=args.token)
+        return {"blocked": name, "reason": args.summary}
+    if args.superseded:
+        check(
+            not view["source_current"] and current == state["base"][name]["body"],
+            "only stale inputs with an untouched target can be retired",
+        )
+        state["queue"].pop(0)
+        log(state, "superseded", item=item, summary=args.summary)
+        src = item["source"]
+        if not any(
+            q["target"] == src and not q["source"]
+            for q in state["queue"] + state["held"]
+        ):
+            enqueue(state, src, "이전 전파 근거가 변경됨. 영향 재검토")
+        # A refreshed knowledge base alone must not erase an outstanding body change.
+        if view["same_inputs"]:
+            item = dict(item, source_context=view["source_revision"])
+            state["queue"].append(item)
+        return {"retired": item["id"], "recheck": src, "requeued": view["same_inputs"]}
+    check(
+        view["source_current"],
+        "source changed. Record --review and reassess the source before retrying",
+    )
+    check(
+        not view["removed"] and not view["outside_changed"],
+        "unmapped edits/deleted IDs. Restore or reconcile before propagation",
+    )
+    check(
+        bool(changed) == args.changed,
+        "--changed must match actual section edits. Run next to inspect changed IDs",
+    )
+    for cite in args.cite:
+        key, _, line = cite.rpartition("#")
+        check(
+            key in ctx["knowledge"] and line.isdecimal(),
+            f"expected declared path#line, got {cite}",
+        )
+        lines = ctx["knowledge"][key]["lines"]
+        check(
+            (1 <= int(line) <= len(lines)) if lines else int(line) == 0,
+            f"invalid citation {cite}",
+        )
+    if ctx["knowledge"] and (changed or view["knowledge_delta"]):
+        check(args.cite, "cite current evidence with --cite path#line")
+    cited = {c.rpartition("#")[0] for c in args.cite}
+    required = set(view["knowledge_delta"]) & set(ctx["knowledge"])
+    check(
+        required <= cited,
+        f"cite each revised knowledge file: {sorted(required - cited)}",
+    )
+    outputs = set()
+    for trace in args.trace:
+        source, _, target = trace.partition("=")
+        check(
+            source in item["inputs"] and target in current["sections"],
+            f"expected inputID=targetID, got {trace}",
+        )
+        outputs.add(target)
+    if item["source"]:
+        check(
+            outputs >= set(changed),
+            "map each changed output with --trace inputID=changedID",
+        )
+    check(
+        current == body(root / name)
+        and ctx == context(root / name)
+        and source_status(root, state, item)[0],
+        "files changed during review. Run next",
+    )
+    state["base"][name] = dict(
+        body=current,
+        context=ctx if not item["source"] else state["base"][name]["context"],
+    )
+    state["queue"].pop(0)
+    log(
+        state,
+        "changed" if changed else "unchanged",
+        item=item,
+        outputs=changed,
+        summary=args.summary,
+        knowledge=view["knowledge"],
+        delta=view["knowledge_delta"],
+        specs=ctx["specs"],
+        cite=args.cite,
+        trace=args.trace,
+    )
+    events = len(state["history"])
+    if changed:
+        for direction, targets in ctx["routes"].items():
+            for target in targets:
+                dest = (
+                    ((root / name).parent / target)
+                    .resolve()
+                    .relative_to(root)
+                    .as_posix()
+                )
+                enqueue(
+                    state,
+                    dest,
+                    args.summary,
+                    dict(item, source_context=digest(ctx)),
+                    direction,
+                    changed,
+                )
+    return {"changed": list(changed), "stopped": state["history"][events:]}
+
+
+def execute(root, state, args):
+    op = args.command
+    if state:
+        check(
+            state.get("version", 1) == 1,
+            "unsupported workflow state version. Preserve the database and use a matching tool",
+        )
+        state.setdefault("held", [])
+        state["version"] = 1
+    if op == "history" and state:
+        return state["history"]
+    if op == "init":
+        check(not state, "already initialized. Use scan")
+        state.update(
+            version=1, serial=0, base={}, queue=[], held=[], history=[], seen=[]
+        )
+        scan(root, state, True)
+        check(state["base"], "no ProDoc documents found")
+        log(state, "init", documents=sorted(state["base"]))
+        return {"initialized": len(state["base"])}
+    check(state.get("base"), "run init before editing")
+    if op in ("scan", "next", "start"):
+        delta = scan(root, state)
+    if op == "resume":
+        item = next((q for q in state["held"] if q["id"] == args.id), None)
+        check(item, "no matching held item")
+        state["held"].remove(item)
+        state["queue"].insert(0, item)
+        state.pop("issued", None)
+        log(state, "resume", id=args.id)
+        return {"resumed": args.id}
+    if op == "start":
+        name = (root / args.document).resolve().relative_to(root).as_posix()
+        check(
+            name in state["base"] and args.summary.strip(),
+            "specify a ProDoc and change summary",
+        )
+        check(
+            not any(
+                x["target"] == name and not x["source"]
+                for x in state["queue"] + state["held"]
+            ),
+            "self review already queued. Run next",
+        )
+        enqueue(state, name, args.summary)
+    q = state["queue"]
+    blocked = {i["target"] for i in state["held"]}
+    if op == "next" and q and q[0]["target"] in blocked:
+        ready = next((i for i in q if i["target"] not in blocked), None)
+        if ready:
+            q.remove(ready)
+            q.insert(0, ready)
+    if op == "finish":
+        check(q, "no pending work")
+        result = finish(root, state, q[0], args)
+        state.pop("issued", None)
+    elif op == "next":
+        view = (
+            task(root, state, q[0])[0] if q and q[0]["target"] not in blocked else None
+        )
+        state["issued"] = view["token"] if view else None
+        result = dict(task=view)
+    else:
+        result = {"affected": delta}
+    return dict(
+        result,
+        pending=len(q),
+        held=[{k: i[k] for k in ("id", "target", "review")} for i in state["held"]],
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("init", "scan", "next", "history"):
+        sub.add_parser(name)
+    sub.add_parser("resume").add_argument("id", type=int)
+    start = sub.add_parser("start")
+    start.add_argument("document")
+    start.add_argument("--summary", required=True)
+    done = sub.add_parser("finish")
+    done.add_argument("token")
+    done.add_argument("--summary", required=True)
+    mode = done.add_mutually_exclusive_group(required=True)
+    for name in ("changed", "unchanged", "review", "superseded"):
+        mode.add_argument("--" + name, action="store_true")
+    done.add_argument("--trace", action="append", default=[])
+    done.add_argument("--cite", action="append", default=[])
+    args = parser.parse_args()
+    root = args.root.resolve()
+    try:
+        check(root.is_dir(), "provide the project directory")
+        folder = root / ".prodoc"
+        check(not folder.is_symlink(), "expected a local .prodoc directory")
+        folder.mkdir(exist_ok=True)
+        with closing(sqlite3.connect(folder / "workflow.sqlite")) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS workflow (id INTEGER PRIMARY KEY, data TEXT)"
+            )
+            row = db.execute("SELECT data FROM workflow WHERE id=1").fetchone()
+            state = json.loads(row[0]) if row else {}
+            result = execute(root, state, args)
+            db.execute(
+                "INSERT OR REPLACE INTO workflow VALUES(1,?)", (json.dumps(state),)
+            )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        parser.exit(1, f"REVIEW: {exc}\n")
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    main()
