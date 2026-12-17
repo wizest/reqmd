@@ -82,6 +82,21 @@ ProDoc skill은 다음 작업을 돕습니다.
 - `propagation_docs`에 따른 lateral/upstream/downstream 영향 분석과 전파
 - 전파 과정에서 필요한 ReqMd 색인 갱신
 
+### ProDoc 언어 서버와 VS Code 확장
+
+[ProDoc 확장](vscode/prodoc/README.md)은 별도로 설치합니다. 탐색기에서 작성 기준 원문과 지식, 방향별 대상, 본문을 확인하고 저장된 프로젝트의 검토 작업을 진행할 수 있습니다. Python 표준 라이브러리만 사용합니다. Codex 스킬은 같은 언어 서버의 단건 검사 기능을 사용합니다.
+
+```sh
+python -I -B .codex/skills/prodoc/scripts/prodoc_lsp.py --inspect reqmd/example-project/System_Requirements.md
+```
+
+개발 시에는 저장소 루트에서 Node.js 22 이상으로 아래 명령을 실행합니다. 첫 명령은 공통 개발 도구를 설치하고 두 번째 명령은 ProDoc VSIX만 생성합니다.
+
+```sh
+npm --prefix vscode ci
+npm --prefix vscode/prodoc run package
+```
+
 ### ProDoc 지식 변경 검토
 
 최초 수정 전에 한 번만 `python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project init`을 실행합니다. 같은 명령의 마지막 인자를 `scan`으로 바꾸면 바뀐 지식과 직접 영향을 받는 문서를, `next`로 바꾸면 이어서 검토할 한 건을 확인합니다. Python 3.10 이상 표준 라이브러리로 동작합니다.

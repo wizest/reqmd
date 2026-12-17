@@ -1,4 +1,4 @@
 ﻿interface:
   display_name: "ProDoc"
   short_description: "Review current knowledge and propagate ProDoc changes"
-  default_prompt: "Use $prodoc to resume the project workflow, check current knowledge and document criteria, then review one configured propagation task at a time."
+  default_prompt: "Use $prodoc to inspect the saved file with the ProDoc language server, resume the project workflow, check current knowledge and document criteria, then review one configured propagation task at a time."

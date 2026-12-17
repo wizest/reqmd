@@ -20,6 +20,7 @@ exports.run = async () => {
   }
   const folder = v.workspace.workspaceFolders[0],
     s = api.sessions.get(folder.uri.toString());
+  await v.workspace.fs.stat(v.Uri.joinPath(folder.uri, ".prodoc-host-test"));
   const uri = v.Uri.joinPath(folder.uri, "System_Requirements.md");
   const doc = await v.workspace.openTextDocument(uri);
   const editor = await v.window.showTextDocument(doc);

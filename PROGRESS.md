@@ -158,3 +158,10 @@
 - 시작 2026-12-17T15:36:26Z. vscode/prodoc에 별도 매니페스트와 빌드를 만들고 기존 vscode 의 개발 도구만 공유한다. 설치 시 ReqMd 확장은 필요하지 않다.
 - 완료 2026-12-17T15:38:51Z. vscode/prodoc의 매니페스트·클라이언트·빌드·README·호스트 테스트와 .gitignore를 추가했다. TypeScript 및 VSIX 0.1.0 빌드 성공. 패키지를 추출해 임시 프로필 Linux VS Code 1.109.5로 실행했다. 한글 및 리터럴 %20 폴더에서 트리, F12, 미저장 오류와 저장 후 복구, 기준선·작업 등록·조회·완료, 공유 근거 변경 10개 영향을 검증했다. 폴더 없이 파일을 열 때 안내도 통과했다.
 - /tmp/checkpdhost와 /tmp/checkpdloose는 현 환경의 실행 보조 스크립트다. 이후 버전은 경로의 VSIX 파일명을 맞춰야 한다. 실제 Windows 호스트는 미검증이다.
+
+## 20. 스킬 및 사용자 문서 연계
+- 시작 2026-12-17T15:38:51Z. 일회성 LSP 검사와 영속 대기열의 경계를 스킬에 반영하고 전체 회귀, 패키지 일치와 다운로드를 검증한다.
+- 완료 2026-12-17T15:40:37Z. SKILL.md와 agents/openai.yaml, README에 일회성 편집기 공통 검사와 실제 처리 명령을 구분했다. vscode/prodoc/DEVELOPMENT.md, run_host.py와 호스트 시험용 복사본 보호 검사를 추가했다.
+- 전체 71건 통과(기존 68건 + 표준 입출력 LSP 3건), Markdown 70개와 ProDoc 10개, Ruff, YAML, 패키지 내 Python 코드 일치와 압축 무결성 통과. /tmp/checkpdportable로 run_host.py를 실행해 두 모드 모두 재검증했다.
+- 다음 야간 회차 제안 ① 파서와 진단의 경계 조건, 특히 손상된 기준 원문과 주석·중복 키 ② 근거 갱신 도중 보류·재개와 여러 폴더 상태, 스캔 비용 ③ Windows URI·확장 단축 흐름과 소형 모델 지침 대조. 실제 재현과 수정에 따라 우선순위를 조정한다.
+- 이후 빌드 방법은 npm --prefix vscode/prodoc run package, 호스트는 bash /tmp/checkpdportable (현재 환경) 또는 DEVELOPMENT.md 참고. 내용이 바뀌면 0.1.0보다 높은 새 버전으로 빌드한다. /workspace/shared/downloads의 새 ProDoc-버전.vsix, ProDoc-버전-skill.zip, ProDoc-버전-source.zip을 제공한다. 현재 Windows 실기와 소형 모델 정확도는 미검증이다.
