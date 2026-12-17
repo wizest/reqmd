@@ -305,6 +305,7 @@ def send(**msg):
 def serve():
     root = None
     docs = {}
+    opened = {}
     dirty = set()
 
     def publish(uri):
@@ -360,7 +361,11 @@ def serve():
                 path = local(uri)
                 if not path.is_relative_to(root):
                     raise ValueError("문서가 프로젝트 밖에 있습니다.")
+                # File URI escaping and Windows drive case may vary across requests.
+                # Keep the original URI for publishDiagnostics and its matching clear.
+                uri = opened.get(path, uri)
                 if method == "textDocument/didClose":
+                    opened.pop(path, None)
                     docs.pop(uri, None)
                     dirty.discard(uri)
                     send(
@@ -387,6 +392,7 @@ def serve():
                             dirty.add(uri)
                         else:
                             dirty.discard(uri)
+                    opened[path] = uri
                     publish(uri)
                 else:
                     text = docs[uri] if uri in docs else read_text(path)

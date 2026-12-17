@@ -18,6 +18,8 @@ Run `python workflow.py ROOT COMMAND` with the following commands.
 | resume ID | Check current dependencies before releasing the hold. Failure preserves the ID and reason. Run next and reassess after success. |
 | history | Inspect previous changes, evidence, decisions and stopped edges. |
 
+For changed and unchanged outcomes, finish_requirements lists the minimum citations, mandatory files, valid inclusive line ranges and target IDs requiring a trace. Only modes in its modes array are permitted. A range of [0, 0] denotes the whole empty or binary file.
+
 A knowledge delta reports old and new SHA-256 and line ranges as [operation, old start, old count, new start, new count]. Starts are 1-based. A zero count means no lines on that side. Retrieve deleted content from the old revision. Cite each revised current file, even for unchanged decisions. For a changed target with knowledge, cite at least one current file. Use its declared path and a real line. For binary or empty files only, #0 refers to the entire file. If unreadable or insufficient, hold for review. Citations establish location, not truth.
 
 ## Direction and evidence

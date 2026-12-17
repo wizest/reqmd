@@ -23,6 +23,14 @@ For a saved file run `python -I -B prodoc_lsp.py --inspect FILE` from this skill
 - For edits or knowledge refresh read references/propagation.md. Run `python workflow.py ROOT init` **once before editing** on a known baseline. Preserve ROOT/.prodoc across sessions. Never reset it to dismiss errors. Without a pre-edit baseline, reconstruct a trusted copy first or report missing history.
 - For a direct request use `python workflow.py ROOT start DOC --summary "request"`. After knowledge or criteria change use `python workflow.py ROOT scan`. On resumption always use `python workflow.py ROOT next` first.
 
+## Before finish
+
+Read task.finish_requirements from the latest next result. Choose only a listed mode. If only review is available, hold the item and explain the unmapped edits. For changed or unchanged:
+
+- Check min_citations and cite each required_files entry. citation_lines gives inclusive bounds for --cite "path#line". Select lines that support the decision. Do not guess a line from the bounds.
+- For every trace_outputs ID verify an input from input_sections and repeat --trace INPUT=OUTPUT as needed. Do not infer links from list order.
+- For insufficient evidence use review. After a failed confirmation check next again and correct the indicated fields. Never reset the baseline.
+
 ## UpdateContent
 
 1. Read only the current task. If task is null, report held items and pending count. Do not infer completion from an empty task alone. If source_current is false, follow the stale-input procedure in the reference.

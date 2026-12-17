@@ -171,3 +171,43 @@ class Protocol(unittest.TestCase):
         self.assertIn("저장", result[3]["error"]["message"])
         self.assertEqual(result[4]["result"][0]["event"], "init")
         self.assertEqual(result[-1]["result"]["pending"], 0)
+
+    def test_uri_alias_reuses_buffer_and_closes_dirty_document(self):
+        alias = {"uri": self.doc["uri"].replace("System", "%53ystem")}
+        draft = self.text.replace("SYS_2_BP_1", "UNKNOWN")
+        result = self.exchange(
+            self.init,
+            self.open,
+            (
+                "textDocument/didChange",
+                dict(textDocument=self.doc, contentChanges=[{"text": draft}]),
+            ),
+            ("prodoc/inspect", dict(textDocument=alias)),
+            ("textDocument/didClose", dict(textDocument=alias)),
+            ("prodoc/workflow", {"command": "init"}),
+        )
+        self.assertEqual(
+            result[3]["result"]["diagnostics"], result[2]["params"]["diagnostics"]
+        )
+        self.assertEqual(result[4]["params"]["uri"], self.doc["uri"])
+        self.assertEqual(result[5]["result"]["initialized"], 10)
+
+    def test_windows_uri_decodes_once(self):
+        script = r"""
+import sys, nturl2path
+from pathlib import PureWindowsPath
+from types import SimpleNamespace
+sys.path.insert(0,sys.argv[1])
+import prodoc_lsp as lsp
+class Windows(PureWindowsPath):
+    def resolve(self):return self
+lsp.os=SimpleNamespace(name="nt")
+lsp.Path=Windows
+lsp.url2pathname=nturl2path.url2pathname
+for drive in ("C:","c%3A","C%3a"):
+    uri="file:///"+drive+"/Work/%ED%95%9C%EA%B8%80%20%2520%25%23.md"
+    assert lsp.local(uri)==Windows("C:/Work/한글 %20%#.md")
+"""
+        subprocess.run(
+            [sys.executable, "-I", "-B", "-c", script, str(SERVER.parent)], check=True
+        )

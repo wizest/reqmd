@@ -181,6 +181,31 @@ def source_status(root, state, item):
     )
 
 
+def finish_requirements(view, ctx):
+    """Expose structural constraints without choosing evidence or inventing a trace."""
+    modes = ["review"]
+    if not view["removed"] and not view["outside_changed"]:
+        if view["source_current"]:
+            modes.insert(0, "changed" if view["changed"] else "unchanged")
+        elif not view["changed"]:
+            modes.append("superseded")
+    files = ctx["knowledge"]
+    required = sorted(set(view["knowledge_delta"]) & set(files))
+    return dict(
+        modes=modes,
+        required_files=required,
+        min_citations=max(
+            len(required),
+            int(bool(files and (view["changed"] or view["knowledge_delta"]))),
+        ),
+        citation_lines={
+            key: [1, len(value["lines"])] if value["lines"] else [0, 0]
+            for key, value in files.items()
+        },
+        trace_outputs=view["changed"] if view["source"] else [],
+    )
+
+
 def task(root, state, item):
     name = item["target"]
     path = root / name
@@ -218,6 +243,7 @@ def task(root, state, item):
         specs_changed=old.get("specs") != ctx["specs"],
         routes=ctx["routes"],
     )
+    detail["finish_requirements"] = finish_requirements(detail, ctx)
     del detail["inputs"]
     return detail, ctx, current, changed
 
@@ -236,11 +262,15 @@ def finish(root, state, item, args):
         item["review"] = args.summary
         log(state, "review", item=item.copy(), token=args.token)
         return {"blocked": name, "reason": args.summary}
+    rules = view["finish_requirements"]
+    mode = (
+        "superseded" if args.superseded else "changed" if args.changed else "unchanged"
+    )
+    check(
+        mode in rules["modes"],
+        f"{name}: --{mode} unavailable. Choose {rules['modes']}. Run next and check source_current, changed, removed and outside_changed.",
+    )
     if args.superseded:
-        check(
-            not view["source_current"] and current == state["base"][name]["body"],
-            "only stale inputs with an untouched target can be retired",
-        )
         state["queue"].pop(0)
         log(state, "superseded", item=item, summary=args.summary)
         src = item["source"]
@@ -254,50 +284,41 @@ def finish(root, state, item, args):
             item = dict(item, source_context=view["source_revision"])
             state["queue"].append(item)
         return {"retired": item["id"], "recheck": src, "requeued": view["same_inputs"]}
-    check(
-        view["source_current"],
-        "source changed. Record --review and reassess the source before retrying",
-    )
-    check(
-        not view["removed"] and not view["outside_changed"],
-        "unmapped edits/deleted IDs. Restore or reconcile before propagation",
-    )
-    check(
-        bool(changed) == args.changed,
-        "--changed must match actual section edits. Run next to inspect changed IDs",
-    )
+    ranges = rules["citation_lines"]
     for cite in args.cite:
         key, _, line = cite.rpartition("#")
         check(
-            key in ctx["knowledge"] and line.isdecimal(),
-            f"expected declared path#line, got {cite}",
+            key in ranges,
+            f"unknown evidence {cite}. Use --cite path#line with a declared path from {list(ranges)}",
         )
-        lines = ctx["knowledge"][key]["lines"]
+        lo, hi = ranges[key]
         check(
-            (1 <= int(line) <= len(lines)) if lines else int(line) == 0,
-            f"invalid citation {cite}",
+            line.isdecimal() and len(line) <= 18 and lo <= int(line) <= hi,
+            f"invalid citation {cite}. Read {key} and use --cite path#line within {lo}..{hi}. Use --review for insufficient evidence.",
         )
-    if ctx["knowledge"] and (changed or view["knowledge_delta"]):
-        check(args.cite, "cite current evidence with --cite path#line")
     cited = {c.rpartition("#")[0] for c in args.cite}
-    required = set(view["knowledge_delta"]) & set(ctx["knowledge"])
+    missing = set(rules["required_files"]) - cited
     check(
-        required <= cited,
-        f"cite each revised knowledge file: {sorted(required - cited)}",
+        not missing,
+        f"repeat --cite path#line for missing revised evidence: {sorted(missing)}. Check finish_requirements.citation_lines.",
+    )
+    check(
+        len(args.cite) >= rules["min_citations"],
+        f"cite current evidence with --cite path#line. Valid ranges: {ranges}",
     )
     outputs = set()
     for trace in args.trace:
         source, _, target = trace.partition("=")
         check(
             source in item["inputs"] and target in current["sections"],
-            f"expected inputID=targetID, got {trace}",
+            f"invalid --trace {trace}. Use inputID=targetID. Inputs: {view['input_sections']}, targets: {view['sections']}",
         )
         outputs.add(target)
-    if item["source"]:
-        check(
-            outputs >= set(changed),
-            "map each changed output with --trace inputID=changedID",
-        )
+    unmapped = set(rules["trace_outputs"]) - outputs
+    check(
+        not unmapped,
+        f"missing --trace inputID=targetID for {sorted(unmapped)}. Verify source sections {view['input_sections']} before mapping.",
+    )
     check(
         current == body(root / name)
         and ctx == context(root / name)

@@ -199,6 +199,8 @@ none
         self.amend("B.md")
         task = self.flow("next")["task"]
         self.assertEqual(task["input_sections"], ["A_ID"])
+        self.assertEqual(task["finish_requirements"]["trace_outputs"], ["B_ID"])
+        self.assertEqual(task["finish_requirements"]["min_citations"], 1)
         self.cli(
             "workflow",
             ".",
@@ -417,3 +419,36 @@ none
             ok=False,
         )
         self.complete("unchanged", "--cite", "facts.md#2")
+
+    def test_finish_guidance_and_retry(self):
+        self.flow("init")
+        self.put("facts.md", "first\nsecond\n")
+        task = self.flow("next")["task"]
+        params = [
+            "workflow",
+            ".",
+            "finish",
+            task["token"],
+            "--unchanged",
+            "--summary",
+            "reviewed",
+        ]
+        err = self.cli(*params, "--cite", "facts.md#3", ok=False)
+        self.assertIn("1..2", err)
+        guide = task["finish_requirements"]
+        self.assertEqual(guide["required_files"], ["facts.md"])
+        self.assertEqual(guide["citation_lines"]["facts.md"], [1, 2])
+        self.assertEqual(guide["modes"], ["unchanged", "review"])
+        self.cli(*params, "--cite", "facts.md#2")
+        self.put("facts.md", "")
+        task = self.flow("next")["task"]
+        self.assertEqual(
+            task["finish_requirements"]["citation_lines"]["facts.md"], [0, 0]
+        )
+
+    def test_unmapped_edits_only_allow_review(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "check")
+        self.put("A.md", (self.root / "A.md").read_text() + "\n# General\nneeds review")
+        task = self.flow("next")["task"]
+        self.assertEqual(task["finish_requirements"]["modes"], ["review"])
