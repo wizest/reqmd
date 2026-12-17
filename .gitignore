@@ -7,3 +7,7 @@ __pycache__/
 /vscode/*.vsix
 /vscode/LICENSE
 /**/.prodoc/
+
+/vscode/prodoc/dist/
+/vscode/prodoc/LICENSE
+/vscode/prodoc/*.vsix
