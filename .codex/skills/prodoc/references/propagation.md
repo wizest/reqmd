@@ -15,7 +15,7 @@ Run `python workflow.py ROOT COMMAND` with the following commands.
 | finish TOKEN --changed --summary "why" --cite "facts.md#8" --trace INPUT_ID=OUTPUT_ID | Confirm observed changes. Repeat flags for multiple citations and mappings. Omit trace for self. |
 | finish TOKEN --unchanged --summary "why" | No section changed. May include citations and trace-only updates. No propagation. |
 | finish TOKEN --review --summary "decision needed" | Hold this target. Leave unrelated work available. |
-| resume ID | Restore a held item by numeric ID once the issue is resolved. Run next and reassess. |
+| resume ID | Check current dependencies before releasing the hold. Failure preserves the ID and reason. Run next and reassess after success. |
 | history | Inspect previous changes, evidence, decisions and stopped edges. |
 
 A knowledge delta reports old and new SHA-256 and line ranges as [operation, old start, old count, new start, new count]. Starts are 1-based. A zero count means no lines on that side. Retrieve deleted content from the old revision. Cite each revised current file, even for unchanged decisions. For a changed target with knowledge, cite at least one current file. Use its declared path and a real line. For binary or empty files only, #0 refers to the entire file. If unreadable or insufficient, hold for review. Citations establish location, not truth.

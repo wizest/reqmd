@@ -232,6 +232,34 @@ def edit_feature(method, info, text, pos):
     raise KeyError(method)
 
 
+def unsaved_dependency(root, dirty_paths):
+    """Check other folders only for inputs actually declared by this project."""
+    if not dirty_paths:
+        return None
+    for path in dirty_paths:
+        if path.is_relative_to(root):
+            return path
+    for name in workflow.documents(root):
+        doc = root / name
+        data = parse_prodoc(extract_frontmatter(doc))
+        for ref in data["knowledge_files"]:
+            path = (doc.parent / ref).resolve()
+            if path in dirty_paths:
+                return path
+        for criterion in resolve(doc.parent, data["requirement_specs"]):
+            if criterion.index.resolve() in dirty_paths:
+                return criterion.index
+            if criterion.name and criterion.source in dirty_paths:
+                return criterion.source
+    return None
+
+
+def differs(path, text):
+    return not path.is_file() or text.removeprefix("\ufeff").replace(
+        "\r\n", "\n"
+    ) != read_text(path)
+
+
 def workflow_request(root, params):
     op = params["command"]
     if op not in ("init", "scan", "next", "start", "resume", "history", "finish"):
@@ -311,8 +339,15 @@ def serve():
             elif not root:
                 raise ValueError("initialize required")
             elif method == "prodoc/workflow":
-                if dirty:
-                    raise ValueError("변경된 Markdown 문서를 저장하고 다시 실행하세요.")
+                if p.get("command") != "history":
+                    paths = {local(u) for u in p.get("dirtyUris", [])}
+                    # Undo may restore the saved buffer without a didSave event.
+                    paths.update(local(u) for u in dirty if differs(local(u), docs[u]))
+                    conflict = unsaved_dependency(root, paths)
+                    if conflict:
+                        raise ValueError(
+                            f"검토에 사용하는 파일을 먼저 저장하거나 변경을 취소하세요. {conflict}"
+                        )
                 result = workflow_request(root, p)
             elif method == "workspace/didChangeWatchedFiles":
                 for uri in docs:
@@ -348,7 +383,10 @@ def serve():
                             if "text" in p
                             else read_text(path)
                         )
-                        dirty.discard(uri)
+                        if method.endswith("didOpen") and differs(path, docs[uri]):
+                            dirty.add(uri)
+                        else:
+                            dirty.discard(uri)
                     publish(uri)
                 else:
                     text = docs[uri] if uri in docs else read_text(path)

@@ -368,11 +368,12 @@ def execute(root, state, args):
     if op == "resume":
         item = next((q for q in state["held"] if q["id"] == args.id), None)
         check(item, "no matching held item")
+        # Verify dependencies before releasing the hold in this transaction.
+        scan(root, state)
         state["held"].remove(item)
         state["queue"].insert(0, item)
         state.pop("issued", None)
         log(state, "resume", id=args.id)
-        return {"resumed": args.id}
     if op == "start":
         name = (root / args.document).resolve().relative_to(root).as_posix()
         check(
@@ -404,6 +405,8 @@ def execute(root, state, args):
         )
         state["issued"] = view["token"] if view else None
         result = dict(task=view)
+    elif op == "resume":
+        result = {"resumed": args.id}
     else:
         result = {"affected": delta}
     return dict(

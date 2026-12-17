@@ -124,3 +124,50 @@ class Protocol(unittest.TestCase):
         self.assertFalse(r[2]["result"]["prodoc"])
         self.assertIn("init", r[3]["error"]["message"])
         self.assertEqual(r[4]["error"]["code"], -32601)
+
+    def test_dirty_files_respect_external_dependencies(self):
+        facts = self.root.parent / "shared %20.txt"
+        facts.write_text("evidence", encoding="utf8")
+        self.file.write_text(
+            self.text.replace("Project_Knowledge.md", "../shared %20.txt"),
+            encoding="utf8",
+        )
+        external = self.root.parent / "example-aspice"
+        shared = [facts, external / "@.md", next(external.glob("SYS_2_*.md"))]
+
+        def request(path):
+            return ("prodoc/workflow", dict(command="scan", dirtyUris=[path.as_uri()]))
+
+        result = self.exchange(
+            self.init,
+            ("prodoc/workflow", {"command": "init"}),
+            request(self.root.parent / "unrelated.md"),
+            *(request(path) for path in shared),
+        )
+        self.assertEqual(result[2]["result"]["pending"], 0)
+        for path, answer in zip(shared, result[3:], strict=True):
+            self.assertIn(path.name, answer["error"]["message"])
+
+    def test_undo_and_dirty_open(self):
+        change = (
+            "textDocument/didChange",
+            dict(
+                textDocument=self.doc,
+                contentChanges=[{"text": self.text.replace("\n", "\r\n")}],
+            ),
+        )
+        result = self.exchange(
+            self.init,
+            ("prodoc/workflow", {"command": "init"}),
+            (
+                "textDocument/didOpen",
+                dict(textDocument=dict(self.doc, text=self.text + "draft")),
+            ),
+            ("prodoc/workflow", {"command": "scan"}),
+            ("prodoc/workflow", {"command": "history"}),
+            change,
+            ("prodoc/workflow", {"command": "scan"}),
+        )
+        self.assertIn("저장", result[3]["error"]["message"])
+        self.assertEqual(result[4]["result"][0]["event"], "init")
+        self.assertEqual(result[-1]["result"]["pending"], 0)

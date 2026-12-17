@@ -387,3 +387,33 @@ none
         self.assertTrue(refreshed["specs_changed"])
         self.assertNotEqual(refreshed["token"], task["token"])
         self.assertEqual(refreshed["id"], task["id"])
+
+    def test_resume_refreshes_knowledge_and_preserves_hold_on_failure(self):
+        self.flow("init")
+        self.amend("facts.md")
+        first = self.flow("next")["task"]
+        held = self.complete("review")
+        item = held["held"][0]["id"]
+        (self.root / "facts.md").unlink()
+        self.cli("workflow", ".", "resume", item, ok=False)
+        self.put("facts.md", "new decision\nlimit 17")
+        resumed = self.flow("resume", item)
+        self.assertEqual(resumed["pending"], 2)
+        self.assertEqual(resumed["held"], [])
+        task = self.flow("next")["task"]
+        self.assertEqual(task["id"], first["id"])
+        self.assertNotEqual(task["token"], first["token"])
+        self.assertNotEqual(task["knowledge"], first["knowledge"])
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            first["token"],
+            "--unchanged",
+            "--summary",
+            "old",
+            "--cite",
+            "facts.md#1",
+            ok=False,
+        )
+        self.complete("unchanged", "--cite", "facts.md#2")
