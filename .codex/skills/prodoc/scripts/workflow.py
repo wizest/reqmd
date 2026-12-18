@@ -100,12 +100,26 @@ def effective_records(ctx):
     }
 
 
+def binding_changes(old, ctx):
+    before = old.get("bindings", {})
+    after = ctx.get("bindings", {})
+    return {
+        section: {
+            "before": sorted(before.get(section, [])),
+            "after": sorted(after.get(section, [])),
+        }
+        for section in sorted(before.keys() | after.keys())
+        if set(before.get(section, [])) != set(after.get(section, []))
+    }
+
+
 def basis(ctx):
     # Ignore unrelated ledger edits for scheduling, but pin raw files in task tokens.
     if "bindings" not in ctx:
         return ctx
     return dict(
         {k: v for k, v in ctx.items() if k != "history_hashes"},
+        bindings={k: sorted(v) for k, v in ctx["bindings"].items()},
         knowledge={
             ref: {k: v["hash"] for k, v in f["records"].items()}
             if "records" in f
@@ -312,7 +326,7 @@ def finish_requirements(view, ctx):
         if "records" in f
     }
     required_ids = set(view["fact_delta"])
-    for ident in view["changed"]:
+    for ident in set(view["changed"]) | view["binding_delta"].keys():
         required_ids.update(ctx.get("bindings", {}).get(ident, []))
     mandatory = [
         f"{ref}#{n}"
@@ -330,7 +344,7 @@ def finish_requirements(view, ctx):
         modes=modes,
         required_files=required,
         min_citations=max(
-            len(required),
+            len(mandatory) + sum(ref not in allowed for ref in required),
             int(bool(files))
             if not view["source"] or view["changed"] or view["knowledge_delta"]
             else 0,
@@ -410,16 +424,24 @@ def task(root, state, item):
         for key in sorted(set(past) | set(now))
         if past.get(key, {}).get("hash") != now.get(key, {}).get("hash")
     }
-    detail["affected_sections"] = [
-        ident
-        for ident, keys in ctx.get("bindings", {}).items()
-        if set(keys) & detail["fact_delta"].keys()
-    ]
+    detail["binding_delta"] = binding_changes(old, ctx)
+    detail["affected_sections"] = sorted(
+        set(detail["binding_delta"])
+        | {
+            ident
+            for ident, keys in ctx.get("bindings", {}).items()
+            if set(keys) & detail["fact_delta"].keys()
+        }
+    )
     detail["retired_ids"] = [
         key for key, record in now.items() if record["status"] == "retired"
     ]
     detail["bindings"] = ctx.get("bindings", {})
     detail["finish_requirements"] = finish_requirements(detail, ctx)
+    if detail["binding_delta"]:
+        detail["guide"] += (
+            " 섹션별 binding_delta의 이전·현재 근거를 대조하고 연결을 바꾼 이유를 남기세요. 본문이 같아도 required_citations의 현재 줄을 모두 확인하세요."
+        )
     if "bindings" in ctx and not now:
         detail["guide"] += (
             " 현재 효력이 있는 지식이 없습니다. 승인 여부와 효력일을 확인한 뒤 보류하세요."
@@ -492,7 +514,16 @@ def finish(root, state, item, args):
                 f"invalid citation {cite}. Cite an effective bound ID from {rules['evidence_lines'][key]}",
             )
     absent = set(rules["required_citations"]) - set(args.cite)
-    check(not absent, f"repeat --cite for revised or changed IDs: {sorted(absent)}")
+    if absent:
+        missing_ids = {
+            cite: rules["evidence_lines"][cite.rpartition("#")[0]][
+                cite.rpartition("#")[2]
+            ]
+            for cite in sorted(absent)
+        }
+        raise ValueError(
+            f"repeat --cite · 누락된 현재 근거(경로#줄 → ID) {missing_ids}. binding_delta와 fact_delta를 확인하세요."
+        )
     cited = {c.rpartition("#")[0] for c in args.cite}
     missing = set(rules["required_files"]) - cited
     check(
@@ -540,6 +571,7 @@ def finish(root, state, item, args):
         knowledge=view["knowledge"],
         delta=view["knowledge_delta"],
         fact_delta=view["fact_delta"],
+        binding_delta=view["binding_delta"],
         bindings=ctx.get("bindings", {}),
         route_delta=view["route_delta"],
         specs=ctx["specs"],

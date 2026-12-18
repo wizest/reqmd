@@ -735,3 +735,69 @@ none
         task = self.flow("next")["task"]
         self.assertEqual(task["retired_ids"], ["K1"])
         self.assertEqual(task["finish_requirements"]["modes"], ["review"])
+
+    def test_swap_section_evidence_requires_both_current_lines(self):
+        self.ledger(dict(id="K1"), dict(id="K2"))
+        doc = (
+            (self.root / "A.md")
+            .read_text()
+            .replace("facts.md", "facts.knowledge.jsonl")
+            + "<!-- prodoc-evidence: K1 -->\n## [ALT](@) Other\n<!-- prodoc-evidence: K2 -->\n"
+        )
+        self.put("A.md", doc)
+        self.flow("init")
+        self.put(
+            "A.md", doc.replace("K1", "TMP").replace("K2", "K1").replace("TMP", "K2")
+        )
+        t = self.flow("next")["task"]
+        self.assertEqual(t["fact_delta"], {})
+        self.assertEqual(set(t["affected_sections"]), {"A_ID", "ALT"})
+        self.assertEqual(t["binding_delta"]["ALT"], {"before": ["K2"], "after": ["K1"]})
+        self.assertEqual(t["finish_requirements"]["min_citations"], 2)
+        error = self.cli(
+            "workflow",
+            ".",
+            "finish",
+            t["token"],
+            "--unchanged",
+            "--cite",
+            "facts.knowledge.jsonl#1",
+            "--summary",
+            "partial",
+            ok=False,
+        )
+        self.assertIn("facts.knowledge.jsonl#2", error)
+        self.assertIn("K2", error)
+        self.assertEqual(
+            self.complete(
+                "unchanged",
+                "--cite",
+                "facts.knowledge.jsonl#1",
+                "--cite",
+                "facts.knowledge.jsonl#2",
+            )["pending"],
+            0,
+        )
+        self.assertEqual(self.flow("history")[-1]["binding_delta"], t["binding_delta"])
+
+    def test_binding_order_and_duplicate(self):
+        self.ledger(dict(id="K1"), dict(id="K2"))
+        doc = (
+            (self.root / "A.md")
+            .read_text()
+            .replace("facts.md", "facts.knowledge.jsonl")
+        )
+        a, b = ["<!-- prodoc-evidence: " + k + " -->\n" for k in ("K1", "K2")]
+        self.put("A.md", doc + a + b)
+        self.flow("init")
+        self.put("A.md", doc + b + a)
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.put("A.md", doc + b + a + b)
+        problem = json.loads(self.cli("prodoc_lsp", "--inspect", "A.md", ok=False))[
+            "diagnostics"
+        ][0]
+        self.assertIn("K2 중복", problem["message"])
+        self.assertEqual(
+            problem["relatedInformation"][0]["location"]["range"]["start"]["line"],
+            len(doc.splitlines()),
+        )

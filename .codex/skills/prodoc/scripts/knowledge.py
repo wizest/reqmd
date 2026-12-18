@@ -117,6 +117,7 @@ def resolve_facts(path, lines, sections, data, rows, findings):
             )
     bindings = {s["id"]: [] for s in sections}
     links = []
+    first = {}
     for n, line in visible(lines):
         if not re.match(r"^\s*<!--\s*prodoc-evidence", line):
             continue
@@ -126,6 +127,16 @@ def resolve_facts(path, lines, sections, data, rows, findings):
         )
         key = match[1] if match else None
         if not section or key not in catalog or key in bindings[section]:
+            original = first.get((section, key))
+            reason = (
+                "주석 형식 오류"
+                if not match
+                else "요구사항 섹션 밖의 연결"
+                if not section
+                else f"{section}에서 {key} 중복 · 최초 {original}행"
+                if original
+                else f"{section}에서 {key}의 현행 이력 없음"
+            )
             findings.append(
                 issue(
                     path,
@@ -134,10 +145,18 @@ def resolve_facts(path, lines, sections, data, rows, findings):
                     "PD002",
                     "knowledge.binding",
                     line,
-                    "현재 효력이 있는 ID · " + ", ".join(sorted(catalog)),
+                    reason
+                    + " · 현재 승인 ID · "
+                    + ", ".join(
+                        sorted(
+                            k for k, v in catalog.items() if v["status"] == "approved"
+                        )
+                    ),
+                    [(path, original, "이 섹션의 최초 연결")] if original else [],
                 )
             )
             continue
+        first[section, key] = n
         bindings[section].append(key)
         links.append(dict(id=key, row=n - 1, section=section, **catalog[key]))
     if ledgers:

@@ -109,7 +109,9 @@ def inspect(path, text):
                 fact["row"],
                 fact["line"] - 1,
             )
-            info["links"][-1].update(status=fact["status"], version=fact["version"])
+            info["links"][-1].update(
+                status=fact["status"], version=fact["version"], section=fact["section"]
+            )
     for kind, refs in data["propagation_docs"].items():
         for ref in refs:
             link(
@@ -187,7 +189,7 @@ def edit_feature(method, info, text, pos):
         if link:
             tip = HELP.get(link["kind"], "산출물 기준 원문") + "\n" + link["uri"]
         if link and link["kind"] == "evidence":
-            tip += f" · {link['status']} v{link['version']} · {link['line'] + 1}행"
+            tip += f" · {link['section']} → {link['label']} · {link['status']} v{link['version']} · {link['line'] + 1}행"
         return {"contents": {"kind": "plaintext", "value": tip}} if tip else None
     raise KeyError(method)
 
