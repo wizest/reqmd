@@ -55,6 +55,11 @@ type Task = {
   retired_ids: string[];
   route_delta: Record<string, { added: string[]; removed: string[] }>;
   related_inputs: {
+    status: "current" | "stale" | "blocked";
+    reason: string;
+    uri?: string;
+    source_lines?: Record<string, [number, number]>;
+    input_sections: string[];
     id: number;
     source: string;
     direction: string;
@@ -65,6 +70,10 @@ type Task = {
 };
 type State = {
   pending: number;
+  drafts: Record<
+    string,
+    { id: number; source: string | null; direction: string }
+  >;
   issues: Record<
     string,
     {
@@ -257,6 +266,22 @@ class Session {
         label:
           "대기 " + this.state.pending + " · 보류 " + this.state.held.length,
       });
+    for (const [target, draft] of Object.entries(this.state?.drafts ?? {})) {
+      rows.push({
+        ...jump(
+          "초안 #" +
+            draft.id +
+            " · " +
+            (draft.source ?? "직접 검토") +
+            " → " +
+            target,
+          v.Uri.joinPath(this.folder.uri, target),
+          0,
+        ),
+        tooltip:
+          "이 초안은 해당 검토에서만 확정할 수 있습니다. 입력 오류를 복구하고 다음 검토에서 원래 번호를 확인하세요. 보류했다면 같은 번호로 재개하세요.",
+      });
+    }
     for (const [name, issue] of Object.entries(this.state?.issues ?? {}))
       rows.push({
         ...jump(
@@ -306,16 +331,35 @@ class Session {
         ...task.retired_ids.map((id) => ({
           label: "폐기 · " + id + " · 대체 근거 검토 필요",
         })),
-        ...task.related_inputs.map((i) => ({
-          label:
-            "같은 대상 #" +
+        ...task.related_inputs.map((i): Entry => {
+          const status = { current: "현행", stale: "만료", blocked: "차단" }[
+            i.status
+          ];
+          const label =
+            status +
+            " · 같은 대상 #" +
             i.id +
             " · " +
             i.source +
             " · " +
-            names[i.direction],
-          tooltip: i.summary,
-        })),
+            names[i.direction];
+          const tooltip =
+            i.reason +
+            " · " +
+            i.input_sections.join(", ") +
+            "\n" +
+            (i.status === "current"
+              ? i.summary
+              : "현재 검토의 근거로 사용하지 마세요. 원래 경로에서 재검토하세요.");
+          const children: Entry[] = [];
+          if (i.status === "current" && i.uri) {
+            for (const [id, [line]] of Object.entries(i.source_lines ?? {}))
+              children.push(jump(id, v.Uri.parse(i.uri), line - 1));
+          }
+          return children.length
+            ? { label, tooltip, children }
+            : { label, tooltip };
+        }),
         ...Object.entries(task.route_delta).flatMap(([direction, r]) => [
           ...r.added.map((t) => ({ label: names[direction] + " 추가 · " + t })),
           ...r.removed.map((t) => ({

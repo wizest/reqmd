@@ -15,3 +15,5 @@ Start the skill's prodoc_lsp.py with Python 3.10+ in isolated mode using -I -B. 
 - Publish diagnostics, definition, hover, completion, document symbols and document links use standard LSP coordinates. The inspector's start_line and end_line are one-based. Workflow, skill and editor must refer to the same root folder.
 
 For prodoc/workflow finish, review accepts optional replace (array of OLD=NEW strings). Resume and call next. Check replacement_pairs and replacement_ready. A confirmed changed decision requires confirmReplacement set to boolean true only for a current proposal. Downstream tasks expose source_replacements separately from input_sections.
+
+Workflow scan and next include drafts keyed by project-relative target, each with id, source and direction. In next, task.related_inputs carries status (current, stale or blocked), reason and revision. Only current inputs expose a file URI and one-based source_lines. Use those for navigation only. A peer revision change invalidates the decision token.

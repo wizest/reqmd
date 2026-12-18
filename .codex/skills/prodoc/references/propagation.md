@@ -74,3 +74,9 @@ Static validation cannot compare prior decisions. Run scan and check issues for 
 3. After independent review run resume ID and next. Check replacement_pairs and replacement_ready. If the proposal expired, review the new evidence and submit the mapping again. Never bypass a review-only mode.
 4. Require recorded authorization and verified safety constraints, exceptions, references and indexes. Only then finish with --changed --confirm-replacement, an approval reference in the summary and all required citations. Incoming work still needs --trace for each changed output.
 5. On the next hop inspect source_replacements for obsolete links. Use only current input_sections for --trace. History retains the former IDs. workflow.replacement errors preserve the pending item.
+
+## Multiple inputs and draft recovery
+
+Open next before editing. Check drafts[target].id against task.id. If A and C both propagate to B and the edit belongs to A, an unreadable A must never transfer that edit to C. Restore A, rerun next and check the task number. If held, resume the held ID. Continue independent work in the meantime. An unassigned draft with several possible inputs gets a direct review. Preserve the original incoming items.
+
+Read related_inputs.status. Compare current entries using their one-based source_lines. Ignore stale and blocked summaries. When any compared input changes, fetch next and reassess before finishing. Check the replacement proposal again too. Trace only this task's input_sections. Use review for unresolved conflicts.

@@ -23,7 +23,7 @@
   },
   "name": "prodoc",
   "displayName": "ProDoc • Programmable Documentation",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "문서 작성 기준과 최신 지식을 검사하고 추상화·구체화 작업을 이어갑니다.",
   "activationEvents": [
     "onLanguage:markdown"

@@ -139,6 +139,9 @@ exports.run = async () => {
   await s.workflow("resume", { id: migration.id });
   const retry = (await s.workflow("next")).task;
   assert(retry.replacement_ready);
+  assert(
+    s.rows().some((r) => r.label.startsWith("초안 #" + migration.id + " · ")),
+  );
   assert(s.rows().some((r) => r.label === "대응 재확인 · " + pair));
   await assert.rejects(
     s.workflow("finish", {
@@ -152,6 +155,7 @@ exports.run = async () => {
   await replaceText(original);
   const restored = (await s.workflow("next")).task;
   assert(!restored.replacement_ready);
+  assert(!s.rows().some((r) => r.label.startsWith("초안 #")));
   await s.workflow("finish", {
     token: restored.token,
     mode: "unchanged",

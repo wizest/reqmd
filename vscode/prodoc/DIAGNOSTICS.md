@@ -88,3 +88,7 @@ python .codex/skills/prodoc/scripts/workflow.py --json-errors reqmd/example-proj
 ## ID 이관
 
 PD004 workflow.replacement는 이전 ID 대응이 누락 또는 중복됐거나, 대상이 실제 변경된 ID가 아니거나, 유효한 대응안의 재확인이 빠진 경우입니다. 다음 검토에서 removed·changed와 replacement_pairs를 대조합니다. 보류 시에만 대응을 등록합니다. 재개 후 replacement_ready가 거짓이면 최신 근거로 다시 검토하세요. 대응 없는 삭제는 보류합니다.
+
+## 복수 입력과 workflow.stale
+
+현재 입력 문서를 편집하지 않아도 같은 대상으로 들어오는 다른 입력이 바뀌면 확인 요청이 만료됩니다. 지식·본문 변경 영향 검사에서 drafts와 issues를 확인하세요. 초안 번호와 원래 입력이 일치하는지 확인하고, 현행 입력만 비교한 뒤 새 결정을 기록합니다. 다른 입력의 ID로 초안을 대신 확정하지 마세요.

@@ -24,7 +24,7 @@ Use `python workflow.py --json-errors ROOT COMMAND` with the normal arguments. O
 
 - PD001 fixes the declaration first. PD002 checks the declared dependency, not just its spelling. PD003 requires one local [ID](@) heading outside code fences matching the index anchor. Related locations are in --inspect.
 - For workflow.history find the first mismatching ID and version. Restore the approved original from history, then run scan and next. Never detach a ledger or reset state to clear the failure. For knowledge.ledger a retirement requires a previous approved decision.
-- For workflow.stale or workflow.mode run next again. Check the task ID, draft, input, changed knowledge and criterion versions. Never reuse an old decision by swapping tokens.
+- For workflow.stale or workflow.mode run next again. If an input failed, use scan to locate issues and drafts. Restore the original dependency before continuing that draft. Check the task ID, draft, input, changed knowledge and criterion versions. Never reuse an old decision by swapping tokens.
 - For workflow.citation or workflow.trace use the current finish_requirements below. For workflow.unsaved save the actual changed files including external dependencies. For workflow.baseline check the project root and backups first. Never reset state to clear an error.
 - Keep the editor and CLI on the same root with a single writer. When resume fails retain the held ID, repair its evidence and retry that ID.
 
@@ -39,7 +39,7 @@ Use `python workflow.py --json-errors ROOT COMMAND` with the normal arguments. O
 
 1. Read issues. Report blocked documents and continue only with the task returned by next. If next fails, scan to list all issues. Never call the project complete while issues, pending or held remain.
 2. Read binding_delta before and after for each affected section, even when fact_delta is empty. Compare bindings and affected_sections. Explain removed links. Cite all current IDs for each reassigned section. Use unchanged for a binding-only edit. Open the actual effective lines. Also check knowledge_delta for ordinary files. Use references/schema.md for .knowledge.jsonl. A retired ID, contradictory facts or missing approval means review. Never approve your own inference.
-3. Compare related_inputs for the same target. Keep each path separate. If an earlier edit is awaiting self review, resolve it first. Never assign a mixed draft to an incoming source. Check route_delta for retroactive gaps and obsolete links even if the body is unchanged.
+3. Check drafts for the original task ID before editing. Only compare current entries in related_inputs. Never use stale or blocked summaries as evidence. Only input_sections of this task may appear on the left of --trace. Keep each path separate. If an earlier edit is awaiting self review, resolve it first. Never assign a mixed draft to an incoming source. Check route_delta for retroactive gaps and obsolete links even if the body is unchanged.
 4. Compare added and removed with the old IDs. For verified rename, split or merge use --review with repeated --replace OLD=NEW and note affected index entries. See references/propagation.md. Leave unmapped deletion on hold. Check source_replacements for obsolete references. Do not infer a replacement from similar names.
 5. For upstream preserve safety constraints, exceptions and common external intent. For downstream stop at the target responsibility once conditions, response and verification are covered. Never average incompatible constraints.
 
