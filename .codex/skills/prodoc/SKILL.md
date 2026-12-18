@@ -40,12 +40,12 @@ Use `python workflow.py --json-errors ROOT COMMAND` with the normal arguments. O
 1. Read issues. Report blocked documents and continue only with the task returned by next. If next fails, scan to list all issues. Never call the project complete while issues, pending or held remain.
 2. Read binding_delta before and after for each affected section, even when fact_delta is empty. Compare bindings and affected_sections. Explain removed links. Cite all current IDs for each reassigned section. Use unchanged for a binding-only edit. Open the actual effective lines. Also check knowledge_delta for ordinary files. Use references/schema.md for .knowledge.jsonl. A retired ID, contradictory facts or missing approval means review. Never approve your own inference.
 3. Compare related_inputs for the same target. Keep each path separate. If an earlier edit is awaiting self review, resolve it first. Never assign a mixed draft to an incoming source. Check route_delta for retroactive gaps and obsolete links even if the body is unchanged.
-4. Compare added and removed with the old IDs. For deletion, rename, split or merge record old-to-new mappings and affected index entries in the review summary. Do not infer a replacement from similar names.
+4. Compare added and removed with the old IDs. For verified rename, split or merge use --review with repeated --replace OLD=NEW and note affected index entries. See references/propagation.md. Leave unmapped deletion on hold. Check source_replacements for obsolete references. Do not infer a replacement from similar names.
 5. For upstream preserve safety constraints, exceptions and common external intent. For downstream stop at the target responsibility once conditions, response and verification are covered. Never average incompatible constraints.
 
 ## Before finish
 
-Read task.finish_requirements from the latest next result. Choose only a listed mode. If only review is available, hold the item and explain the unmapped edits. For changed or unchanged:
+After resume read replacement_pairs. Only use --confirm-replacement with --changed when replacement_ready is true and independent approval, constraints, references and indexes have been checked. Never approve your own proposal. Read task.finish_requirements from the latest next result. Choose only a listed mode. If only review is available, hold the item and explain the unmapped edits. For changed or unchanged:
 
 - Read and cite every required_citations line. In a ledger only evidence_lines are valid. Never cite an older version, proposal or future line. For unchanged give a specific reason and cite current evidence when declared. A verified trace can replace the citation only for unchanged incoming work without a knowledge delta.
 - Check min_citations and cite each required_files entry. citation_lines gives inclusive bounds for --cite "path#line". Select lines that support the decision. Do not guess a line from the bounds.

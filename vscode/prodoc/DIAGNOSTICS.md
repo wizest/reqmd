@@ -84,3 +84,7 @@ python .codex/skills/prodoc/scripts/workflow.py --json-errors reqmd/example-proj
 
 - PD002 knowledge.ledger는 원장 자체의 오류입니다. 폐기 대상이 없으면 직전 확정 버전을 확인하세요. proposed는 승인으로 인정되지 않습니다.
 - PD004 workflow.history는 검토 기준선과의 불일치입니다. 예를 들어 원장 두 개 중 하나를 분리하고 나머지 K1 v1을 덮어쓰면 K1 v1 내용 변경으로 표시됩니다. 승인 원본을 복원한 다음 정정을 새 버전으로 추가하고 영향 검사를 반복합니다.
+
+## ID 이관
+
+PD004 workflow.replacement는 이전 ID 대응이 누락 또는 중복됐거나, 대상이 실제 변경된 ID가 아니거나, 유효한 대응안의 재확인이 빠진 경우입니다. 다음 검토에서 removed·changed와 replacement_pairs를 대조합니다. 보류 시에만 대응을 등록합니다. 재개 후 replacement_ready가 거짓이면 최신 근거로 다시 검토하세요. 대응 없는 삭제는 보류합니다.

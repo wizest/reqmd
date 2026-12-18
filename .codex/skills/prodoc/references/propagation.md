@@ -66,3 +66,11 @@ This standalone report checks structure. It never advances the persisted queue.
 ## Recover a ledger mismatch
 
 Static validation cannot compare prior decisions. Run scan and check issues for workflow.history, including the input document. Compare the named ID and first mismatching version with the approved original. Restore that prefix before appending new decisions. Reconnecting a ledger checks its earlier history. Keep the database and pending item intact. Run scan and next again, then compare the task ID and evidence before finishing. If the original cannot be established, report the blocked ID and continue independent work.
+
+## Recover removed IDs
+
+1. Compare removed IDs with the original text, decisions and trace history. Only map to actual changed IDs in the same document. Never deduce intent from order. If no replacement exists, hold without a mapping.
+2. For a split use `finish TOKEN --review --replace OLD=LEFT --replace OLD=RIGHT --summary "awaiting constraint and index check"`. For a merge use `--replace LEFT=NEW --replace RIGHT=NEW`. Cover every removed ID. No duplicate pairs. Plain review clears a prior proposal.
+3. After independent review run resume ID and next. Check replacement_pairs and replacement_ready. If the proposal expired, review the new evidence and submit the mapping again. Never bypass a review-only mode.
+4. Require recorded authorization and verified safety constraints, exceptions, references and indexes. Only then finish with --changed --confirm-replacement, an approval reference in the summary and all required citations. Incoming work still needs --trace for each changed output.
+5. On the next hop inspect source_replacements for obsolete links. Use only current input_sections for --trace. History retains the former IDs. workflow.replacement errors preserve the pending item.

@@ -244,3 +244,6 @@
 - 완료 2026-12-18T19:05:37Z. A_ID를 LEFT·RIGHT로 나눈 뒤 보류·재개해도 review만 가능했다. workflow.py, diagnostics.py, prodoc_lsp.py에서 실제 변경 ID 대응 검증, 보류와 별도 확인, 근거 변경 시 만료 및 다음 경로에 이관 정보 전달을 구현했다. tests/test_prodoc.py에서 분할 전파·병합 만료 및 복구·단순 삭제 차단 3건 통과.
 ## 36. ProDoc 0.2.3 편집기와 사용자 지침
 - 시작 2026-12-18T19:05:37Z. VS Code 대응 입력·확인, 사양·예제·스킬 및 실제 패키지를 검증한다.
+- 완료 2026-12-18T19:07:23Z. README와 사양서의 ID 분할·병합 예제, SKILL.md 및 references/propagation.md, vscode/prodoc의 매니페스트·확장·호스트 검사·README·DEVELOPMENT·DIAGNOSTICS를 갱신했다. 입력 문서의 이관 정보와 현재 문서의 대응을 분리해 표시한다.
+- 회귀 103건(91.480초), Markdown 70개, ProDoc 10개, Ruff·Prettier·TypeScript 통과. Linux VS Code 단일·다중 폴더 및 단독 파일에서 실행 성공. 호스트에서 대응 등록·재개·트리 표시·확인 누락 거부·원복 확인. 0.2.2 작업 재개, VSIX 17개 파일 압축 검사와 스킬 스크립트 대조, 패키지 신규 3건 통과. SHA-256 175fdbd42ad4798640935db319dc8e1dabb9bd36c9bfdc155a2773c7dc723fdb.
+- 단순 삭제는 보류하며 승인 진위와 제약 보존, 기존 색인 갱신은 담당자가 확인한다. Windows 실기, 입력창 수동 조작, 실제 30B 성능은 미검증이다. 다음 회차는 여러 문서에서 동시에 유입된 전파와 오래된 입력의 재개를 점검한다. 원격 푸시·배포 없음.

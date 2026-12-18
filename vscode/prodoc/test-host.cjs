@@ -115,6 +115,49 @@ exports.run = async () => {
     cite: ["Project_Knowledge.md#1"],
   });
   assert.equal(done.pending, 0);
+  const original = doc.getText();
+  const oldId = "SYS_REQ_NORMAL_BRAKING_PRESERVATION";
+  const replaceText = async (value) => {
+    await editor.edit((b) =>
+      b.replace(
+        new v.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
+        value,
+      ),
+    );
+    await doc.save();
+  };
+  await replaceText(original.replace("[" + oldId + "](@)", "[TEMP_SPLIT](@)"));
+  const migration = (await s.workflow("next")).task;
+  assert.deepEqual(migration.removed, [oldId]);
+  const pair = oldId + "=TEMP_SPLIT";
+  await s.workflow("finish", {
+    token: migration.token,
+    mode: "review",
+    replace: [pair],
+    summary: "색인 확인 대기",
+  });
+  await s.workflow("resume", { id: migration.id });
+  const retry = (await s.workflow("next")).task;
+  assert(retry.replacement_ready);
+  assert(s.rows().some((r) => r.label === "대응 재확인 · " + pair));
+  await assert.rejects(
+    s.workflow("finish", {
+      token: retry.token,
+      mode: "changed",
+      summary: "확인 누락",
+      cite: ["Project_Knowledge.md#1"],
+    }),
+    /workflow.replacement/,
+  );
+  await replaceText(original);
+  const restored = (await s.workflow("next")).task;
+  assert(!restored.replacement_ready);
+  await s.workflow("finish", {
+    token: restored.token,
+    mode: "unchanged",
+    summary: "원본 복구",
+    cite: ["Project_Knowledge.md#1"],
+  });
   const k = v.Uri.joinPath(folder.uri, "Project_Knowledge.md");
   await v.workspace.fs.writeFile(k, Buffer.from("지식 변경\n"));
   const scan = await s.workflow("scan");

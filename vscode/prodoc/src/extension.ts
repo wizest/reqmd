@@ -34,6 +34,12 @@ type Task = {
   summary: string;
   guide: string;
   changed: string[];
+  removed: string[];
+  source_current: boolean;
+  outside_changed: boolean;
+  replacement_ready: boolean;
+  replacement_pairs: string[];
+  source_replacements: string[];
   input_sections: string[];
   finish_requirements: {
     modes: string[];
@@ -278,6 +284,15 @@ class Session {
         ),
         { label: task.summary, tooltip: task.guide },
         { label: task.guide, tooltip: task.guide },
+        ...task.removed.map((id) => ({ label: "사라진 ID · " + id })),
+        ...task.replacement_pairs.map((pair) => ({
+          label:
+            (task.replacement_ready ? "대응 재확인 · " : "만료된 대응 · ") +
+            pair,
+        })),
+        ...task.source_replacements.map((pair) => ({
+          label: "입력 문서 ID 이관 · " + pair,
+        })),
         ...task.affected_sections.map((id) => ({
           label: task.binding_delta[id]
             ? "근거 교체 · " +
@@ -425,6 +440,59 @@ async function finish(s: Session) {
   });
   if (!summary) return;
   const params: any = { mode, summary, token: task.token };
+  if (
+    mode === "review" &&
+    task.removed.length &&
+    task.changed.length &&
+    task.source_current &&
+    !task.outside_changed
+  ) {
+    const pairs = await v.window.showInputBox({
+      title: "ID 이관 보류 · 대응 미확정 시 비워 두세요",
+      prompt:
+        "이전ID=현재ID를 쉼표로 구분 · 이전 " +
+        task.removed.join(", ") +
+        " · 변경 " +
+        task.changed.join(", "),
+      validateInput(value) {
+        if (!value.trim()) return;
+        const seen = new Set<string>(),
+          covered = new Set<string>();
+        for (const entry of value.split(",")) {
+          const pair = entry.trim(),
+            [old, current, ...extra] = pair.split("=");
+          if (
+            extra.length ||
+            !task.removed.includes(old) ||
+            !task.changed.includes(current) ||
+            seen.has(pair)
+          )
+            return "누락·중복 또는 잘못된 대응 · " + pair;
+          seen.add(pair);
+          covered.add(old);
+        }
+        const missing = task.removed.filter((id) => !covered.has(id));
+        return missing.length
+          ? "이전 ID 대응 누락 · " + missing.join(", ")
+          : undefined;
+      },
+    });
+    if (pairs === undefined) return;
+    params.replace = pairs.trim() ? pairs.split(",").map((v) => v.trim()) : [];
+  }
+  if (mode === "changed" && task.replacement_ready) {
+    const confirm = await v.window.showWarningMessage(
+      "ID 이관 · " + task.replacement_pairs.join(", "),
+      {
+        modal: true,
+        detail:
+          "기존 제약·안전 조건, 승인 근거, 색인과 참조 갱신을 모두 확인했을 때만 확정하세요.",
+      },
+      "이관 확인",
+    );
+    if (confirm !== "이관 확인") return;
+    params.confirmReplacement = true;
+  }
   if (mode === "changed" || mode === "unchanged") {
     const paths = Object.keys(rules.citation_lines);
     if (paths.length) {
