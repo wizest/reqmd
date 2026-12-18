@@ -235,3 +235,6 @@
 - 완료 2026-12-18T17:06:59Z. 두 원장 중 하나를 제거하면서 다른 원장의 v1을 수정해도 issues가 비었고 최초 폐기도 유효했다. workflow.py는 ID별 원장과 해제한 이력 해시를 보존한다. knowledge.py에서 선행 승인 없는 폐기를 막고 diagnostics.py에 workflow.history 복구 지침을 추가했다. tests/test_prodoc.py 신규 3건 통과. 재연결 테스트에 남은 근거 인용을 추가했다. 전체 회귀 진행 중.
 ## 34. ProDoc 0.2.2 편집기 및 배포용 파일
 - 시작 2026-12-18T17:06:59Z. 사양·예제·스킬과 VS Code에서 이력 손상 위치와 복구 순서를 맞추고 최종 패키지를 검증한다.
+- 완료 2026-12-18T17:08:03Z. 사양서와 폐기 예제, README, SKILL.md 및 references 두 파일, vscode/prodoc의 README·DIAGNOSTICS·매니페스트·확장·호스트 테스트를 동기화했다. 기존 독립 ReqMd 구현은 유지했다.
+- 전체 100건(63.543초), Markdown 70개, ProDoc 10개, Ruff·Prettier·TypeScript 통과. Linux VS Code 단일·다중 폴더와 단독 파일 통과. 첫 폐기 진단과 복원 후 해제 확인. VSIX 17개 파일 압축 검사, Python 원본 대조, 신규 3건과 사양 예제 실행, 0.2.1 작업 재개·전파 통과. VSIX SHA-256 ca4b6df44f45883fc9fd6b94d3f4b9acbff6a9b4f930c10595a7633e8e81302c.
+- 과거에 이미 분리해 보존 기록이 없는 원장은 소급 복원할 수 없다. 실제 승인 진위·Windows 실기·30B 수행률은 미검증이다. 다음 회차는 ID 분할·병합과 전파 경로의 검토 재개를 우선한다. 원격 푸시·배포 없음.

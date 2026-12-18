@@ -23,6 +23,7 @@ Run `python -I -B prodoc_lsp.py --diagnose FILE`. This uses the editor's inspect
 Use `python workflow.py --json-errors ROOT COMMAND` with the normal arguments. On exit 1 read error.rule and error.steps. Check a returned file before retrying a project operation.
 
 - PD001 fixes the declaration first. PD002 checks the declared dependency, not just its spelling. PD003 requires one local [ID](@) heading outside code fences matching the index anchor. Related locations are in --inspect.
+- For workflow.history find the first mismatching ID and version. Restore the approved original from history, then run scan and next. Never detach a ledger or reset state to clear the failure. For knowledge.ledger a retirement requires a previous approved decision.
 - For workflow.stale or workflow.mode run next again. Check the task ID, draft, input, changed knowledge and criterion versions. Never reuse an old decision by swapping tokens.
 - For workflow.citation or workflow.trace use the current finish_requirements below. For workflow.unsaved save the actual changed files including external dependencies. For workflow.baseline check the project root and backups first. Never reset state to clear an error.
 - Keep the editor and CLI on the same root with a single writer. When resume fails retain the held ID, repair its evidence and retry that ID.

@@ -220,5 +220,21 @@ exports.run = async () => {
   );
   assert((await s.workflow("scan")).issues["System_Requirements.md"]);
   assert(s.rows().some((r) => r.label.includes("검토 차단")));
+  await v.workspace.fs.writeFile(
+    ledger,
+    Buffer.from(JSON.stringify({ ...fact, status: "retired" })),
+  );
+  await until(() =>
+    v.languages
+      .getDiagnostics(uri)
+      .some(
+        (d) => d.source === "ProDoc" && d.message.includes("폐기 대상 없음"),
+      ),
+  );
+  await v.workspace.fs.writeFile(ledger, Buffer.from(JSON.stringify(fact)));
+  await until(
+    () => !v.languages.getDiagnostics(uri).some((d) => d.source === "ProDoc"),
+  );
+  assert(!(await s.workflow("scan")).issues["System_Requirements.md"]);
   console.log("PRODOC HOST OK");
 };

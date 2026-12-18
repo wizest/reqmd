@@ -79,3 +79,8 @@ python .codex/skills/prodoc/scripts/workflow.py --json-errors reqmd/example-proj
 | `workflow.project` | 프로젝트 파일 또는 검토 상태를 확인할 수 없습니다 | 읽을 수 있는 프로젝트 문서와 해당 프로젝트의 검토 상태 |
 | `workflow.request` | 요청을 처리할 수 없습니다 | 지원하는 명령과 해당 명령에 필요한 입력값 |
 | `python.start` | 확장이 언어 서버를 시작하지 못함 | Python 3.10 이상과 prodoc.pythonPath 실행 경로 |
+
+## 원장 오류 구분
+
+- PD002 knowledge.ledger는 원장 자체의 오류입니다. 폐기 대상이 없으면 직전 확정 버전을 확인하세요. proposed는 승인으로 인정되지 않습니다.
+- PD004 workflow.history는 검토 기준선과의 불일치입니다. 예를 들어 원장 두 개 중 하나를 분리하고 나머지 K1 v1을 덮어쓰면 K1 v1 내용 변경으로 표시됩니다. 승인 원본을 복원한 다음 정정을 새 버전으로 추가하고 영향 검사를 반복합니다.

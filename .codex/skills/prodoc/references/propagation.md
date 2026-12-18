@@ -62,3 +62,7 @@ none
 ```
 
 This standalone report checks structure. It never advances the persisted queue.
+
+## Recover a ledger mismatch
+
+Static validation cannot compare prior decisions. Run scan and check issues for workflow.history, including the input document. Compare the named ID and first mismatching version with the approved original. Restore that prefix before appending new decisions. Reconnecting a ledger checks its earlier history. Keep the database and pending item intact. Run scan and next again, then compare the task ID and evidence before finishing. If the original cannot be established, report the blocked ID and continue independent work.

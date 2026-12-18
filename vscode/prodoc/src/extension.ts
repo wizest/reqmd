@@ -59,7 +59,17 @@ type Task = {
 };
 type State = {
   pending: number;
-  issues: Record<string, { title: string; actual: string; steps: string[] }>;
+  issues: Record<
+    string,
+    {
+      rule: string;
+      title: string;
+      actual: string;
+      steps: string[];
+      stopIf: string;
+      verify: string;
+    }
+  >;
   held: { id: number; target: string; review: string }[];
   task?: Task | null;
 };
@@ -244,11 +254,20 @@ class Session {
     for (const [name, issue] of Object.entries(this.state?.issues ?? {}))
       rows.push({
         ...jump(
-          "검토 차단 · " + name + " · " + issue.title,
+          "검토 차단 · " +
+            name +
+            " · " +
+            (issue.rule === "workflow.history" ? issue.actual : issue.title),
           v.Uri.joinPath(this.folder.uri, name),
           0,
         ),
-        tooltip: [issue.actual, ...issue.steps].join("\n"),
+        tooltip: [
+          issue.title,
+          issue.actual,
+          ...issue.steps,
+          issue.stopIf,
+          issue.verify,
+        ].join("\n"),
       });
     if (task) {
       rows.push(
