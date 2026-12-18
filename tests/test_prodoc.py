@@ -624,3 +624,101 @@ none
             ok=False,
         )
         self.complete("unchanged", "--cite", "facts.md#1")
+
+    def ledger(self, *rows):
+        self.put(
+            "facts.knowledge.jsonl",
+            "".join(
+                json.dumps(
+                    dict(
+                        scope="brakes",
+                        authority="owner",
+                        source="signed",
+                        effective="2020-01-01",
+                        status="approved",
+                        version=1,
+                        text="limit",
+                    )
+                    | r
+                )
+                + "\n"
+                for r in rows
+            ),
+        )
+
+    def bind(self):
+        for name, key in (("A.md", "K1"), ("B.md", "K2")):
+            self.put(
+                name,
+                (self.root / name)
+                .read_text()
+                .replace("facts.md", "facts.knowledge.jsonl")
+                + f"<!-- prodoc-evidence: {key} -->\n",
+            )
+        self.ledger(dict(id="K1"), dict(id="K2"))
+        self.flow("init")
+
+    def test_ledger_effective_subset_and_citations(self):
+        self.bind()
+        base = [dict(id="K1"), dict(id="K2")]
+        self.ledger(
+            *base,
+            dict(id="K1", version=2, status="proposed"),
+            dict(id="K2", version=2, effective="2999-01-01"),
+        )
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.ledger(*base, dict(id="K1", version=2, text="updated"))
+        item = self.flow("next")
+        self.assertEqual(item["pending"], 1)
+        task = item["task"]
+        self.assertEqual(task["affected_sections"], ["A_ID"])
+        self.assertEqual(task["fact_delta"]["K1"]["after"]["version"], 2)
+        self.assertEqual(
+            task["finish_requirements"]["required_citations"],
+            ["facts.knowledge.jsonl#3"],
+        )
+        for n in [1, 2]:
+            self.cli(
+                "workflow",
+                ".",
+                "finish",
+                task["token"],
+                "--unchanged",
+                "--summary",
+                "reason",
+                "--cite",
+                f"facts.knowledge.jsonl#{n}",
+                ok=False,
+            )
+        self.complete("unchanged", "--cite", "facts.knowledge.jsonl#3")
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.ledger(*base)
+        self.assertIn("A.md", self.flow("scan")["issues"])
+
+    def test_ledger_conflict_retirement_and_diagnostic(self):
+        self.bind()
+        base = [dict(id="K1"), dict(id="K2")]
+        self.ledger(*base, dict(id="K1", version=2, authority="other"))
+        result = json.loads(self.cli("prodoc_lsp", "--diagnose", "A.md", ok=False))
+        self.assertEqual(result["first"]["rule"], "knowledge.ledger")
+        self.ledger(*base, dict(id="K1", version=2, status="retired"))
+        task = self.flow("next")["task"]
+        self.assertEqual(task["retired_ids"], ["K1"])
+        self.assertEqual(task["finish_requirements"]["modes"], ["review"])
+        self.assertEqual(self.complete("review")["held"][0]["target"], "A.md")
+        self.put("A.md", (self.root / "A.md").read_text().replace("K1", "K3"))
+        result = json.loads(self.cli("prodoc_lsp", "--diagnose", "A.md", ok=False))
+        self.assertEqual(result["first"]["rule"], "knowledge.binding")
+        self.cli("validate_prodoc", "A.md", ok=False)
+
+    def test_binding_only_change_does_not_propagate(self):
+        self.bind()
+        doc = (self.root / "A.md").read_text()
+        self.put("A.md", doc.replace("K1", "K2"))
+        task = self.flow("next")["task"]
+        self.assertEqual(task["changed"], [])
+        self.assertEqual(task["bindings"], {"A_ID": ["K2"]})
+        self.assertEqual(
+            self.complete("unchanged", "--cite", "facts.knowledge.jsonl#2")["pending"],
+            0,
+        )

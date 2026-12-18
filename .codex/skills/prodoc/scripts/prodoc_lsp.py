@@ -25,6 +25,7 @@ import workflow
 
 HELP = {
     "requirement_specs": "작성 기준입니다. 색인 경로 아래에 문서가 충족할 실제 요구사항 ID를 나열하세요.",
+    "evidence": "지식 ID · F12로 최신 승인 또는 폐기 이력을 확인하세요. 폐기된 사실로 요구사항을 정당화할 수 없습니다.",
     "knowledge_files": "현재 유효한 지식의 출처입니다. 변경 후 scan으로 영향받는 문서를 확인하세요.",
     "propagation_docs": "본문 섹션이 바뀔 때만 방향별로 다음 검토 대상을 등록합니다.",
     **workflow.GUIDE,
@@ -98,6 +99,17 @@ def inspect(path, text):
             (path.parent / ref).resolve(),
             rows["knowledge_files", ref],
         )
+    if "evidence" in data:
+        info["evidence"] = data["evidence"]
+        for fact in data["evidence"]["links"]:
+            link(
+                "evidence",
+                fact["id"],
+                (path.parent / fact["file"]).resolve(),
+                fact["row"],
+                fact["line"] - 1,
+            )
+            info["links"][-1].update(status=fact["status"], version=fact["version"])
     for kind, refs in data["propagation_docs"].items():
         for ref in refs:
             link(
@@ -144,7 +156,13 @@ def edit_feature(method, info, text, pos):
     if (
         not info["prodoc"]
         or n >= len(lines)
-        or n >= (frontmatter_end(lines) or len(lines))
+        or (
+            n >= (frontmatter_end(lines) or len(lines))
+            and not any(
+                entry["kind"] == "evidence" and entry["range"]["start"]["line"] == n
+                for entry in info["links"]
+            )
+        )
     ):
         return None
     link = next(
@@ -168,6 +186,8 @@ def edit_feature(method, info, text, pos):
         tip = HELP.get(lines[n].strip().rstrip(":"))
         if link:
             tip = HELP.get(link["kind"], "산출물 기준 원문") + "\n" + link["uri"]
+        if link and link["kind"] == "evidence":
+            tip += f" · {link['status']} v{link['version']} · {link['line'] + 1}행"
         return {"contents": {"kind": "plaintext", "value": tip}} if tip else None
     raise KeyError(method)
 

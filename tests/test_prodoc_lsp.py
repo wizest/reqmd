@@ -237,3 +237,40 @@ for drive in ("C:","c%3A","C%3a"):
         self.assertEqual(d["data"]["line"], 5)
         self.assertIn("SYS_2_BP_1", d["data"]["candidates"])
         self.assertEqual(r[3]["error"]["data"]["rule"], "workflow.unsaved")
+
+    def test_ledger_definition_and_hover(self):
+        ledger = self.root / "facts.knowledge.jsonl"
+        row = dict(
+            id="K1",
+            version=1,
+            scope="car",
+            authority="team",
+            source="decision",
+            text="limit",
+            status="approved",
+            effective="2020-01-01",
+        )
+        ledger.write_text(json.dumps(row) + "\n" + json.dumps(dict(row, version=2)))
+        text = self.text.replace(
+            "    - Project_Knowledge.md", "    - facts.knowledge.jsonl"
+        )
+        text = text.replace(
+            "support is unavailable,",
+            "support is unavailable,\n<!-- prodoc-evidence: K1 -->\n",
+        )
+        at = dict(
+            textDocument=self.doc,
+            position=dict(
+                line=text.splitlines().index("<!-- prodoc-evidence: K1 -->"),
+                character=23,
+            ),
+        )
+        result = self.exchange(
+            self.init,
+            ("textDocument/didOpen", dict(textDocument=dict(self.doc, text=text))),
+            ("textDocument/definition", at),
+            ("textDocument/hover", at),
+        )
+        self.assertEqual(result[2]["result"]["uri"], ledger.as_uri())
+        self.assertEqual(result[2]["result"]["range"]["start"]["line"], 1)
+        self.assertIn("approved v2", result[3]["result"]["contents"]["value"])

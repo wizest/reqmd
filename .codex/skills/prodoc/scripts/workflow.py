@@ -13,6 +13,7 @@ from pathlib import Path
 from extract_sections import extract, frontmatter_end, read_text, visible
 from diagnostics import Blocked, failure, render
 from validate_prodoc import analyze, candidate
+from knowledge import MARK
 
 GUIDE = {
     "self": "최신 근거와 현재 본문을 대조하세요. 적용 범위와 효력을 확인하고 충돌·근거 부족은 review에 남기세요.",
@@ -39,6 +40,9 @@ def body(path):
     offset = frontmatter_end(lines)
     # A lone trailing space in ordinary prose is not a Markdown hard break.
     for n, line in visible(lines, offset):
+        if MARK.fullmatch(line):
+            lines[n - 1] = None
+            continue
         if (
             line.endswith(" ")
             and not line.endswith(("  ", "\\ ", "\t "))
@@ -48,7 +52,7 @@ def body(path):
     rest = lines[offset:]
     for s in extract(path):
         start, end = s["start_line"] - 1, s["end_line"]
-        sections[s["id"]] = digest(lines[start:end])
+        sections[s["id"]] = digest([x for x in lines[start:end] if x is not None])
         rest[start - offset : end - offset] = [None] * (end - start)
     return {"sections": sections, "outside": digest([x for x in rest if x is not None])}
 
@@ -66,11 +70,41 @@ def context(path):
         except UnicodeDecodeError:
             lines = None
         facts[name] = {"sha256": hashlib.sha256(raw).hexdigest(), "lines": lines}
+    if "evidence" in data:
+        for ref, sha in data["evidence"]["ledgers"].items():
+            check(
+                sha == facts[ref]["sha256"],
+                "files changed while reading evidence. Run next",
+            )
+            facts[ref]["records"] = {
+                key: value
+                for key, value in data["evidence"]["facts"].items()
+                if value["file"] == ref
+            }
     specs = {
         c.ref + "#" + c.ident: [c.name, c.source_line, digest(c.content)]
         for c in criteria
     }
-    return {"knowledge": facts, "specs": specs, "routes": data["propagation_docs"]}
+    result = {"knowledge": facts, "specs": specs, "routes": data["propagation_docs"]}
+    if "evidence" in data:
+        result["history_hashes"] = data["evidence"]["history"]
+        result["bindings"] = data["evidence"]["bindings"]
+    return result
+
+
+def basis(ctx):
+    # Ignore unrelated ledger edits for scheduling, but pin raw files in task tokens.
+    if "bindings" not in ctx:
+        return ctx
+    return dict(
+        {k: v for k, v in ctx.items() if k != "history_hashes"},
+        knowledge={
+            ref: {k: v["hash"] for k, v in f["records"].items()}
+            if "records" in f
+            else f
+            for ref, f in ctx["knowledge"].items()
+        },
+    )
 
 
 def changes(old, new):
@@ -80,6 +114,16 @@ def changes(old, new):
         if before == after:
             continue
         entry = {"before": before.get("sha256"), "after": after.get("sha256")}
+        if "records" in before and "records" in after:
+            a, b = before["records"], after["records"]
+            ids = [
+                k
+                for k in sorted(set(a) | set(b))
+                if a.get(k, {}).get("hash") != b.get(k, {}).get("hash")
+            ]
+            if not ids:
+                continue
+            entry["ids"] = ids
         if before.get("lines", []) is not None and after.get("lines", []) is not None:
             matcher = SequenceMatcher(
                 None, before.get("lines", []), after.get("lines", []), autojunk=False
@@ -124,7 +168,7 @@ def enqueue(state, target, summary, parent=None, direction="self", inputs=None):
         return
     seq = state["serial"] + 1
     run = parent["run"] if parent else seq
-    key = digest([run, target, source, direction, inputs, summary])
+    key = digest([run, path, target, source, direction, inputs, summary])
     if key in state["seen"]:
         log(state, "repeated", target=target, run=run)
         return
@@ -149,6 +193,17 @@ def dependencies(item):
     return {item["target"], item["source"]} - {None}
 
 
+def preserve_history(old, ctx):
+    if old.get("history_hashes") and all(
+        ref in ctx["knowledge"] for ref, f in old["knowledge"].items() if "records" in f
+    ):
+        for key, chain in old["history_hashes"].items():
+            check(
+                ctx.get("history_hashes", {}).get(key, [])[: len(chain)] == chain,
+                f"지식 {key}의 승인 이력 변경 또는 삭제 · 기존 {len(chain)}개 버전을 복구하고 다음 순번으로 승인 또는 폐기 기록을 추가하세요.",
+            )
+
+
 def scan(root, state, initial=False):
     affected, errors = {}, {}
     found = set(documents(root, errors))
@@ -160,6 +215,7 @@ def scan(root, state, initial=False):
         file = root / name
         try:
             ctx = context(file)
+            preserve_history(state["base"].get(name, {}).get("context", {}), ctx)
             current = body(file)
             for targets in ctx["routes"].values():
                 for dest in targets:
@@ -181,10 +237,11 @@ def scan(root, state, initial=False):
         if not edited:
             for pending in items:
                 pending.pop("prior_edit", None)
-        if old != ctx or edited:
+        revised = basis(old) != basis(ctx)
+        if revised or edited:
             affected[name] = changes(old.get("knowledge", {}), ctx["knowledge"])
             if not own and (
-                old != ctx or not items or any(q.get("prior_edit") for q in items)
+                revised or not items or any(q.get("prior_edit") for q in items)
             ):
                 enqueue(
                     state,
@@ -218,10 +275,10 @@ def source_status(root, state, item):
     same_inputs = root / item["target"] in [
         (src.parent / p).resolve() for p in routes
     ] and all(current.get(k) == v for k, v in item["inputs"].items())
-    reviewed = state["base"][item["source"]]["context"] == ctx
+    reviewed = basis(state["base"][item["source"]]["context"]) == basis(ctx)
     return (
-        same_inputs and reviewed and digest(ctx) == item["source_context"],
-        digest(ctx),
+        same_inputs and reviewed and digest(basis(ctx)) == item["source_context"],
+        digest(basis(ctx)),
         same_inputs,
     )
 
@@ -236,7 +293,27 @@ def finish_requirements(view, ctx):
             modes.append("superseded")
     files = ctx["knowledge"]
     required = sorted(set(view["knowledge_delta"]) & set(files))
+    allowed = {
+        ref: {str(v["line"]): k for k, v in f["records"].items()}
+        for ref, f in files.items()
+        if "records" in f
+    }
+    required_ids = set(view["fact_delta"])
+    for ident in view["changed"]:
+        required_ids.update(ctx.get("bindings", {}).get(ident, []))
+    mandatory = [
+        f"{ref}#{n}"
+        for ref, lines in allowed.items()
+        for n, k in lines.items()
+        if k in required_ids
+    ]
+    required = sorted(set(required) | {v.rpartition("#")[0] for v in mandatory})
+    required = [ref for ref in required if ref not in allowed or allowed[ref]]
+    if view["retired_ids"] or (allowed and not any(allowed.values())):
+        modes = ["review"]
     return dict(
+        evidence_lines=allowed,
+        required_citations=mandatory,
         modes=modes,
         required_files=required,
         min_citations=max(
@@ -248,6 +325,7 @@ def finish_requirements(view, ctx):
         citation_lines={
             key: [1, len(value["lines"])] if value["lines"] else [0, 0]
             for key, value in files.items()
+            if key not in allowed or allowed[key]
         },
         trace_outputs=view["changed"] if view["source"] else [],
     )
@@ -259,6 +337,7 @@ def task(root, state, item):
     ctx = context(path)
     base = state["base"][name]
     old = base["context"]
+    preserve_history(old, ctx)
     current = body(path)
     before = base["body"]["sections"]
     changed = {k: v for k, v in current["sections"].items() if before.get(k) != v}
@@ -311,7 +390,44 @@ def task(root, state, item):
             if q["target"] == name and q["source"] and q["id"] != item["id"]
         ],
     )
+
+    def records(value):
+        return {
+            k: v
+            for f in value.get("knowledge", {}).values()
+            for k, v in f.get("records", {}).items()
+        }
+
+    past, now = records(old), records(ctx)
+    detail["fact_delta"] = {
+        key: {"before": past.get(key), "after": now.get(key)}
+        for key in sorted(set(past) | set(now))
+        if past.get(key, {}).get("hash") != now.get(key, {}).get("hash")
+    }
+    detail["affected_sections"] = [
+        ident
+        for ident, keys in ctx.get("bindings", {}).items()
+        if set(keys) & detail["fact_delta"].keys()
+    ]
+    detail["retired_ids"] = [
+        key for key, record in now.items() if record["status"] == "retired"
+    ]
+    detail["bindings"] = ctx.get("bindings", {})
     detail["finish_requirements"] = finish_requirements(detail, ctx)
+    if ctx.get("bindings") and not now:
+        detail["guide"] += (
+            " 현재 효력이 있는 지식이 없습니다. 승인 여부와 효력일을 확인한 뒤 보류하세요."
+        )
+    if detail["retired_ids"]:
+        detail["guide"] += (
+            " 폐기된 ID "
+            + ", ".join(detail["retired_ids"])
+            + "의 의존 섹션을 다시 검토하세요. 자동 삭제하지 말고 승인된 대체 근거를 확인할 때까지 보류하세요."
+        )
+    if detail["removed"] or detail["outside_changed"]:
+        detail["guide"] += (
+            " 삭제·이름 변경·분할·병합 또는 섹션 밖 변경입니다. 이전 ID와 새 ID, 기존 추적과 색인을 대조하고 보류하세요."
+        )
     del detail["inputs"]
     return detail, ctx, current, changed
 
@@ -364,6 +480,13 @@ def finish(root, state, item, args):
             line.isdecimal() and len(line) <= 18 and lo <= int(line) <= hi,
             f"invalid citation {cite}. Read {key} and use --cite path#line within {lo}..{hi}. Use --review for insufficient evidence.",
         )
+        if key in rules["evidence_lines"]:
+            check(
+                line in rules["evidence_lines"][key],
+                f"invalid citation {cite}. Cite an effective bound ID from {rules['evidence_lines'][key]}",
+            )
+    absent = set(rules["required_citations"]) - set(args.cite)
+    check(not absent, f"repeat --cite for revised or changed IDs: {sorted(absent)}")
     cited = {c.rpartition("#")[0] for c in args.cite}
     missing = set(rules["required_files"]) - cited
     check(
@@ -410,6 +533,9 @@ def finish(root, state, item, args):
         summary=args.summary,
         knowledge=view["knowledge"],
         delta=view["knowledge_delta"],
+        fact_delta=view["fact_delta"],
+        bindings=ctx.get("bindings", {}),
+        route_delta=view["route_delta"],
         specs=ctx["specs"],
         cite=args.cite,
         trace=args.trace,
@@ -433,7 +559,7 @@ def finish(root, state, item, args):
                     state,
                     dest,
                     args.summary,
-                    dict(item, source_context=digest(ctx)),
+                    dict(item, source_context=digest(basis(ctx))),
                     direction,
                     changed,
                 )

@@ -21,6 +21,7 @@ reqmd_prodoc:
 from __future__ import annotations
 
 from criteria import resolve
+from knowledge import resolve_facts
 from diagnostics import issue
 from extract_sections import extract, is_prodoc
 import argparse
@@ -202,7 +203,8 @@ def analyze(path, text):
     except ProDocError as e:
         return None, [], {}, [issue(path, lines, e.row, "PD001", e.rule, str(e))]
     seen = {}
-    for section in extract(path, text):
+    sections = extract(path, text)
+    for section in sections:
         ident = section["id"]
         if ident in seen:
             first = seen[ident]
@@ -255,6 +257,7 @@ def analyze(path, text):
                     f"knowledge_files → {dest}",
                 )
             )
+    resolve_facts(path, lines, sections, data, rows, findings)
     targets = {}
     for direction, refs in data["propagation_docs"].items():
         for ref in refs:
