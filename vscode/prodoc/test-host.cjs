@@ -143,5 +143,76 @@ exports.run = async () => {
     resumed.task.finish_requirements.citation_lines["Project_Knowledge.md"],
     [1, 1],
   );
+  const ledger = v.Uri.joinPath(folder.uri, "test.knowledge.jsonl");
+  const fact = {
+    id: "K1",
+    version: 1,
+    status: "approved",
+    effective: "2020-01-01",
+    scope: "system",
+    authority: "owner",
+    source: "signed",
+    text: "limit",
+  };
+  await v.workspace.fs.writeFile(ledger, Buffer.from(JSON.stringify(fact)));
+  const fresh = await v.workspace.openTextDocument(uri);
+  const current = await v.window.showTextDocument(fresh);
+  const text = fresh
+    .getText()
+    .replace(
+      "    - Project_Knowledge.md",
+      "    - Project_Knowledge.md\n    - test.knowledge.jsonl",
+    )
+    .replace(
+      "support is unavailable,",
+      "support is unavailable,\n<!-- prodoc-evidence: K1 -->\n",
+    );
+  await current.edit((b) =>
+    b.replace(
+      new v.Range(
+        fresh.positionAt(0),
+        fresh.positionAt(fresh.getText().length),
+      ),
+      text,
+    ),
+  );
+  await fresh.save();
+  await until(() =>
+    s.rows().some((r) => r.label === "섹션별 지식 ID (1)"),
+  ).catch(() => {
+    throw Error(
+      "Tree " +
+        JSON.stringify([
+          s.uri?.fsPath,
+          s.failure,
+          s.rows().map((r) => r.label),
+          fresh.getText().includes("K1"),
+        ]),
+    );
+  });
+  const row = text.split(/\r?\n/).indexOf("<!-- prodoc-evidence: K1 -->");
+  const knowledgeDefs = await v.commands.executeCommand(
+    "vscode.executeDefinitionProvider",
+    uri,
+    new v.Position(row, 23),
+  );
+  assert(
+    knowledgeDefs.some((i) => (i.uri || i.targetUri).fsPath === ledger.fsPath),
+  );
+  await v.workspace.fs.writeFile(
+    ledger,
+    Buffer.from(
+      JSON.stringify(fact) +
+        "\n" +
+        JSON.stringify({ ...fact, version: 3, status: "retired" }),
+    ),
+  );
+  await until(() =>
+    v.languages
+      .getDiagnostics(uri)
+      .some((d) => d.source === "ProDoc" && d.message.includes("원장")),
+  );
+  assert((await s.workflow("scan")).issues["System_Requirements.md"]);
+  assert(s.rows().some((r) => r.label.includes("검토 차단")));
   console.log("PRODOC HOST OK");
 };

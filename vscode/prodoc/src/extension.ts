@@ -1,7 +1,14 @@
 import * as v from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
-type Link = { label: string; kind: string; uri: string; line: number };
+type Link = {
+  status?: string;
+  version?: number;
+  label: string;
+  kind: string;
+  uri: string;
+  line: number;
+};
 type Info = {
   prodoc: boolean;
   links: Link[];
@@ -32,18 +39,31 @@ type Task = {
     min_citations: number;
     required_files: string[];
     citation_lines: Record<string, [number, number]>;
+    required_citations: string[];
+    evidence_lines: Record<string, Record<string, string>>;
     trace_outputs: string[];
   };
+  affected_sections: string[];
+  retired_ids: string[];
+  route_delta: Record<string, { added: string[]; removed: string[] }>;
+  related_inputs: {
+    id: number;
+    source: string;
+    direction: string;
+    summary: string;
+  }[];
   knowledge_delta: Record<string, unknown>;
   knowledge: Record<string, string>;
 };
 type State = {
   pending: number;
+  issues: Record<string, { title: string; actual: string; steps: string[] }>;
   held: { id: number; target: string; review: string }[];
   task?: Task | null;
 };
 const names: Record<string, string> = {
   knowledge_files: "지식 근거",
+  evidence: "섹션별 지식 ID",
   criterion: "작성 기준 원문",
   requirement_specs: "기준 색인",
   upstream: "상위 · 추상화",
@@ -102,7 +122,7 @@ class Session {
         .getConfiguration("prodoc", folder.uri)
         .get<string>("pythonPath") ||
       (process.platform === "win32" ? "python" : "python3");
-    const pattern = new v.RelativePattern(folder, "**/*.md");
+    const pattern = new v.RelativePattern(folder, "**/*.{md,knowledge.jsonl}");
     this.watcher = v.workspace.createFileSystemWatcher(pattern);
     this.client = new LanguageClient(
       "prodoc",
@@ -219,6 +239,15 @@ class Session {
         label:
           "대기 " + this.state.pending + " · 보류 " + this.state.held.length,
       });
+    for (const [name, issue] of Object.entries(this.state?.issues ?? {}))
+      rows.push({
+        ...jump(
+          "검토 차단 · " + name + " · " + issue.title,
+          v.Uri.joinPath(this.folder.uri, name),
+          0,
+        ),
+        tooltip: [issue.actual, ...issue.steps].join("\n"),
+      });
     if (task) {
       rows.push(
         jump(
@@ -228,6 +257,31 @@ class Session {
         ),
         { label: task.summary, tooltip: task.guide },
         { label: task.guide, tooltip: task.guide },
+        ...task.affected_sections.map((id) => ({
+          label: "근거 변경 영향 · " + id,
+        })),
+        ...task.retired_ids.map((id) => ({
+          label: "폐기 · " + id + " · 대체 근거 검토 필요",
+        })),
+        ...task.related_inputs.map((i) => ({
+          label:
+            "같은 대상 #" +
+            i.id +
+            " · " +
+            i.source +
+            " · " +
+            names[i.direction],
+          tooltip: i.summary,
+        })),
+        ...Object.entries(task.route_delta).flatMap(([direction, r]) => [
+          ...r.added.map((t) => ({ label: names[direction] + " 추가 · " + t })),
+          ...r.removed.map((t) => ({
+            label: names[direction] + " 제거 · " + t,
+          })),
+        ]),
+        ...task.finish_requirements.required_citations.map((c) => ({
+          label: "필수 인용 · " + c,
+        })),
         command("검토 결과 기록", "prodoc.finish", this.folder.uri),
       );
     }
@@ -241,7 +295,7 @@ class Session {
         ),
       );
     rows.push(
-      command("지식 변경 영향 검사", "prodoc.scan", this.folder.uri),
+      command("지식·본문 변경 영향 검사", "prodoc.scan", this.folder.uri),
       command("다음 검토 열기", "prodoc.next", this.folder.uri),
     );
     const doc = this.info;
@@ -269,7 +323,19 @@ class Session {
       if (links.length)
         rows.push({
           label: names[k] + " (" + links.length + ")",
-          children: links.map((l) => jump(l.label, v.Uri.parse(l.uri), l.line)),
+          children: links.map((l) =>
+            jump(
+              l.status
+                ? l.label +
+                    " · v" +
+                    l.version +
+                    " · " +
+                    (l.status === "retired" ? "폐기" : "승인")
+                : l.label,
+              v.Uri.parse(l.uri),
+              l.line,
+            ),
+          ),
         });
     }
     rows.push({
@@ -362,20 +428,43 @@ async function finish(s: Session) {
       params.cite = [];
       for (const { label } of selected) {
         const [lo, hi] = rules.citation_lines[label];
+        const permitted = rules.evidence_lines[label];
+        const required = rules.required_citations
+          .filter((c) => c.slice(0, c.lastIndexOf("#")) === label)
+          .map((c) => c.slice(c.lastIndexOf("#") + 1));
         const numbers = await v.window.showInputBox({
           title: label,
-          prompt: hi
-            ? "근거 줄 번호 " + lo + "~" + hi + " · 여러 줄은 쉼표로 구분"
-            : "빈 파일 또는 바이너리 전체를 확인했다면 0을 입력하세요.",
+          prompt: permitted
+            ? "현행 ID와 줄 · " +
+              Object.entries(permitted)
+                .map(([line, id]) => id + "=" + line)
+                .join(", ") +
+              " · 필수 줄 " +
+              (required.join(", ") || "없음") +
+              " · 확인한 줄 번호를 쉼표로 구분"
+            : hi
+              ? "근거 줄 번호 " + lo + "~" + hi + " · 여러 줄은 쉼표로 구분"
+              : "빈 파일 또는 바이너리 전체를 확인했다면 0을 입력하세요.",
           validateInput: (value) =>
+            required.every((n) =>
+              value
+                .split(",")
+                .map((x) => x.trim())
+                .includes(n),
+            ) &&
             value
               .split(",")
               .every(
                 (n) =>
-                  /^\d+$/.test(n.trim()) && Number(n) >= lo && Number(n) <= hi,
+                  /^\d+$/.test(n.trim()) &&
+                  Number(n) >= lo &&
+                  Number(n) <= hi &&
+                  (!permitted || !!permitted[n.trim()]),
               )
               ? undefined
-              : "유효한 줄 번호 " + lo + "~" + hi + "를 입력하세요.",
+              : permitted
+                ? "현재 적용되는 ID의 줄 번호와 필수 줄을 확인하세요."
+                : "유효한 줄 번호 " + lo + "~" + hi + "를 입력하세요.",
         });
         if (numbers === undefined) return;
         for (const n of numbers.split(","))
@@ -386,7 +475,9 @@ async function finish(s: Session) {
       const trace = await v.window.showInputBox({
         title: rules.trace_outputs.length
           ? "필수 출력 · " + rules.trace_outputs.join(", ")
-          : "추적 관계 (선택)",
+          : paths.length && !params.cite?.length
+            ? "인용 생략 시 실제 추적 관계 필수"
+            : "추적 관계 (선택)",
         prompt:
           "입력ID=출력ID를 쉼표로 구분 · 입력 " +
           task.input_sections.join(", "),
@@ -555,7 +646,10 @@ export function activate(context: v.ExtensionContext) {
           s.note = "지식 파일 저장됨 · 영향 검사를 실행하세요.";
           changed.fire();
         }
-        if (s.uri) s.schedule(s.uri);
+        const active = v.window.activeTextEditor?.document;
+        if (active?.languageId === "markdown" && session(active.uri) === s)
+          s.schedule(active.uri);
+        else if (s.uri) s.schedule(s.uri);
       }
     }),
   );

@@ -34,17 +34,26 @@ Use `python workflow.py --json-errors ROOT COMMAND` with the normal arguments. O
 - For edits or knowledge refresh read references/propagation.md. Run `python workflow.py ROOT init` **once before editing** on a known baseline. Preserve ROOT/.prodoc across sessions. Never reset it to dismiss errors. Without a pre-edit baseline, reconstruct a trusted copy first or report missing history.
 - For a direct request use `python workflow.py ROOT start DOC --summary "request"`. After knowledge or criteria change use `python workflow.py ROOT scan`. On resumption always use `python workflow.py --json-errors ROOT next` first.
 
+## Decide one impact at a time
+
+1. Read issues. Report blocked documents and continue only with the task returned by next. If next fails, scan to list all issues. Never call the project complete while issues, pending or held remain.
+2. Read fact_delta, bindings and affected_sections. Open the actual effective lines. Also check knowledge_delta for ordinary files. Use references/schema.md for .knowledge.jsonl. A retired ID, contradictory facts or missing approval means review. Never approve your own inference.
+3. Compare related_inputs for the same target. Keep each path separate. If an earlier edit is awaiting self review, resolve it first. Never assign a mixed draft to an incoming source. Check route_delta for retroactive gaps and obsolete links even if the body is unchanged.
+4. Compare added and removed with the old IDs. For deletion, rename, split or merge record old-to-new mappings and affected index entries in the review summary. Do not infer a replacement from similar names.
+5. For upstream preserve safety constraints, exceptions and common external intent. For downstream stop at the target responsibility once conditions, response and verification are covered. Never average incompatible constraints.
+
 ## Before finish
 
 Read task.finish_requirements from the latest next result. Choose only a listed mode. If only review is available, hold the item and explain the unmapped edits. For changed or unchanged:
 
+- Read and cite every required_citations line. In a ledger only evidence_lines are valid. Never cite an older version, proposal or future line. For unchanged give a specific reason and cite current evidence when declared. A verified trace can replace the citation only for unchanged incoming work without a knowledge delta.
 - Check min_citations and cite each required_files entry. citation_lines gives inclusive bounds for --cite "path#line". Select lines that support the decision. Do not guess a line from the bounds.
 - For every trace_outputs ID verify an input from input_sections and repeat --trace INPUT=OUTPUT as needed. Do not infer links from list order.
 - For insufficient evidence use review. After a failed confirmation check next again and correct the indicated fields. Never reset the baseline.
 
 ## UpdateContent
 
-1. Read only the current task. If task is null, report held items and pending count. Do not infer completion from an empty task alone. If source_current is false, follow the stale-input procedure in the reference.
+1. Read only the current task. If task is null, report issues, held items and pending count. Do not infer completion from an empty task alone. If source_current is false, follow the stale-input procedure in the reference.
 2. Read source_lines, target sections, applicable criteria and current knowledge. Re-read changed ranges in context. Check authority, scope, approval and supersession. A recent edit alone does not resolve conflicts. Do not turn a draft or a model inference into accepted knowledge.
 3. Apply guide. Upstream preserves common intent, downstream specifies conditions, observable behavior and verification, lateral aligns peer contracts. Preserve the target's responsibilities. On conflict, missing evidence or unapproved policy change, record review and stop this item.
 4. Edit only the responsible sections. Use the ReqMd skill for RequirementSection or index changes. Check both applicable indexes and validate the affected ReqMd root. Recheck document criteria and report evidence per relevant criterion. A successful structural check does not prove semantic conformance.

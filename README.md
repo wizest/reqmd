@@ -101,6 +101,8 @@ npm --prefix vscode/prodoc run package
 
 ### ProDoc 지식 변경 검토
 
+ProDoc 0.2.0은 저장한 본문 편집과 지식 변경을 함께 검사합니다. 기존 파일은 그대로 사용하며, [선택형 지식 원장과 섹션 연결](reqmd/programmable_documentation.md#지식-id와-섹션-연결)을 사용하면 승인 버전별 영향을 확인할 수 있습니다. 검토를 마칠 때 대기·보류·오류를 함께 확인합니다.
+
 최초 수정 전에 한 번만 `python .codex/skills/prodoc/scripts/workflow.py reqmd/example-project init`을 실행합니다. 같은 명령의 마지막 인자를 `scan`으로 바꾸면 바뀐 지식과 직접 영향을 받는 문서를, `next`로 바꾸면 이어서 검토할 한 건을 확인합니다. Python 3.10 이상 표준 라이브러리로 동작합니다.
 
 지식 변경만으로 본문을 일괄 수정하지 않습니다. 최신 근거로 검토한 결과 실제 변경된 섹션을 따라 상위 의도, 하위 동작, 동급 인터페이스를 각각 점검합니다. [실행과 복구](reqmd/programmable_documentation.md#로컬-실행과-복구)와 [제동 보조 예제](reqmd/example-project/README.md)를 참고하세요.

@@ -283,7 +283,7 @@ def units(text):
 
 IMPACT = {
     "PD001": "선언을 해석할 수 없어 후속 참조 검사를 진행하지 않았습니다. 이 항목을 고친 다음 다시 검사하세요.",
-    "PD002": "문서 관계 또는 입력 근거가 확정되지 않았습니다. 해당 프로젝트의 기준선·전파 검토를 진행할 수 없습니다.",
+    "PD002": "문서 관계 또는 입력 근거가 확정되지 않았습니다. 최초 기준선 등록과 해당 문서의 검토가 차단됩니다. 기존 프로젝트의 독립 작업은 계속할 수 있습니다.",
     "PD003": "색인이 가리키는 기준을 검증할 수 없어 해당 ID의 원문 이동과 검토 확정을 차단했습니다.",
     "PD004": "요청이 실패했습니다. 완료로 기록하지 말고 현재 작업 상태를 다시 확인하세요.",
 }
@@ -396,7 +396,7 @@ WORKFLOW = {
         "인용 근거가 없거나 경로·줄 번호가 잘못됐습니다",
         "선언된 파일과 citation_lines 범위 안의 줄 번호",
         (
-            "next의 finish_requirements에서 required_files, min_citations, citation_lines를 확인하세요.",
+            "next의 finish_requirements에서 required_files, min_citations, citation_lines를 확인하세요. 지식 원장에서는 evidence_lines의 현재 줄만 사용하고 required_citations를 모두 확인하세요.",
             "실제 판단을 뒷받침하는 줄을 읽고 각 필수 파일에 --cite 경로#줄 옵션을 반복하세요. [0, 0]인 파일만 전체를 확인한 뒤 #0을 씁니다.",
         ),
         '--cite "facts.md#8"',

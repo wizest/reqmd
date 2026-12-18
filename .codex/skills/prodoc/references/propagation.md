@@ -9,11 +9,11 @@ Run `python workflow.py ROOT COMMAND` with the following commands.
 | Command | Behavior |
 | --- | --- |
 | init | Record current files as an accepted comparison baseline once. |
-| scan | Compare current evidence, criteria and routes against each document's last self review. New documents get a self review. |
+| scan | Compare saved sections, current evidence, criteria and routes against each document's last self review. New documents get a self review. |
 | start DOC --summary "intent" | Queue one direct edit. Use next if a self review is already pending. |
 | next | Scan, then return one task and a token. Repeat after edits or interruptions. |
 | finish TOKEN --changed --summary "why" --cite "facts.md#8" --trace INPUT_ID=OUTPUT_ID | Confirm observed changes. Repeat flags for multiple citations and mappings. Omit trace for self. |
-| finish TOKEN --unchanged --summary "why" | No section changed. May include citations and trace-only updates. No propagation. |
+| finish TOKEN --unchanged --summary "why" --cite "facts.md#8" | Give evidence when declared. For unchanged incoming work with no knowledge delta a verified trace also suffices. No propagation. |
 | finish TOKEN --review --summary "decision needed" | Hold this target. Leave unrelated work available. |
 | resume ID | Check current dependencies before releasing the hold. Failure preserves the ID and reason. Run next and reassess after success. |
 | history | Inspect previous changes, evidence, decisions and stopped edges. |
@@ -36,7 +36,11 @@ Only actual section changes enqueue direct configured targets. Use this hop's ou
 - If evidence or edits change after next, finish fails. Re-read next, compare the new facts and revise the draft before confirming.
 - If source_current is false, preserve any local draft separately and reconcile the target with its baseline. Use `finish TOKEN --superseded --summary "reason"` only for an untouched target. The source is queued for reassessment. An outstanding input with unchanged content and route is retained for retry against refreshed knowledge. Changed source IDs require a fresh source decision.
 - For deleted IDs, edits outside tracked sections, conflicting knowledge or missing authority, use review. Reconcile explicitly before resuming. Do not issue a second recursive plan.
-- Missing files, malformed declarations and broken criteria must be repaired before scanning. Verify the project root and restore the intended files without creating placeholders.
+- After init, scan lists issues and next skips impacted work when independent tasks remain. Restore blocked inputs before resuming those tasks. An unopened automatic self review is withdrawn on full reversion. Opened, held, incoming and explicit requests remain.
+- Review external edits before incoming propagation. A target already modified when propagation is queued requires separate self review. For pre-upgrade queues inspect Git history. Changes after enqueue cannot be causally attributed by the tool alone.
+- Compare related_inputs before deciding each path. Check route_delta for new and removed edges. Route-only and evidence-marker-only edits never send the body to a new target. Start a separate target review for historical coverage.
+- For ledger changes use fact_delta, affected_sections and bindings. Read and cite all required_citations individually. Only evidence_lines are eligible. For a retired ID verify an approved replacement and resolve the dependency before resuming. Never delete a requirement just to remove a retired reference.
+- Missing files, malformed declarations and broken criteria prevent initial baseline registration. Verify the project root and restore the intended files without creating placeholders.
 
 ## Standalone Markdown reports
 

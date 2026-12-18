@@ -722,3 +722,16 @@ none
             self.complete("unchanged", "--cite", "facts.knowledge.jsonl#2")["pending"],
             0,
         )
+
+    def test_retired_at_init_requires_review(self):
+        self.ledger(dict(id="K1"), dict(id="K1", status="retired", version=2))
+        self.put(
+            "A.md",
+            (self.root / "A.md")
+            .read_text()
+            .replace("facts.md", "facts.knowledge.jsonl"),
+        )
+        self.flow("init")
+        task = self.flow("next")["task"]
+        self.assertEqual(task["retired_ids"], ["K1"])
+        self.assertEqual(task["finish_requirements"]["modes"], ["review"])

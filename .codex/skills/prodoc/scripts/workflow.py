@@ -92,6 +92,14 @@ def context(path):
     return result
 
 
+def effective_records(ctx):
+    return {
+        k: v
+        for f in ctx.get("knowledge", {}).values()
+        for k, v in f.get("records", {}).items()
+    }
+
+
 def basis(ctx):
     # Ignore unrelated ledger edits for scheduling, but pin raw files in task tokens.
     if "bindings" not in ctx:
@@ -237,7 +245,11 @@ def scan(root, state, initial=False):
         if not edited:
             for pending in items:
                 pending.pop("prior_edit", None)
-        revised = basis(old) != basis(ctx)
+        applicable = effective_records(ctx)
+        unresolved = "bindings" in ctx and (
+            not applicable or any(r["status"] == "retired" for r in applicable.values())
+        )
+        revised = unresolved or basis(old) != basis(ctx)
         if revised or edited:
             affected[name] = changes(old.get("knowledge", {}), ctx["knowledge"])
             if not own and (
@@ -270,6 +282,7 @@ def source_status(root, state, item):
         return True, None, False
     src = root / item["source"]
     ctx = context(src)
+    preserve_history(state["base"][item["source"]]["context"], ctx)
     routes = ctx["routes"].get(item["direction"], [])
     current = body(src)["sections"]
     same_inputs = root / item["target"] in [
@@ -391,14 +404,7 @@ def task(root, state, item):
         ],
     )
 
-    def records(value):
-        return {
-            k: v
-            for f in value.get("knowledge", {}).values()
-            for k, v in f.get("records", {}).items()
-        }
-
-    past, now = records(old), records(ctx)
+    past, now = effective_records(old), effective_records(ctx)
     detail["fact_delta"] = {
         key: {"before": past.get(key), "after": now.get(key)}
         for key in sorted(set(past) | set(now))
@@ -414,7 +420,7 @@ def task(root, state, item):
     ]
     detail["bindings"] = ctx.get("bindings", {})
     detail["finish_requirements"] = finish_requirements(detail, ctx)
-    if ctx.get("bindings") and not now:
+    if "bindings" in ctx and not now:
         detail["guide"] += (
             " 현재 효력이 있는 지식이 없습니다. 승인 여부와 효력일을 확인한 뒤 보류하세요."
         )
