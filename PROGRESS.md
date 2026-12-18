@@ -229,3 +229,9 @@
 - 시작 2026-12-18T12:45:03Z. 편집기의 인용 개수와 파일 수 구분, 변경 표시, 사양 및 스킬 업데이트 후 설치본을 확인한다.
 - 완료 2026-12-18T12:46:01Z. README.md와 reqmd/programmable_documentation.md, ProDoc SKILL.md 및 references/propagation.md, vscode/prodoc의 README·매니페스트·extension.ts·test-host.cjs에 섹션별 교체 표시와 여러 줄 인용 규칙을 반영했다. 0.2.1 전체 회귀 97건, Markdown 70개, ProDoc 10개, Prettier·TypeScript 통과. Linux VS Code에서 단일·다중 폴더 및 단독 파일 모드 통과. VSIX 내 Python 원본 일치, 설치본에서 신규 2건, 0.2.0 검토 재개·전파와 사양 예제 대조 통과.
 - VSIX SHA-256 15b713332f04423ca642dd832fd462c85633f0301ebe5a3c5ec4b7d56696cd08. 남은 검증은 Windows 실기·다중 줄 입력창 수동 조작·실제 30B 평가다. 다음 검토에서는 지식 변경과 전파가 겹치는 사례 및 ID 이관을 살펴본다. 기존 예약 변경 및 원격 배포 없음.
+
+## 33. 다중 원장 변경과 승인 이력 보존
+- 시작 2026-12-18T17:05:21Z. development 4fd4c8a 작업 트리가 깨끗하다. 원장 일부를 분리하거나 변경할 때 나머지 승인 이력의 보호 여부와 폐기 상태 전이를 검증한다.
+- 완료 2026-12-18T17:06:59Z. 두 원장 중 하나를 제거하면서 다른 원장의 v1을 수정해도 issues가 비었고 최초 폐기도 유효했다. workflow.py는 ID별 원장과 해제한 이력 해시를 보존한다. knowledge.py에서 선행 승인 없는 폐기를 막고 diagnostics.py에 workflow.history 복구 지침을 추가했다. tests/test_prodoc.py 신규 3건 통과. 재연결 테스트에 남은 근거 인용을 추가했다. 전체 회귀 진행 중.
+## 34. ProDoc 0.2.2 편집기 및 배포용 파일
+- 시작 2026-12-18T17:06:59Z. 사양·예제·스킬과 VS Code에서 이력 손상 위치와 복구 순서를 맞추고 최종 패키지를 검증한다.

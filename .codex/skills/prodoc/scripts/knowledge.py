@@ -60,6 +60,12 @@ def read_ledger(raw, today):
                 raise ValueError(
                     f"{ident} 승인 이력 충돌 · 다음 순번 {len(chain) + 1}, 동일 권한·범위 및 효력일 순서 확인"
                 )
+            if r["status"] == "retired" and (
+                not chain or chain[-1]["status"] != "approved"
+            ):
+                raise ValueError(
+                    f"{ident} v{r['version']} 폐기 대상 없음 · 직전 확정 버전이 approved인지 확인하세요. 제안은 폐기 대상이 아닙니다."
+                )
             chain.append(
                 dict(
                     r,
@@ -167,6 +173,7 @@ def resolve_facts(path, lines, sections, data, rows, findings):
         data["evidence"] = dict(
             ledgers=ledgers,
             history=history,
+            owners=owners,
             links=links,
             bindings=bindings,
             facts={k: catalog[k] for k in sorted(used)},

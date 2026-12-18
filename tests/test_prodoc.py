@@ -801,3 +801,92 @@ none
             problem["relatedInformation"][0]["location"]["range"]["start"]["line"],
             len(doc.splitlines()),
         )
+
+    def test_partial_detach_preserves_other_ledger_and_reconnection(self):
+        self.ledger(dict(id="K2"))
+        (self.root / "facts.knowledge.jsonl").rename(
+            self.root / "extra.knowledge.jsonl"
+        )
+        self.ledger(dict(id="K1"))
+        doc = (
+            (self.root / "A.md")
+            .read_text()
+            .replace("facts.md", "facts.knowledge.jsonl")
+        )
+        both = doc.replace(
+            "facts.knowledge.jsonl",
+            "facts.knowledge.jsonl\n    - extra.knowledge.jsonl",
+        )
+        self.put("A.md", both)
+        self.flow("init")
+        self.put("A.md", doc)
+        self.ledger(dict(id="K1", text="overwritten"))
+        issue = self.flow("scan")["issues"]["A.md"]
+        self.assertEqual(issue["rule"], "workflow.history")
+        self.assertIn("K1 v1", issue["actual"])
+        self.ledger(dict(id="K1"))
+        self.complete("unchanged", "--cite", "facts.knowledge.jsonl#1")
+        other = self.root / "extra.knowledge.jsonl"
+        original = other.read_text()
+        self.put("A.md", both)
+        self.put(other.name, original.replace("limit", "overwrite"))
+        self.assertIn("K2 v1", self.flow("scan")["issues"]["A.md"]["actual"])
+        self.put(other.name, original)
+        self.complete(
+            "unchanged",
+            "--cite",
+            "extra.knowledge.jsonl#1",
+            "--cite",
+            "facts.knowledge.jsonl#1",
+        )
+        self.assertEqual(self.flow("scan")["pending"], 0)
+
+    def test_retire_requires_live_predecessor(self):
+        self.put(
+            "A.md",
+            (self.root / "A.md")
+            .read_text()
+            .replace("facts.md", "facts.knowledge.jsonl"),
+        )
+        approved = dict(id="K1")
+        retired = dict(id="K1", status="retired", version=2)
+        for prefix in [[], [dict(id="K1", status="proposed")], [approved, retired]]:
+            version = 3 if len(prefix) == 2 else 1
+            self.ledger(*prefix, dict(retired, version=version))
+            self.cli("validate_prodoc", "A.md", ok=False)
+            first = json.loads(self.cli("prodoc_lsp", "--diagnose", "A.md", ok=False))[
+                "first"
+            ]
+            self.assertEqual(first["rule"], "knowledge.ledger")
+            self.assertIn("폐기 대상 없음", first["actual"])
+        self.ledger(approved, retired, dict(approved, version=3))
+        self.cli("validate_prodoc", "A.md")
+
+    def test_source_history_blocks_incoming_until_repaired(self):
+        self.bind()
+        self.amend("A.md")
+        self.complete("changed", "--cite", "facts.knowledge.jsonl#1")
+        task = self.flow("next")["task"]
+        self.assertEqual(task["source"], "A.md")
+        self.ledger(dict(id="K1", text="rewritten"), dict(id="K2"))
+        error = json.loads(
+            self.cli(
+                "workflow",
+                "--json-errors",
+                ".",
+                "finish",
+                task["token"],
+                "--unchanged",
+                "--summary",
+                "check",
+                "--trace",
+                "A_ID=B_ID",
+                ok=False,
+            )
+        )
+        self.assertEqual(error["error"]["rule"], "workflow.history")
+        self.ledger(dict(id="K1"), dict(id="K2"))
+        self.assertEqual(self.flow("next")["task"]["id"], task["id"])
+        self.assertEqual(
+            self.complete("unchanged", "--trace", "A_ID=B_ID")["pending"], 0
+        )

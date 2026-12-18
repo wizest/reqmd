@@ -87,6 +87,7 @@ def context(path):
     }
     result = {"knowledge": facts, "specs": specs, "routes": data["propagation_docs"]}
     if "evidence" in data:
+        result["history_owners"] = data["evidence"]["owners"]
         result["history_hashes"] = data["evidence"]["history"]
         result["bindings"] = data["evidence"]["bindings"]
     return result
@@ -118,7 +119,7 @@ def basis(ctx):
     if "bindings" not in ctx:
         return ctx
     return dict(
-        {k: v for k, v in ctx.items() if k != "history_hashes"},
+        {k: v for k, v in ctx.items() if k not in ("history_hashes", "history_owners")},
         bindings={k: sorted(v) for k, v in ctx["bindings"].items()},
         knowledge={
             ref: {k: v["hash"] for k, v in f["records"].items()}
@@ -215,15 +216,39 @@ def dependencies(item):
     return {item["target"], item["source"]} - {None}
 
 
-def preserve_history(old, ctx):
-    if old.get("history_hashes") and all(
-        ref in ctx["knowledge"] for ref, f in old["knowledge"].items() if "records" in f
-    ):
-        for key, chain in old["history_hashes"].items():
-            check(
-                ctx.get("history_hashes", {}).get(key, [])[: len(chain)] == chain,
-                f"지식 {key}의 승인 이력 변경 또는 삭제 · 기존 {len(chain)}개 버전을 복구하고 다음 순번으로 승인 또는 폐기 기록을 추가하세요.",
+def retained_history(base, ctx):
+    """Keep confirmed prefixes across moves and temporary ledger detachment."""
+    old = base.get("context", {})
+    current = ctx.get("history_hashes", {})
+    previous = old.get("history_hashes", {})
+    owners = old.get("history_owners", {})
+    legacy = effective_records(old)
+    removed = {
+        ref
+        for ref, f in old.get("knowledge", {}).items()
+        if "records" in f and ref not in ctx["knowledge"]
+    }
+    detached = {}
+    for key, chain in (base.get("detached", {}) | previous).items():
+        ref = owners.get(key) or legacy.get(key, {}).get("file")
+        if key not in current and (
+            key not in previous or ref in removed or (not ref and removed)
+        ):
+            detached[key] = chain
+            continue
+        actual = current.get(key, [])
+        if actual[: len(chain)] != chain:
+            version = next(
+                i
+                for i, h in enumerate(chain, 1)
+                if i > len(actual) or actual[i - 1] != h
             )
+            location = ctx.get("history_owners", {}).get(key) or ref or "기존 원장"
+            reason = "누락" if version > len(actual) else "내용 변경"
+            raise ValueError(
+                f"승인 이력 불일치 · {location} · {key} v{version} {reason} · 기존 v1~v{len(chain)} 복구 후 v{len(chain) + 1}부터 추가하세요."
+            )
+    return detached
 
 
 def scan(root, state, initial=False):
@@ -237,7 +262,7 @@ def scan(root, state, initial=False):
         file = root / name
         try:
             ctx = context(file)
-            preserve_history(state["base"].get(name, {}).get("context", {}), ctx)
+            retained_history(state["base"].get(name, {}), ctx)
             current = body(file)
             for targets in ctx["routes"].values():
                 for dest in targets:
@@ -296,7 +321,7 @@ def source_status(root, state, item):
         return True, None, False
     src = root / item["source"]
     ctx = context(src)
-    preserve_history(state["base"][item["source"]]["context"], ctx)
+    retained_history(state["base"][item["source"]], ctx)
     routes = ctx["routes"].get(item["direction"], [])
     current = body(src)["sections"]
     same_inputs = root / item["target"] in [
@@ -364,7 +389,7 @@ def task(root, state, item):
     ctx = context(path)
     base = state["base"][name]
     old = base["context"]
-    preserve_history(old, ctx)
+    retained_history(base, ctx)
     current = body(path)
     before = base["body"]["sections"]
     changed = {k: v for k, v in current["sections"].items() if before.get(k) != v}
@@ -557,10 +582,11 @@ def finish(root, state, item, args):
         and source_status(root, state, item)[0],
         "files changed during review. Run next",
     )
-    state["base"][name] = dict(
-        body=current,
-        context=ctx if not item["source"] else state["base"][name]["context"],
-    )
+    base = state["base"][name]
+    base["body"] = current
+    if not item["source"]:
+        base["detached"] = retained_history(base, ctx)
+        base["context"] = ctx
     state["queue"].pop(0)
     log(
         state,
