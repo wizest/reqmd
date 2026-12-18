@@ -190,6 +190,12 @@ exports.run = async () => {
         ]),
     );
   });
+  const linked = s.rows().find((r) => r.label === "섹션별 지식 ID (1)");
+  assert(
+    linked.children[0].label.includes(
+      "SYS_REQ_NORMAL_BRAKING_PRESERVATION → K1",
+    ),
+  );
   const row = text.split(/\r?\n/).indexOf("<!-- prodoc-evidence: K1 -->");
   const knowledgeDefs = await v.commands.executeCommand(
     "vscode.executeDefinitionProvider",

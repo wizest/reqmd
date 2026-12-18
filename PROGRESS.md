@@ -227,3 +227,5 @@
 - 완료 2026-12-18T12:45:03Z. 임시 두 섹션의 K1·K2를 맞바꾸자 영향과 필수 인용이 비었고 1행만 인용해도 완료됐다. workflow.py에서 섹션별 이전·현재 ID 집합을 비교해 binding_delta와 이력을 남기며 누락된 ID와 줄을 반환한다. knowledge.py에서 중복 주석의 최초 위치를 연결했고 prodoc_lsp.py는 섹션 ID를 링크와 호버에 제공한다. tests/test_prodoc.py 신규 2건, 수동 재현과 Ruff 통과. 전체 회귀 진행 중.
 ## 32. ProDoc 0.2.1 동기화와 패키지 검증
 - 시작 2026-12-18T12:45:03Z. 편집기의 인용 개수와 파일 수 구분, 변경 표시, 사양 및 스킬 업데이트 후 설치본을 확인한다.
+- 완료 2026-12-18T12:46:01Z. README.md와 reqmd/programmable_documentation.md, ProDoc SKILL.md 및 references/propagation.md, vscode/prodoc의 README·매니페스트·extension.ts·test-host.cjs에 섹션별 교체 표시와 여러 줄 인용 규칙을 반영했다. 0.2.1 전체 회귀 97건, Markdown 70개, ProDoc 10개, Prettier·TypeScript 통과. Linux VS Code에서 단일·다중 폴더 및 단독 파일 모드 통과. VSIX 내 Python 원본 일치, 설치본에서 신규 2건, 0.2.0 검토 재개·전파와 사양 예제 대조 통과.
+- VSIX SHA-256 15b713332f04423ca642dd832fd462c85633f0301ebe5a3c5ec4b7d56696cd08. 남은 검증은 Windows 실기·다중 줄 입력창 수동 조작·실제 30B 평가다. 다음 검토에서는 지식 변경과 전파가 겹치는 사례 및 ID 이관을 살펴본다. 기존 예약 변경 및 원격 배포 없음.

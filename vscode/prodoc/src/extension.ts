@@ -2,6 +2,7 @@ import * as v from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
 type Link = {
+  section?: string;
   status?: string;
   version?: number;
   label: string;
@@ -44,6 +45,7 @@ type Task = {
     trace_outputs: string[];
   };
   affected_sections: string[];
+  binding_delta: Record<string, { before: string[]; after: string[] }>;
   retired_ids: string[];
   route_delta: Record<string, { added: string[]; removed: string[] }>;
   related_inputs: {
@@ -258,7 +260,14 @@ class Session {
         { label: task.summary, tooltip: task.guide },
         { label: task.guide, tooltip: task.guide },
         ...task.affected_sections.map((id) => ({
-          label: "근거 변경 영향 · " + id,
+          label: task.binding_delta[id]
+            ? "근거 교체 · " +
+              id +
+              " · " +
+              (task.binding_delta[id].before.join(", ") || "없음") +
+              " → " +
+              (task.binding_delta[id].after.join(", ") || "없음")
+            : "근거 변경 영향 · " + id,
         })),
         ...task.retired_ids.map((id) => ({
           label: "폐기 · " + id + " · 대체 근거 검토 필요",
@@ -326,7 +335,9 @@ class Session {
           children: links.map((l) =>
             jump(
               l.status
-                ? l.label +
+                ? l.section +
+                    " → " +
+                    l.label +
                     " · v" +
                     l.version +
                     " · " +
@@ -412,14 +423,14 @@ async function finish(s: Session) {
           placeHolder:
             "최소 " +
             rules.min_citations +
-            "개 · 판단이 어려우면 review로 보류하세요.",
+            "개 인용 · 같은 파일의 여러 줄은 파일 선택 후 입력하세요.",
         },
       );
       if (!selected) return;
       const missing = rules.required_files.filter(
         (f) => !selected.some((i) => i.label === f),
       );
-      if (missing.length || selected.length < rules.min_citations)
+      if (missing.length || (rules.min_citations > 0 && !selected.length))
         throw Error(
           missing.length
             ? "누락된 필수 근거 · " + missing.join(", ")
