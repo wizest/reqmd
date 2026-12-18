@@ -10,13 +10,13 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from extract_sections import extract, frontmatter_end, read_text
+from extract_sections import extract, frontmatter_end, read_text, visible
 from diagnostics import Blocked, failure, render
 from validate_prodoc import analyze, candidate
 
 GUIDE = {
     "self": "최신 근거와 현재 본문을 대조하세요. 적용 범위와 효력을 확인하고 충돌·근거 부족은 review에 남기세요.",
-    "upstream": "추상화하세요. 입력의 공통 의도와 외부 제약만 남기고 구현 세부사항은 제외하세요. 정책 변경은 review에 남기세요.",
+    "upstream": "추상화하세요. 여러 입력의 의도·외부 제약·예외·안전 조건을 보존하고 구현 세부사항은 제외하세요. 입력 간 충돌이나 정책 변경은 review에 남기세요.",
     "downstream": "구체화하세요. 상위 의도를 보존하고 대상 책임에 맞게 조건·행동·검증 기준으로 나누세요. 근거 없는 수치는 추가하지 마세요.",
     "lateral": "같은 수준에서 용어·인터페이스·제약을 맞추세요. 상위 정책이나 하위 구현으로 범위를 넓히지 마세요.",
 }
@@ -37,6 +37,14 @@ def body(path):
     lines = read_text(path).splitlines()
     sections = {}
     offset = frontmatter_end(lines)
+    # A lone trailing space in ordinary prose is not a Markdown hard break.
+    for n, line in visible(lines, offset):
+        if (
+            line.endswith(" ")
+            and not line.endswith(("  ", "\\ ", "\t "))
+            and not line.startswith((" ", "\t", ">"))
+        ):
+            lines[n - 1] = line[:-1]
     rest = lines[offset:]
     for s in extract(path):
         start, end = s["start_line"] - 1, s["end_line"]
@@ -85,9 +93,20 @@ def changes(old, new):
     return out
 
 
-def documents(root):
+def documents(root, errors=None):
     for p in sorted(root.rglob("*.md")):
-        if ".prodoc" not in p.parts and candidate(p):
+        if ".prodoc" in p.parts:
+            continue
+        try:
+            include = candidate(p)
+        except (OSError, UnicodeError):
+            if errors is None:
+                raise
+            errors[p.relative_to(root).as_posix()] = ValueError(
+                f"cannot read Markdown: {p}"
+            )
+            continue
+        if include:
             yield p.resolve().relative_to(root).as_posix()
 
 
@@ -126,32 +145,67 @@ def enqueue(state, target, summary, parent=None, direction="self", inputs=None):
     )
 
 
+def dependencies(item):
+    return {item["target"], item["source"]} - {None}
+
+
 def scan(root, state, initial=False):
-    affected = {}
-    found = set(documents(root))
-    missing = set(state["base"]) - found
-    check(not missing, f"restore missing ProDoc or its frontmatter: {sorted(missing)}")
+    affected, errors = {}, {}
+    found = set(documents(root, errors))
+    for name in sorted(set(state["base"]) - found):
+        errors.setdefault(
+            name, ValueError(f"restore missing ProDoc or its frontmatter: {name}")
+        )
     for name in sorted(found):
         file = root / name
-        ctx = context(file)
-        for targets in ctx["routes"].values():
-            for dest in targets:
-                check(
-                    (file.parent / dest).resolve().relative_to(root).as_posix()
-                    in found,
-                    f"target outside project: {dest}",
-                )
-        if name not in state["base"]:
-            state["base"][name] = dict(context=ctx if initial else {}, body=body(file))
-        old = state["base"][name]["context"]
-        if old != ctx:
+        try:
+            ctx = context(file)
+            current = body(file)
+            for targets in ctx["routes"].values():
+                for dest in targets:
+                    check(
+                        (file.parent / dest).resolve().relative_to(root).as_posix()
+                        in found,
+                        f"target outside project: {dest}",
+                    )
+        except (OSError, ValueError) as exc:
+            errors[name] = exc
+            continue
+        base = state["base"].setdefault(
+            name, dict(context=ctx if initial else {}, body=current)
+        )
+        old = base["context"]
+        items = [q for q in state["queue"] + state["held"] if q["target"] == name]
+        own = next((q for q in items if not q["source"]), None)
+        edited = current != base["body"]
+        if not edited:
+            for pending in items:
+                pending.pop("prior_edit", None)
+        if old != ctx or edited:
             affected[name] = changes(old.get("knowledge", {}), ctx["knowledge"])
-            if not any(
-                q["target"] == name and not q["source"]
-                for q in state["queue"] + state["held"]
+            if not own and (
+                old != ctx or not items or any(q.get("prior_edit") for q in items)
             ):
-                enqueue(state, name, "근거 또는 선언 갱신에 따른 영향 검토")
-    return affected
+                enqueue(
+                    state,
+                    name,
+                    "선행 본문 편집 검토"
+                    if edited
+                    else "근거 또는 선언 갱신에 따른 영향 검토",
+                )
+                state["queue"][-1]["automatic"] = True
+        elif (
+            own
+            and own in state["queue"]
+            and own.get("automatic")
+            and not own.get("opened")
+        ):
+            state["queue"].remove(own)
+            log(state, "reverted", item=own)
+    if initial and errors:
+        raise next(iter(errors.values()))
+    state["issues"] = {name: failure(exc, root, "scan") for name, exc in errors.items()}
+    return affected, errors
 
 
 def source_status(root, state, item):
@@ -187,7 +241,9 @@ def finish_requirements(view, ctx):
         required_files=required,
         min_citations=max(
             len(required),
-            int(bool(files and (view["changed"] or view["knowledge_delta"]))),
+            int(bool(files))
+            if not view["source"] or view["changed"] or view["knowledge_delta"]
+            else 0,
         ),
         citation_lines={
             key: [1, len(value["lines"])] if value["lines"] else [0, 0]
@@ -233,6 +289,27 @@ def task(root, state, item):
         requirement_specs=list(ctx["specs"]),
         specs_changed=old.get("specs") != ctx["specs"],
         routes=ctx["routes"],
+        route_delta={
+            direction: {
+                "added": sorted(
+                    set(ctx["routes"].get(direction, []))
+                    - set(old.get("routes", {}).get(direction, []))
+                ),
+                "removed": sorted(
+                    set(old.get("routes", {}).get(direction, []))
+                    - set(ctx["routes"].get(direction, []))
+                ),
+            }
+            for direction in sorted(set(ctx["routes"]) | set(old.get("routes", {})))
+            if old.get("routes", {}).get(direction) != ctx["routes"].get(direction)
+        },
+        added=sorted(set(current["sections"]) - set(before)),
+        related_inputs=[
+            {k: q[k] for k in ("id", "source", "direction", "path", "summary")}
+            | {"input_sections": list(q["inputs"])}
+            for q in state["queue"] + state["held"]
+            if q["target"] == name and q["source"] and q["id"] != item["id"]
+        ],
     )
     detail["finish_requirements"] = finish_requirements(detail, ctx)
     del detail["inputs"]
@@ -297,6 +374,10 @@ def finish(root, state, item, args):
         len(args.cite) >= rules["min_citations"],
         f"cite current evidence with --cite path#line. Valid ranges: {ranges}",
     )
+    check(
+        not ranges or args.cite or args.trace,
+        "cite current evidence or record a verified --trace for unchanged input",
+    )
     outputs = set()
     for trace in args.trace:
         source, _, target = trace.partition("=")
@@ -333,6 +414,10 @@ def finish(root, state, item, args):
         cite=args.cite,
         trace=args.trace,
     )
+    if not item["source"]:
+        for q in state["queue"] + state["held"]:
+            if q["target"] == name:
+                q.pop("prior_edit", None)
     events = len(state["history"])
     if changed:
         for direction, targets in ctx["routes"].items():
@@ -343,6 +428,7 @@ def finish(root, state, item, args):
                     .relative_to(root)
                     .as_posix()
                 )
+                serial = state["serial"]
                 enqueue(
                     state,
                     dest,
@@ -351,6 +437,16 @@ def finish(root, state, item, args):
                     direction,
                     changed,
                 )
+                if state["serial"] != serial:
+                    try:
+                        prior = (
+                            dest not in state["base"]
+                            or body(root / dest) != state["base"][dest]["body"]
+                        )
+                    except (OSError, ValueError):
+                        prior = True
+                    if prior:
+                        state["queue"][-1]["prior_edit"] = True
     return {"changed": list(changed), "stopped": state["history"][events:]}
 
 
@@ -376,18 +472,23 @@ def execute(root, state, args):
         return {"initialized": len(state["base"])}
     check(state.get("base"), "run init before editing")
     if op in ("scan", "next", "start"):
-        delta = scan(root, state)
+        delta, errors = scan(root, state)
     if op == "resume":
         item = next((q for q in state["held"] if q["id"] == args.id), None)
         check(item, "no matching held item")
         # Verify dependencies before releasing the hold in this transaction.
-        scan(root, state)
+        _, errors = scan(root, state)
+        for name in dependencies(item):
+            if name in errors:
+                raise errors[name]
         state["held"].remove(item)
         state["queue"].insert(0, item)
         state.pop("issued", None)
         log(state, "resume", id=args.id)
     if op == "start":
         name = (root / args.document).resolve().relative_to(root).as_posix()
+        if name in errors:
+            raise errors[name]
         check(
             name in state["base"] and args.summary.strip(),
             "specify a ProDoc and change summary",
@@ -402,19 +503,28 @@ def execute(root, state, args):
         enqueue(state, name, args.summary)
     q = state["queue"]
     blocked = {i["target"] for i in state["held"]}
-    if op == "next" and q and q[0]["target"] in blocked:
-        ready = next((i for i in q if i["target"] not in blocked), None)
+    if op == "next":
+
+        def available(i):
+            return (
+                not (dependencies(i) & errors.keys())
+                and i["target"] not in blocked
+                and not i.get("prior_edit")
+            )
+
+        ready = next((i for i in q if available(i)), None)
         if ready:
             q.remove(ready)
             q.insert(0, ready)
+            ready["opened"] = True
+        elif errors:
+            raise next(iter(errors.values()))
     if op == "finish":
         check(q, "no pending work")
         result = finish(root, state, q[0], args)
         state.pop("issued", None)
     elif op == "next":
-        view = (
-            task(root, state, q[0])[0] if q and q[0]["target"] not in blocked else None
-        )
+        view = task(root, state, ready)[0] if ready else None
         state["issued"] = view["token"] if view else None
         result = dict(task=view)
     elif op == "resume":
@@ -423,6 +533,7 @@ def execute(root, state, args):
         result = {"affected": delta}
     return dict(
         result,
+        issues=state.get("issues", {}),
         pending=len(q),
         held=[{k: i[k] for k in ("id", "target", "review")} for i in state["held"]],
     )

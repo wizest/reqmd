@@ -550,3 +550,77 @@ none
             ],
             11,
         )
+
+    def test_external_edit_and_markdown_spacing(self):
+        self.flow("init")
+        doc = (self.root / "A.md").read_text().rstrip()
+        self.put("A.md", doc + " \n")
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.put("A.md", doc + "  \n")
+        self.assertEqual(self.flow("next")["task"]["changed"], ["A_ID"])
+        self.put("A.md", doc + "\n~~~\nx\n~~~")
+        self.complete("changed", "--cite", "facts.md#1")
+        self.put("A.md", doc + "\n~~~\nx \n~~~")
+        self.assertIn("A.md", self.flow("scan")["affected"])
+
+    def test_preexisting_edit_is_not_incoming(self):
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "request")
+        self.amend("B.md")
+        self.amend("A.md")
+        self.complete("changed", "--cite", "facts.md#1")
+        task = self.flow("next")["task"]
+        self.assertEqual((task["target"], task["direction"]), ("B.md", "self"))
+        self.assertEqual(task["related_inputs"][0]["source"], "A.md")
+        self.complete("changed", "--cite", "facts.md#1")
+        incoming = self.flow("next")["task"]
+        self.assertEqual(incoming["changed"], [])
+        self.assertEqual(incoming["direction"], "downstream")
+
+    def test_independent_errors_and_recovery(self):
+        self.doc("C", "downstream", "D")
+        self.doc("D", "upstream", "C")
+        self.flow("init")
+        self.flow("start", "A.md", "--summary", "request")
+        self.amend("C.md")
+        self.put("B.md", "ordinary")
+        result = self.flow("next")
+        self.assertEqual(result["task"]["target"], "C.md")
+        self.assertEqual(set(result["issues"]), {"A.md", "B.md"})
+        self.complete("changed", "--cite", "facts.md#1")
+        self.doc("B", "upstream", "A")
+        result = self.flow("next")
+        self.assertEqual(result["issues"], {})
+        self.assertEqual(result["task"]["target"], "A.md")
+
+    def test_only_unopened_automatic_tasks_retire(self):
+        self.flow("init")
+        self.amend("facts.md")
+        self.assertEqual(self.flow("scan")["pending"], 2)
+        self.put("facts.md", "limit 10\n")
+        self.assertEqual(self.flow("scan")["pending"], 0)
+        self.flow("start", "B.md", "--summary", "explicit")
+        self.amend("facts.md")
+        self.complete("review")
+        self.flow("next")
+        self.put("facts.md", "limit 10\n")
+        result = self.flow("scan")
+        self.assertEqual((len(result["held"]), result["pending"]), (1, 1))
+
+    def test_route_diff_and_unchanged_evidence(self):
+        self.flow("init")
+        self.doc("A", "lateral", "B")
+        item = self.flow("next")["task"]
+        self.assertEqual(item["route_delta"]["downstream"]["removed"], ["B.md"])
+        self.assertEqual(item["route_delta"]["lateral"]["added"], ["B.md"])
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            item["token"],
+            "--unchanged",
+            "--summary",
+            "ok",
+            ok=False,
+        )
+        self.complete("unchanged", "--cite", "facts.md#1")

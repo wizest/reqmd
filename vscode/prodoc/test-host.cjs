@@ -112,6 +112,7 @@ exports.run = async () => {
     token: next.task.token,
     mode: "unchanged",
     summary: "확인",
+    cite: ["Project_Knowledge.md#1"],
   });
   assert.equal(done.pending, 0);
   const k = v.Uri.joinPath(folder.uri, "Project_Knowledge.md");
