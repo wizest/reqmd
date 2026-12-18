@@ -1000,3 +1000,78 @@ none
         self.assertEqual(
             self.flow("next")["task"]["finish_requirements"]["modes"], ["review"]
         )
+
+    def overlapping_inputs(self):
+        self.doc("C", "downstream", "B")
+        self.doc("D", "lateral", "C")
+        self.flow("init")
+        self.amend("A.md")
+        self.amend("C.md")
+        for _ in range(2):
+            self.complete("changed", "--cite", "facts.md#1")
+
+    def test_draft_cannot_switch_to_other_source(self):
+        self.overlapping_inputs()
+        first = self.flow("next")["task"]
+        self.assertEqual(first["source"], "A.md")
+        self.amend("B.md")
+        original = (self.root / "A.md").read_text()
+        self.put("A.md", original.replace("facts.md", "missing.md"))
+        scan = self.flow("scan")
+        self.assertEqual(scan["drafts"]["B.md"]["id"], first["id"])
+        self.cli("workflow", ".", "next", ok=False)
+        self.flow("start", "D.md", "--summary", "independent")
+        self.assertEqual(self.flow("next")["task"]["target"], "D.md")
+        self.complete("unchanged", "--cite", "facts.md#1")
+        self.put("A.md", original)
+        self.assertEqual(self.flow("next")["task"]["id"], first["id"])
+        self.complete("changed", "--cite", "facts.md#1", "--trace", "A_ID=B_ID")
+        second = self.flow("next")["task"]
+        self.assertEqual(second["source"], "C.md")
+        self.assertEqual(second["changed"], [])
+
+    def test_related_revision_expires_decision(self):
+        self.overlapping_inputs()
+        t = self.flow("next")["task"]
+        self.assertEqual(t["related_inputs"][0]["status"], "current")
+        original = (self.root / "C.md").read_text()
+        for content, status in [
+            (original.replace("limit 15", "limit 19"), "stale"),
+            (original.replace("limit 15", "limit 21"), "stale"),
+            (original.replace("facts.md", "broken.md"), "blocked"),
+            (original, "current"),
+        ]:
+            self.put("C.md", content)
+            err = self.cli(
+                "workflow",
+                ".",
+                "finish",
+                t["token"],
+                "--unchanged",
+                "--summary",
+                "old",
+                "--trace",
+                "A_ID=B_ID",
+                ok=False,
+            )
+            self.assertIn("workflow.stale", err)
+            t = self.flow("next")["task"]
+            self.assertEqual(t["related_inputs"][0]["status"], status)
+        self.complete("unchanged", "--trace", "A_ID=B_ID")
+        self.assertEqual(
+            self.flow("history")[-1]["related_inputs"], t["related_inputs"]
+        )
+
+    def test_unassigned_multi_source_edit_needs_self_review(self):
+        self.overlapping_inputs()
+        self.amend("B.md")
+        current = self.flow("next")
+        task = current["task"]
+        self.assertEqual(task["direction"], "self")
+        self.assertEqual(current["drafts"]["B.md"]["id"], task["id"])
+        self.assertEqual(len(task["related_inputs"]), 2)
+        held = self.complete("review")
+        self.flow("resume", held["held"][0]["id"])
+        self.assertEqual(self.flow("next")["task"]["id"], task["id"])
+        self.complete("changed", "--cite", "facts.md#1")
+        self.assertEqual(self.flow("next")["task"]["changed"], [])

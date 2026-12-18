@@ -244,7 +244,12 @@ def workflow_request(root, params):
         args.confirm_replacement = params.get("confirmReplacement", False)
         args.trace = params.get("trace", [])
         args.cite = params.get("cite", [])
-    return workflow.run(args)
+    result = workflow.run(args)
+    if op == "next" and result["task"]:
+        for peer in result["task"]["related_inputs"]:
+            if peer["status"] == "current":
+                peer["uri"] = (root / peer["source"]).as_uri()
+    return result
 
 
 def receive():

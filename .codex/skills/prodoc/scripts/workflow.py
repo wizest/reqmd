@@ -253,6 +253,8 @@ def retained_history(base, ctx):
 
 def scan(root, state, initial=False):
     affected, errors = {}, {}
+    drafts = state["drafts"] = {}
+    last = state.setdefault("last_opened", {})
     found = set(documents(root, errors))
     for name in sorted(set(state["base"]) - found):
         errors.setdefault(
@@ -281,6 +283,21 @@ def scan(root, state, initial=False):
         items = [q for q in state["queue"] + state["held"] if q["target"] == name]
         own = next((q for q in items if not q["source"]), None)
         edited = current != base["body"]
+        if edited and items:
+            owner = next((i for i in items if i["id"] == last.get(name)), None)
+            if not owner:
+                opened = [i for i in items if i.get("opened")]
+                owner = opened[0] if len(opened) == 1 else own
+            if not owner and len(items) == 1 and not items[0].get("prior_edit"):
+                owner = items[0]
+            if not owner:
+                # Multiple unissued incoming tasks cannot establish authorship.
+                enqueue(
+                    state, name, "입력 경로가 확정되지 않은 편집을 직접 검토하세요."
+                )
+                owner = own = state["queue"][-1]
+                owner["automatic"] = True
+            drafts[name] = {k: owner[k] for k in ("id", "source", "direction")}
         if not edited:
             for pending in items:
                 pending.pop("prior_edit", None)
@@ -318,7 +335,7 @@ def scan(root, state, initial=False):
 
 def source_status(root, state, item):
     if not item["source"]:
-        return True, None, False
+        return True, None, False, None
     src = root / item["source"]
     ctx = context(src)
     retained_history(state["base"][item["source"]], ctx)
@@ -332,7 +349,44 @@ def source_status(root, state, item):
         same_inputs and reviewed and digest(basis(ctx)) == item["source_context"],
         digest(basis(ctx)),
         same_inputs,
+        digest({k: current.get(k) for k in item["inputs"]}),
     )
+
+
+def related_inputs(root, state, item):
+    result = []
+    for q in state["queue"] + state["held"]:
+        if q["target"] != item["target"] or not q["source"] or q["id"] == item["id"]:
+            continue
+        entry = {k: q[k] for k in ("id", "source", "direction", "path", "summary")}
+        entry["input_sections"] = list(q["inputs"])
+        try:
+            valid, revision, same_inputs, content = source_status(root, state, q)
+            entry["status"] = "current" if valid else "stale"
+            entry["reason"] = (
+                "현행 입력 · 별도 경로로 검토"
+                if valid
+                else "근거 또는 기준 변경"
+                if same_inputs
+                else "입력 섹션 또는 전파 경로 변경"
+            )
+            entry["revision"] = digest([revision, content])
+            if valid:
+                entry["source_lines"] = {
+                    sec["id"]: [sec["start_line"], sec["end_line"]]
+                    for sec in extract(root / q["source"])
+                    if sec["id"] in q["inputs"]
+                }
+        except (OSError, ValueError) as exc:
+            error = failure(exc, root, "next")
+            entry.update(
+                status="blocked",
+                reason=error["title"],
+                rule=error["rule"],
+                revision=digest(error),
+            )
+        result.append(entry)
+    return sorted(result, key=lambda x: x["id"])
 
 
 def finish_requirements(view, ctx):
@@ -396,11 +450,12 @@ def task(root, state, item):
     before = base["body"]["sections"]
     changed = {k: v for k, v in current["sections"].items() if before.get(k) != v}
     removed = sorted(set(before) - set(current["sections"]))
-    valid, revision, same_inputs = source_status(root, state, item)
-    snapshot = digest([ctx, base, valid, revision, current])
+    valid, revision, same_inputs, source_content = source_status(root, state, item)
+    peers = related_inputs(root, state, item)
+    snapshot = digest([ctx, base, valid, revision, current, *peers])
     proposal = item.get("replacement", {})
     ready = bool(removed and valid and proposal.get("snapshot") == snapshot)
-    token = digest([item, ctx, base, valid, revision, current])[:24]
+    token = digest([item, snapshot, source_content])[:24]
     detail = dict(
         item,
         token=token,
@@ -443,13 +498,12 @@ def task(root, state, item):
             if old.get("routes", {}).get(direction) != ctx["routes"].get(direction)
         },
         added=sorted(set(current["sections"]) - set(before)),
-        related_inputs=[
-            {k: q[k] for k in ("id", "source", "direction", "path", "summary")}
-            | {"input_sections": list(q["inputs"])}
-            for q in state["queue"] + state["held"]
-            if q["target"] == name and q["source"] and q["id"] != item["id"]
-        ],
+        related_inputs=peers,
     )
+    if peers:
+        detail["guide"] += (
+            " 같은 대상의 related_inputs에서 current만 비교하세요. stale·blocked는 근거로 쓰지 말고 현재 경로의 input_sections만 추적하세요. 충돌은 보류하세요."
+        )
 
     past, now = effective_records(old), effective_records(ctx)
     detail["fact_delta"] = {
@@ -558,6 +612,7 @@ def finish(root, state, item, args):
                     view["source_current"],
                     view["source_revision"],
                     current,
+                    *view["related_inputs"],
                 ]
             )
             item["replacement"] = dict(snapshot=snapshot, pairs=args.replace)
@@ -646,7 +701,8 @@ def finish(root, state, item, args):
     check(
         current == body(root / name)
         and ctx == context(root / name)
-        and source_status(root, state, item)[0],
+        and source_status(root, state, item)[0]
+        and related_inputs(root, state, item) == view["related_inputs"],
         "files changed during review. Run next",
     )
     base = state["base"][name]
@@ -660,6 +716,7 @@ def finish(root, state, item, args):
         "changed" if changed else "unchanged",
         item=item,
         outputs=changed,
+        related_inputs=view["related_inputs"],
         replacements=view["replacement_pairs"] if view["replacement_ready"] else [],
         summary=args.summary,
         knowledge=view["knowledge"],
@@ -771,6 +828,7 @@ def execute(root, state, args):
             return (
                 not (dependencies(i) & errors.keys())
                 and i["target"] not in blocked
+                and state["drafts"].get(i["target"], {}).get("id", i["id"]) == i["id"]
                 and not i.get("prior_edit")
             )
 
@@ -779,11 +837,16 @@ def execute(root, state, args):
             q.remove(ready)
             q.insert(0, ready)
             ready["opened"] = True
+            state["last_opened"][ready["target"]] = ready["id"]
         elif errors:
             raise next(iter(errors.values()))
     if op == "finish":
         check(q, "no pending work")
-        result = finish(root, state, q[0], args)
+        active = q[0]
+        result = finish(root, state, active, args)
+        if not args.review:
+            state.get("last_opened", {}).pop(active["target"], None)
+            state.get("drafts", {}).pop(active["target"], None)
         state.pop("issued", None)
     elif op == "next":
         view = task(root, state, ready)[0] if ready else None
@@ -796,6 +859,7 @@ def execute(root, state, args):
     return dict(
         result,
         issues=state.get("issues", {}),
+        drafts=state.get("drafts", {}),
         pending=len(q),
         held=[{k: i[k] for k in ("id", "target", "review")} for i in state["held"]],
     )

@@ -274,3 +274,41 @@ for drive in ("C:","c%3A","C%3a"):
         self.assertEqual(result[2]["result"]["uri"], ledger.as_uri())
         self.assertEqual(result[2]["result"]["range"]["start"]["line"], 1)
         self.assertIn("approved v2", result[3]["result"]["contents"]["value"])
+
+    def test_same_target_current_and_expired_links(self):
+        def request(command, **kwargs):
+            return self.exchange(
+                self.init, ("prodoc/workflow", dict(command=command, **kwargs))
+            )[1]["result"]
+
+        header = (
+            self.text.split("  propagation_docs:")[0]
+            + "  propagation_docs:\n    downstream:\n      - System_Requirements.md\n---\n"
+        )
+        for key in ("A", "C"):
+            (self.root / f"{key}.md").write_text(
+                header + f"## [{key}_ID](@) Test\n", encoding="utf8"
+            )
+        request("init")
+        for key in ("A", "C"):
+            with (self.root / f"{key}.md").open("a", encoding="utf8") as f:
+                f.write("New requirement\n")
+        for key in ("A", "C"):
+            task = request("next")["task"]
+            self.assertEqual(task["target"], key + ".md")
+            request(
+                "finish",
+                token=task["token"],
+                mode="changed",
+                summary="review",
+                cite=["Project_Knowledge.md#1"],
+            )
+        peer = request("next")["task"]["related_inputs"][0]
+        self.assertEqual(peer["uri"], (self.root / "C.md").as_uri())
+        self.assertEqual(peer["source_lines"]["C_ID"][0], len(header.splitlines()) + 1)
+        with (self.root / "C.md").open("a", encoding="utf8") as f:
+            f.write("More edits\n")
+        stale = request("next")["task"]["related_inputs"][0]
+        self.assertEqual(stale["status"], "stale")
+        self.assertNotIn("uri", stale)
+        self.assertNotIn("source_lines", stale)
