@@ -402,6 +402,16 @@ WORKFLOW = {
         '--cite "facts.md#8"',
         "줄 범위만 보고 인용 위치를 만들지 마세요. 근거를 읽을 수 없으면 review로 보류하세요.",
     ),
+    "replacement": Rule(
+        "ID 이관 대응 또는 재확인이 필요합니다",
+        "사라진 각 ID를 실제 추가·수정된 섹션과 연결하고 보류 후 재확인",
+        (
+            "next의 removed와 changed를 읽고 원본·색인·과거 추적에서 실제 대응을 확인하세요. 분할·병합은 관계마다 --replace 이전ID=현재ID를 반복하세요.",
+            "대응안을 --review로 보류하고 resume 후 next에서 replacement_pairs와 replacement_ready를 확인하세요. 만료된 대응안은 새로 검토하세요.",
+            "승인과 기존 참조 갱신을 확인한 뒤 --changed --confirm-replacement에 최신 인용과 필요한 --trace를 함께 제출하세요.",
+        ),
+        stop="삭제만 했거나 제약 손실·승인 여부가 불명확하면 대응을 만들지 말고 일반 보류하세요.",
+    ),
     "trace": Rule(
         "입력과 출력의 추적 관계를 확인할 수 없습니다",
         "입력은 input_sections의 실제 ID이며 변경된 출력마다 연결이 필요합니다",
@@ -496,6 +506,7 @@ def failure(exc, root, command):
         ("invalid citation", "citation"),
         ("repeat --cite", "citation"),
         ("cite current", "citation"),
+        ("replacement:", "replacement"),
         ("invalid --trace", "trace"),
         ("missing --trace", "trace"),
         ("choose a finish", "mode"),

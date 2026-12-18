@@ -338,7 +338,9 @@ def source_status(root, state, item):
 def finish_requirements(view, ctx):
     """Expose structural constraints without choosing evidence or inventing a trace."""
     modes = ["review"]
-    if not view["removed"] and not view["outside_changed"]:
+    if (not view["removed"] or view["replacement_ready"]) and not view[
+        "outside_changed"
+    ]:
         if view["source_current"]:
             modes.insert(0, "changed" if view["changed"] else "unchanged")
         elif not view["changed"]:
@@ -395,6 +397,9 @@ def task(root, state, item):
     changed = {k: v for k, v in current["sections"].items() if before.get(k) != v}
     removed = sorted(set(before) - set(current["sections"]))
     valid, revision, same_inputs = source_status(root, state, item)
+    snapshot = digest([ctx, base, valid, revision, current])
+    proposal = item.get("replacement", {})
+    ready = bool(removed and valid and proposal.get("snapshot") == snapshot)
     token = digest([item, ctx, base, valid, revision, current])[:24]
     detail = dict(
         item,
@@ -414,6 +419,9 @@ def task(root, state, item):
         sections=list(current["sections"]),
         changed=list(changed),
         removed=removed,
+        replacement_ready=ready,
+        replacement_pairs=proposal.get("pairs", []),
+        source_replacements=item.get("source_replacements", []),
         outside_changed=current["outside"] != base["body"]["outside"],
         knowledge={k: v["sha256"] for k, v in ctx["knowledge"].items()},
         knowledge_delta=changes(old.get("knowledge", {}), ctx["knowledge"]),
@@ -462,6 +470,7 @@ def task(root, state, item):
         key for key, record in now.items() if record["status"] == "retired"
     ]
     detail["bindings"] = ctx.get("bindings", {})
+    detail.pop("replacement", None)
     detail["finish_requirements"] = finish_requirements(detail, ctx)
     if detail["binding_delta"]:
         detail["guide"] += (
@@ -477,12 +486,49 @@ def task(root, state, item):
             + ", ".join(detail["retired_ids"])
             + "의 의존 섹션을 다시 검토하세요. 자동 삭제하지 말고 승인된 대체 근거를 확인할 때까지 보류하세요."
         )
-    if detail["removed"] or detail["outside_changed"]:
+    if detail["outside_changed"]:
+        detail["guide"] += " 섹션 밖 편집을 분리한 뒤 다시 검토하세요."
+    elif removed:
+        if ready:
+            detail["guide"] += (
+                " 보류한 이전ID=현재ID 대응을 재검토하세요. 제약·색인·추적과 승인 근거를 확인한 경우에만 --changed --confirm-replacement로 확정하세요."
+            )
+        else:
+            if proposal:
+                detail["guide"] += (
+                    " 이전 대응안은 본문·근거 또는 입력 변경으로 만료됐습니다."
+                )
+            detail["guide"] += (
+                " 삭제된 모든 ID와 실제 변경 ID 사이의 대응을 확인하세요. --review에 --replace 이전ID=현재ID를 관계마다 반복하고 resume 후 next로 재검토하세요. 대응 없는 삭제는 보류하세요."
+            )
+    if detail["source_replacements"]:
         detail["guide"] += (
-            " 삭제·이름 변경·분할·병합 또는 섹션 밖 변경입니다. 이전 ID와 새 ID, 기존 추적과 색인을 대조하고 보류하세요."
+            " 이전 문서의 source_replacements를 대조해 기존 참조를 확인하고 --trace에는 현재 입력 ID만 사용하세요."
         )
     del detail["inputs"]
     return detail, ctx, current, changed
+
+
+def validate_replacements(view, pairs):
+    check(
+        isinstance(pairs, list) and all(isinstance(pair, str) for pair in pairs),
+        "replacement: 문자열 배열이 필요합니다.",
+    )
+    check(
+        not view["outside_changed"] and view["source_current"],
+        "replacement: 섹션 밖 변경 또는 만료된 입력을 먼저 해결하세요.",
+    )
+    seen = set()
+    for pair in pairs:
+        old, _, new = pair.partition("=")
+        check(
+            old in view["removed"] and new in view["changed"],
+            f"replacement: {pair} · 이전 ID {view['removed']} · 현재 변경 ID {view['changed']}",
+        )
+        check(pair not in seen, f"replacement: 중복 대응 {pair}")
+        seen.add(pair)
+    missing = set(view["removed"]) - {pair.partition("=")[0] for pair in pairs}
+    check(not missing, f"replacement: 대응이 누락된 이전 ID {sorted(missing)}")
 
 
 def finish(root, state, item, args):
@@ -493,7 +539,28 @@ def finish(root, state, item, args):
     )
     check(args.summary.strip(), "provide a rationale with --summary")
     name = item["target"]
+    check(
+        not args.replace or args.review,
+        "replacement: 대응안은 --review에서만 등록합니다.",
+    )
+    check(
+        args.confirm_replacement is (args.changed and view["replacement_ready"]),
+        "replacement: 재개 후 유효한 대응안을 확인하고 --changed와 --confirm-replacement를 함께 사용하세요.",
+    )
     if args.review:
+        item.pop("replacement", None)
+        if args.replace:
+            validate_replacements(view, args.replace)
+            snapshot = digest(
+                [
+                    ctx,
+                    state["base"][name],
+                    view["source_current"],
+                    view["source_revision"],
+                    current,
+                ]
+            )
+            item["replacement"] = dict(snapshot=snapshot, pairs=args.replace)
         state["queue"].pop(0)
         state["held"].append(item)
         item["review"] = args.summary
@@ -593,6 +660,7 @@ def finish(root, state, item, args):
         "changed" if changed else "unchanged",
         item=item,
         outputs=changed,
+        replacements=view["replacement_pairs"] if view["replacement_ready"] else [],
         summary=args.summary,
         knowledge=view["knowledge"],
         delta=view["knowledge_delta"],
@@ -628,6 +696,10 @@ def finish(root, state, item, args):
                     changed,
                 )
                 if state["serial"] != serial:
+                    if view["replacement_ready"]:
+                        state["queue"][-1]["source_replacements"] = view[
+                            "replacement_pairs"
+                        ]
                     try:
                         prior = (
                             dest not in state["base"]
@@ -766,6 +838,8 @@ def main():
     mode = done.add_mutually_exclusive_group(required=True)
     for name in ("changed", "unchanged", "review", "superseded"):
         mode.add_argument("--" + name, action="store_true")
+    done.add_argument("--replace", action="append", default=[])
+    done.add_argument("--confirm-replacement", action="store_true")
     done.add_argument("--trace", action="append", default=[])
     done.add_argument("--cite", action="append", default=[])
     args = parser.parse_args()

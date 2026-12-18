@@ -890,3 +890,113 @@ none
         self.assertEqual(
             self.complete("unchanged", "--trace", "A_ID=B_ID")["pending"], 0
         )
+
+    def test_split_resume_confirm_and_propagate(self):
+        self.flow("init")
+        self.put(
+            "A.md",
+            (self.root / "A.md").read_text().replace("A_ID", "LEFT")
+            + "## [RIGHT](@) Other\n",
+        )
+        pairs = ["A_ID=LEFT", "A_ID=RIGHT"]
+        held = self.complete("review", "--replace", pairs[0], "--replace", pairs[1])
+        self.flow("resume", held["held"][0]["id"])
+        t = self.flow("next")["task"]
+        self.assertTrue(t["replacement_ready"])
+        self.assertEqual(t["replacement_pairs"], pairs)
+        bad = json.loads(
+            self.cli(
+                "workflow",
+                "--json-errors",
+                ".",
+                "finish",
+                t["token"],
+                "--changed",
+                "--summary",
+                "missing approval",
+                "--cite",
+                "facts.md#1",
+                ok=False,
+            )
+        )
+        self.assertEqual(bad["error"]["rule"], "workflow.replacement")
+        self.complete("changed", "--confirm-replacement", "--cite", "facts.md#1")
+        self.assertEqual(self.flow("history")[-1]["replacements"], pairs)
+        child = self.flow("next")["task"]
+        self.assertEqual(child["source_replacements"], pairs)
+        self.assertEqual(child["input_sections"], ["LEFT", "RIGHT"])
+        self.amend("B.md")
+        self.complete(
+            "changed",
+            "--trace",
+            "LEFT=B_ID",
+            "--trace",
+            "RIGHT=B_ID",
+            "--cite",
+            "facts.md#1",
+        )
+        self.assertIsNone(self.flow("next")["task"])
+
+    def test_merge_incomplete_duplicate_and_stale(self):
+        doc = (self.root / "A.md").read_text()
+        self.put("A.md", doc + "## [ALT](@) Other\n")
+        self.flow("init")
+        self.put("A.md", doc.replace("A_ID", "COMBINED"))
+        t = self.flow("next")["task"]
+        first = "A_ID=COMBINED"
+        for pairs in [
+            [first],
+            [first, first],
+            [first, "ALT=GHOST"],
+            ["OTHER=COMBINED"],
+        ]:
+            flags = [v for pair in pairs for v in ("--replace", pair)]
+            err = self.cli(
+                "workflow",
+                ".",
+                "finish",
+                t["token"],
+                "--review",
+                "--summary",
+                "bad",
+                *flags,
+                ok=False,
+            )
+            self.assertIn("workflow.replacement", err)
+        pairs = ["--replace", first, "--replace", "ALT=COMBINED"]
+        self.complete("review", *pairs)
+        self.amend("facts.md")
+        self.flow("resume", t["id"])
+        stale = self.flow("next")["task"]
+        self.assertFalse(stale["replacement_ready"])
+        self.assertEqual(stale["finish_requirements"]["modes"], ["review"])
+        self.complete("review", *pairs)
+        self.flow("resume", t["id"])
+        self.complete("changed", "--confirm-replacement", "--cite", "facts.md#1")
+        self.assertEqual(
+            self.flow("history")[-1]["replacements"], [first, "ALT=COMBINED"]
+        )
+
+    def test_old_id_cannot_map_to_unchanged_or_missing(self):
+        doc = (self.root / "A.md").read_text()
+        self.put("A.md", doc + "## [ALT](@) Other\n")
+        self.flow("init")
+        self.put("A.md", doc)
+        t = self.flow("next")["task"]
+        self.cli(
+            "workflow",
+            ".",
+            "finish",
+            t["token"],
+            "--review",
+            "--replace",
+            "ALT=A_ID",
+            "--summary",
+            "bad",
+            ok=False,
+        )
+        self.complete("review")
+        self.flow("resume", t["id"])
+        self.assertEqual(
+            self.flow("next")["task"]["finish_requirements"]["modes"], ["review"]
+        )

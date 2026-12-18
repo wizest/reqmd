@@ -238,3 +238,9 @@
 - 완료 2026-12-18T17:08:03Z. 사양서와 폐기 예제, README, SKILL.md 및 references 두 파일, vscode/prodoc의 README·DIAGNOSTICS·매니페스트·확장·호스트 테스트를 동기화했다. 기존 독립 ReqMd 구현은 유지했다.
 - 전체 100건(63.543초), Markdown 70개, ProDoc 10개, Ruff·Prettier·TypeScript 통과. Linux VS Code 단일·다중 폴더와 단독 파일 통과. 첫 폐기 진단과 복원 후 해제 확인. VSIX 17개 파일 압축 검사, Python 원본 대조, 신규 3건과 사양 예제 실행, 0.2.1 작업 재개·전파 통과. VSIX SHA-256 ca4b6df44f45883fc9fd6b94d3f4b9acbff6a9b4f930c10595a7633e8e81302c.
 - 과거에 이미 분리해 보존 기록이 없는 원장은 소급 복원할 수 없다. 실제 승인 진위·Windows 실기·30B 수행률은 미검증이다. 다음 회차는 ID 분할·병합과 전파 경로의 검토 재개를 우선한다. 원격 푸시·배포 없음.
+
+## 35. ID 분할·병합 검토 재개
+- 시작 2026-12-18T19:04:20Z. development f34ed7a에서 보류 후 ID 대응을 검증해 재개할 수 있는지 임시 문서로 확인한다.
+- 완료 2026-12-18T19:05:37Z. A_ID를 LEFT·RIGHT로 나눈 뒤 보류·재개해도 review만 가능했다. workflow.py, diagnostics.py, prodoc_lsp.py에서 실제 변경 ID 대응 검증, 보류와 별도 확인, 근거 변경 시 만료 및 다음 경로에 이관 정보 전달을 구현했다. tests/test_prodoc.py에서 분할 전파·병합 만료 및 복구·단순 삭제 차단 3건 통과.
+## 36. ProDoc 0.2.3 편집기와 사용자 지침
+- 시작 2026-12-18T19:05:37Z. VS Code 대응 입력·확인, 사양·예제·스킬 및 실제 패키지를 검증한다.

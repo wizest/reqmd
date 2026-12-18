@@ -240,6 +240,8 @@ def workflow_request(root, params):
             setattr(args, mode, params["mode"] == mode)
         args.token = params["token"]
         args.summary = params["summary"]
+        args.replace = params.get("replace", [])
+        args.confirm_replacement = params.get("confirmReplacement", False)
         args.trace = params.get("trace", [])
         args.cite = params.get("cite", [])
     return workflow.run(args)
