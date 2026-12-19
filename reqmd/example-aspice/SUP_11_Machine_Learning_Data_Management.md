@@ -1,4 +1,4 @@
-# [SUP_11_PROCESS](@.md#sup_11_process) Machine Learning Data Management
+# [SUP_11_PROCESS](@) Machine Learning Data Management
 
 
 Source: Automotive SPICE PAM v4.0, section SUP.11 Machine Learning Data Management.
@@ -17,7 +17,7 @@ The purpose is to define and align ML data with ML data requirements, maintain t
 
 ## Base practices
 
-### [SUP_11_BP_1](@.md#sup_11_bp_1) Establish an ML data management system
+### [SUP_11_BP_1](@) Establish an ML data management system
 
 ```yaml
 Type: BasePractice
@@ -37,7 +37,7 @@ The practice shall produce or update:
 
 - [wp_16_52_ml_data_management_system](=.md#wp_16_52_ml_data_management_system)
 
-### [SUP_11_BP_2](@.md#sup_11_bp_2) Develop an ML data quality approach
+### [SUP_11_BP_2](@) Develop an ML data quality approach
 
 ```yaml
 Type: BasePractice
@@ -56,7 +56,7 @@ The practice shall produce or update:
 
 - [wp_19_50_ml_data_quality_approach](=.md#wp_19_50_ml_data_quality_approach)
 
-### [SUP_11_BP_3](@.md#sup_11_bp_3) Collect ML data
+### [SUP_11_BP_3](@) Collect ML data
 
 ```yaml
 Type: BasePractice
@@ -73,7 +73,7 @@ The practice shall produce or update:
 
 - [wp_03_53_ml_data](=.md#wp_03_53_ml_data)
 
-### [SUP_11_BP_4](@.md#sup_11_bp_4) Process ML data
+### [SUP_11_BP_4](@) Process ML data
 
 ```yaml
 Type: BasePractice
@@ -87,7 +87,7 @@ The practice shall produce or update:
 
 - [wp_03_53_ml_data](=.md#wp_03_53_ml_data)
 
-### [SUP_11_BP_5](@.md#sup_11_bp_5) Assure quality of ML data
+### [SUP_11_BP_5](@) Assure quality of ML data
 
 ```yaml
 Type: BasePractice
@@ -103,7 +103,7 @@ The practice shall produce or update:
 
 - [wp_03_53_ml_data](=.md#wp_03_53_ml_data)
 
-### [SUP_11_BP_6](@.md#sup_11_bp_6) Communicate agreed processed ML data
+### [SUP_11_BP_6](@) Communicate agreed processed ML data
 
 ```yaml
 Type: BasePractice

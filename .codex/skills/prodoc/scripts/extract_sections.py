@@ -10,7 +10,9 @@ from pathlib import Path
 
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)")
-REQ_HEADING_RE = re.compile(r"^(#{1,6})\s+\[([A-Z][A-Z0-9_]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)(.*)")
+REQ_HEADING_RE = re.compile(
+    r"^(#{1,6})\s+\[([A-Z][A-Z0-9_]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)(.*)"
+)
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^\s*```(\w+)?\s*$")
 
@@ -30,7 +32,9 @@ def frontmatter_end(lines: list[str]) -> int:
 
 def is_prodoc(lines: list[str]) -> bool:
     end = frontmatter_end(lines)
-    return end > 0 and any(line.strip() == "reqmd_prodoc:" for line in lines[:end])
+    return end > 0 and any(
+        re.fullmatch(r"reqmd_prodoc:(?:\s+#.*)?\s*", line) for line in lines[:end]
+    )
 
 
 def yaml_attributes(lines: list[str], start: int, end: int) -> list[str]:
@@ -54,15 +58,25 @@ def yaml_attributes(lines: list[str], start: int, end: int) -> list[str]:
     return attrs
 
 
+def visible(lines, offset=0):
+    fence = ""
+    for idx, line in enumerate(lines[offset:], start=offset + 1):
+        if fence:
+            if re.fullmatch(
+                r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}\s*", line
+            ):
+                fence = ""
+            continue
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if marker:
+            fence = marker[1]
+            continue
+        yield idx, line
+
+
 def section_links(lines: list[str], start: int, end: int) -> list[str]:
     links: list[str] = []
-    in_fence = False
-    for line in lines[start:end]:
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for _, line in visible(lines[start:end]):
         for label, target in LINK_RE.findall(line):
             rendered = f"[{label}]({target})"
             if rendered not in links:
@@ -70,16 +84,16 @@ def section_links(lines: list[str], start: int, end: int) -> list[str]:
     return links
 
 
-def extract(path: Path) -> list[dict[str, object]]:
-    lines = read_text(path).splitlines()
+def extract(path: Path, text=None) -> list[dict[str, object]]:
+    lines = (read_text(path) if text is None else text).splitlines()
     sections: list[dict[str, object]] = []
     current: dict[str, object] | None = None
     current_level = 0
 
-    for idx, line in enumerate(lines, start=1):
+    for idx, line in visible(lines, frontmatter_end(lines)):
         m_req = REQ_HEADING_RE.match(line)
         m_heading = HEADING_RE.match(line)
-        if m_req:
+        if m_req and m_req[3] == "@":
             if current:
                 current["end_line"] = idx - 1
                 sections.append(current)
@@ -127,7 +141,9 @@ def main(argv: list[str]) -> int:
         print(f"- id: {item['id']}")
         print(f"  lines: {item['start_line']}-{item['end_line']}")
         print(f"  title: {item['title'] or '-'}")
-        print(f"  attributes: {', '.join(item['attributes']) if item['attributes'] else '-'}")
+        print(
+            f"  attributes: {', '.join(item['attributes']) if item['attributes'] else '-'}"
+        )
         print(f"  links: {', '.join(item['links']) if item['links'] else '-'}")
     return 0
 

@@ -6,7 +6,7 @@ Use these as compact before/after patterns.
 
 User request: "Add a software requirement for brake lamp activation when the pedal is pressed."
 
-Requirement document:
+Requirement document (`SwReq.md`):
 
 ````markdown
 ## [SW_BLC_PEDAL_ON](@) Brake pedal pressed handling
@@ -28,7 +28,6 @@ Identifier index:
 ```markdown
 ## [SW_BLC_PEDAL_ON](SwReq.md#sw_blc_pedal_on-brake-pedal-pressed-handling)
 
-- [SYS_BLC_PEDAL_ON](../sys/@#sys_blc_pedal_on)
 - [ignition_status](=#ignition_status)
 - [brake_pedal_status](=#brake_pedal_status)
 - [brake_lamp_request](=#brake_lamp_request)
@@ -37,9 +36,16 @@ Identifier index:
 Helper index:
 
 ```markdown
+## ignition_status
+
+- [SW_BLC_PEDAL_ON](@#sw_blc_pedal_on)
+
+## brake_pedal_status
+
+- [SW_BLC_PEDAL_ON](@#sw_blc_pedal_on)
+
 ## brake_lamp_request
 
-- [=BrakeLampReq](../swdd/=#brakelampreq)
 - [SW_BLC_PEDAL_ON](@#sw_blc_pedal_on)
 ```
 
@@ -76,6 +82,10 @@ Before:
 After:
 
 ```markdown
+## brake_pedal_status
+
+- [SW_BLC_PEDAL_ON](@#sw_blc_pedal_on)
+
 ## brake_lamp_request
 
 - [SW_BLC_PEDAL_ON](@#sw_blc_pedal_on)
@@ -102,3 +112,15 @@ After:
 ## [SW_BLC_PEDAL_ON](SwReq.md#sw_blc_pedal_on-brake-pedal-pressed-handling)
 
 ```
+
+## Scoped validation and impact
+
+From the repository root, run these commands. The move is a preview.
+
+```sh
+python .codex/skills/reqmd/scripts/validate_reqmd.py reqmd/example --target sw
+python .codex/skills/reqmd/scripts/analyze_impact.py reqmd/example 'sw/@#sw_blc_control'
+python .codex/skills/reqmd/scripts/move_requirement.py reqmd/example 'sw/@#sw_blc_control' sw/control/Control.md
+```
+
+A confirmed connection in either direction establishes traceability. Review whether the connected item actually needs a change.

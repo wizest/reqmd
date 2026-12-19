@@ -1,4 +1,4 @@
-# [REU_2_PROCESS](@.md#reu_2_process) Management of Products for Reuse
+# [REU_2_PROCESS](@) Management of Products for Reuse
 
 
 Source: Automotive SPICE PAM v4.0, section REU.2 Management of Products for Reuse.
@@ -18,7 +18,7 @@ The purpose is to ensure that reused work products are analyzed, verified, and a
 
 ## Base practices
 
-### [REU_2_BP_1](@.md#reu_2_bp_1) Select products for reuse
+### [REU_2_BP_1](@) Select products for reuse
 
 ```yaml
 Type: BasePractice
@@ -34,7 +34,7 @@ The practice shall produce or update:
 
 - [wp_12_03_reuse_candidate](=.md#wp_12_03_reuse_candidate)
 
-### [REU_2_BP_2](@.md#reu_2_bp_2) Analyze the reuse capability of the product
+### [REU_2_BP_2](@) Analyze the reuse capability of the product
 
 ```yaml
 Type: BasePractice
@@ -51,7 +51,7 @@ The practice shall produce or update:
 - [wp_04_02_domain_architecture](=.md#wp_04_02_domain_architecture)
 - [wp_15_07_reuse_analysis_evidence](=.md#wp_15_07_reuse_analysis_evidence)
 
-### [REU_2_BP_3](@.md#reu_2_bp_3) Define limitations for reuse
+### [REU_2_BP_3](@) Define limitations for reuse
 
 ```yaml
 Type: BasePractice
@@ -68,7 +68,7 @@ The practice shall produce or update:
 - [wp_04_02_domain_architecture](=.md#wp_04_02_domain_architecture)
 - [wp_15_07_reuse_analysis_evidence](=.md#wp_15_07_reuse_analysis_evidence)
 
-### [REU_2_BP_4](@.md#reu_2_bp_4) Ensure qualification of products for reuse
+### [REU_2_BP_4](@) Ensure qualification of products for reuse
 
 ```yaml
 Type: BasePractice
@@ -85,7 +85,7 @@ The practice shall produce or update:
 
 - [wp_13_53_qualification_evidence](=.md#wp_13_53_qualification_evidence)
 
-### [REU_2_BP_5](@.md#reu_2_bp_5) Provide products for reuse
+### [REU_2_BP_5](@) Provide products for reuse
 
 ```yaml
 Type: BasePractice
@@ -101,7 +101,7 @@ The practice shall produce or update:
 
 - [wp_12_03_reuse_candidate](=.md#wp_12_03_reuse_candidate)
 
-### [REU_2_BP_6](@.md#reu_2_bp_6) Communicate information about effectiveness of reuse activities
+### [REU_2_BP_6](@) Communicate information about effectiveness of reuse activities
 
 ```yaml
 Type: BasePractice

@@ -1,17 +1,23 @@
 # ReqMd Validation
 
-Run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
+Use task_context for the project summary and validate_requirements for details. For CLI checks run `python .codex\skills\reqmd\scripts\validate_reqmd.py <root>` when possible. Use this checklist for manual review or when script output needs interpretation.
 
-Treat validation output as the primary repair guide. Run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
+Treat validation output as the primary repair guide. For authorized repairs, review preview_indexes first and run `python .codex\skills\reqmd\scripts\reqmd_fix.py <root>` before hand-editing indexes. If validation still reports `REPAIRABLE`, run the named script once. Treat `REVIEW` as semantic or unresolved traceability work.
+
+When checking a subtree use `validate_reqmd.py ROOT --target DIR`. Resolve links across ROOT. Treat duplicate definitions in a current path as errors. Historical reuse is discouraged and does not require a Git lookup. Allow cycles between distinct nodes.
+
+## Git baseline
+
+Compare the working files with a known revision using `--baseline HEAD` before committing or an earlier revision after committing. Combine with `--target DIR` to check relationships touching that subtree. Review losses in either index type. Only one direction needs to survive. Missing baseline data is a comparison error.
 
 ## Syntax
 
-- Requirement headings start with `[IDENTIFIER](@)` or `[IDENTIFIER](path/@)`.
+- Requirement headings use only local `[IDENTIFIER](@)`.
 - GeneralSection headings do not start with identifiers and are excluded from requirement/index checks.
 - Identifiers match `[A-Z][A-Z0-9_]*`.
 - General helpers match `[a-z][a-z0-9_]*`.
 - Implementation helpers start with `=` and are exempt from general helper naming.
-- YAML attributes appear only inside RequirementSection content.
+- Allow one optional YAML mapping immediately after the heading, ignoring blank lines. Reject duplicate keys. Include body tables and skip code spans and blocks when checking links.
 - `@.md` and `=.md` contain no YAML blocks.
 
 ## Indexes
@@ -23,9 +29,9 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - `@.md` sections include helper links used by that requirement when helpers appear in the RequirementSection body.
 - `=.md` sections include identifier links for RequirementSections that use that helper.
 - Every RequirementSection heading should have a matching section in the local `@.md`.
-- Every helper used in a RequirementSection body should have a matching section in the local `=.md`.
-- Duplicate index sections are not allowed.
-- Link fragments resolve to real index sections when the target index file exists.
+- Every helper used in a RequirementSection body should have a matching section in the referenced `=.md`.
+- Reject duplicate sections and index self-links. Warn about unused helpers.
+- Link fragments resolve to real index sections and target files must exist.
 - Bare index links such as `@`, `=`, `path/@`, and `path/=` are not allowed inside index files.
 
 ## Traceability
@@ -34,11 +40,14 @@ Treat validation output as the primary repair guide. Run `python .codex\skills\r
 - Helpers found in RequirementSection bodies should have `=.md` sections when significant for implementation or verification.
 - Helpers that appear only in GeneralSection content are not required in `=.md`.
 - Requirement-to-test and requirement-to-design links should be present when those artifacts exist.
-- Reverse relationships may be computed; missing reverse links are not necessarily errors.
+- Check that identifier pairs and helper pairs can be traced both ways by scanning indexes. Require reciprocal links only when project policy mandates them.
+- Always require both index links for helper usage in a requirement body.
 
 ## Quality
 
-- One requirement should express one verifiable behavior or constraint.
+Report semantic quality as unassessed unless separately reviewed. The structural result does not measure this. EARS is a recommendation.
+
+- One requirement should express one verifiable objective.
 - RequirementBody statements should follow EARS-style structure with a clear condition, trigger, state, option, or exception when applicable, plus the expected response.
 - Avoid vague words such as "appropriate", "quickly", "sufficiently", and "as needed".
 - Include numeric limits, state conditions, timing, and exception behavior when required for verification.

@@ -1,4 +1,4 @@
-# [VAL_1_PROCESS](@.md#val_1_process) Validation
+# [VAL_1_PROCESS](@) Validation
 
 
 Source: Automotive SPICE PAM v4.0, section VAL.1 Validation.
@@ -16,7 +16,7 @@ The purpose is to provide evidence that the end product, allowing direct end use
 
 ## Base practices
 
-### [VAL_1_BP_1](@.md#val_1_bp_1) Specify validation measures for product validation
+### [VAL_1_BP_1](@) Specify validation measures for product validation
 
 ```yaml
 Type: BasePractice
@@ -40,7 +40,7 @@ The practice shall produce or update:
 - [wp_08_59_validation_measure](=.md#wp_08_59_validation_measure)
 - [wp_08_57_validation_measure_selection_set](=.md#wp_08_57_validation_measure_selection_set)
 
-### [VAL_1_BP_2](@.md#val_1_bp_2) Select validation measures
+### [VAL_1_BP_2](@) Select validation measures
 
 ```yaml
 Type: BasePractice
@@ -57,7 +57,7 @@ The practice shall produce or update:
 - [wp_08_59_validation_measure](=.md#wp_08_59_validation_measure)
 - [wp_08_57_validation_measure_selection_set](=.md#wp_08_57_validation_measure_selection_set)
 
-### [VAL_1_BP_3](@.md#val_1_bp_3) Perform validation and evaluate results
+### [VAL_1_BP_3](@) Perform validation and evaluate results
 
 ```yaml
 Type: BasePractice
@@ -74,7 +74,7 @@ The practice shall produce or update:
 
 - [wp_13_24_validation_results](=.md#wp_13_24_validation_results)
 
-### [VAL_1_BP_4](@.md#val_1_bp_4) Ensure consistency and establish bidirectional traceability
+### [VAL_1_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -92,7 +92,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [VAL_1_BP_5](@.md#val_1_bp_5) Summarize and communicate results
+### [VAL_1_BP_5](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

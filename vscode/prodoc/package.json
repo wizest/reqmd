@@ -1,0 +1,129 @@
+{
+  "license": "MIT",
+  "publisher": "wizest",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wizest/reqmd.git"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "name": "prodoc",
+  "displayName": "ProDoc • Programmable Documentation",
+  "version": "0.2.4",
+  "description": "문서 작성 기준과 최신 지식을 검사하고 추상화·구체화 작업을 이어갑니다.",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit && node build.cjs",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "prodoc.refresh",
+        "title": "문서 다시 검사",
+        "category": "ProDoc",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "prodoc.init",
+        "title": "프로젝트 기준선 등록",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.scan",
+        "title": "지식·본문 변경 영향 검사",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.start",
+        "title": "현재 문서 검토 등록",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.next",
+        "title": "다음 검토 열기",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.finish",
+        "title": "검토 결과 기록",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.resume",
+        "title": "보류한 검토 재개",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.history",
+        "title": "처리 이력 보기",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.copy",
+        "title": "현재 문서 분석 JSON 복사",
+        "category": "ProDoc"
+      },
+      {
+        "command": "prodoc.diagnostics",
+        "category": "ProDoc",
+        "title": "오류 상세 및 수정 가이드",
+        "icon": "$(issues)"
+      },
+      {
+        "command": "prodoc.copyFirst",
+        "category": "ProDoc",
+        "title": "첫 오류와 수정 단계 JSON 복사"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "prodoc.inspector",
+          "name": "ProDoc · 근거와 전파"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "prodoc.refresh",
+          "when": "view == prodoc.inspector",
+          "group": "navigation"
+        },
+        {
+          "command": "prodoc.diagnostics",
+          "when": "view == prodoc.inspector",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ProDoc",
+      "properties": {
+        "prodoc.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python 3.10 이상 실행 파일 경로. 기본은 Windows python, 그 외 python3입니다."
+        }
+      }
+    }
+  }
+}

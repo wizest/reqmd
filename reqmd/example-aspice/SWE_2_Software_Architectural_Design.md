@@ -1,4 +1,4 @@
-# [SWE_2_PROCESS](@.md#swe_2_process) Software Architectural Design
+# [SWE_2_PROCESS](@) Software Architectural Design
 
 
 Source: Automotive SPICE PAM v4.0, section SWE.2 Software Architectural Design.
@@ -16,7 +16,7 @@ The purpose is to establish an analyzed software architecture, comprising static
 
 ## Base practices
 
-### [SWE_2_BP_1](@.md#swe_2_bp_1) Specify static aspects of the software architecture
+### [SWE_2_BP_1](@) Specify static aspects of the software architecture
 
 ```yaml
 Type: BasePractice
@@ -32,7 +32,7 @@ The practice shall produce or update:
 
 - [wp_04_04_software_architecture](=.md#wp_04_04_software_architecture)
 
-### [SWE_2_BP_2](@.md#swe_2_bp_2) Specify dynamic aspects of the software architecture
+### [SWE_2_BP_2](@) Specify dynamic aspects of the software architecture
 
 ```yaml
 Type: BasePractice
@@ -49,7 +49,7 @@ The practice shall produce or update:
 
 - [wp_04_04_software_architecture](=.md#wp_04_04_software_architecture)
 
-### [SWE_2_BP_3](@.md#swe_2_bp_3) Analyze software architecture
+### [SWE_2_BP_3](@) Analyze software architecture
 
 ```yaml
 Type: BasePractice
@@ -69,7 +69,7 @@ The practice shall produce or update:
 
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [SWE_2_BP_4](@.md#swe_2_bp_4) Ensure consistency and establish bidirectional traceability
+### [SWE_2_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -86,7 +86,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SWE_2_BP_5](@.md#swe_2_bp_5) Communicate agreed software architecture
+### [SWE_2_BP_5](@) Communicate agreed software architecture
 
 ```yaml
 Type: BasePractice

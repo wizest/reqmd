@@ -1,4 +1,4 @@
-# [SUP_8_PROCESS](@.md#sup_8_process) Configuration Management
+# [SUP_8_PROCESS](@) Configuration Management
 
 
 Source: Automotive SPICE PAM v4.0, section SUP.8 Configuration Management.
@@ -20,7 +20,7 @@ The purpose of the Configuration Management Process is to establish and maintain
 
 ## Base practices
 
-### [SUP_8_BP_1](@.md#sup_8_bp_1) Identify configuration items
+### [SUP_8_BP_1](@) Identify configuration items
 
 ```yaml
 Type: BasePractice
@@ -39,7 +39,7 @@ The practice shall produce or update:
 - [wp_18_53_configuration_item_selection_criteria](=.md#wp_18_53_configuration_item_selection_criteria)
 - [wp_01_52_configuration_item_list](=.md#wp_01_52_configuration_item_list)
 
-### [SUP_8_BP_2](@.md#sup_8_bp_2) Define configuration item properties
+### [SUP_8_BP_2](@) Define configuration item properties
 
 ```yaml
 Type: BasePractice
@@ -57,7 +57,7 @@ The practice shall produce or update:
 
 - [wp_01_52_configuration_item_list](=.md#wp_01_52_configuration_item_list)
 
-### [SUP_8_BP_3](@.md#sup_8_bp_3) Establish configuration management
+### [SUP_8_BP_3](@) Establish configuration management
 
 ```yaml
 Type: BasePractice
@@ -74,7 +74,7 @@ The practice shall produce or update:
 - [wp_16_03_configuration_management_system](=.md#wp_16_03_configuration_management_system)
 - [wp_14_01_change_history](=.md#wp_14_01_change_history)
 
-### [SUP_8_BP_4](@.md#sup_8_bp_4) Control modifications
+### [SUP_8_BP_4](@) Control modifications
 
 ```yaml
 Type: BasePractice
@@ -91,7 +91,7 @@ The practice shall produce or update:
 - [wp_16_03_configuration_management_system](=.md#wp_16_03_configuration_management_system)
 - [wp_14_01_change_history](=.md#wp_14_01_change_history)
 
-### [SUP_8_BP_5](@.md#sup_8_bp_5) Establish baselines
+### [SUP_8_BP_5](@) Establish baselines
 
 ```yaml
 Type: BasePractice
@@ -106,7 +106,7 @@ The practice shall produce or update:
 - [wp_16_03_configuration_management_system](=.md#wp_16_03_configuration_management_system)
 - [wp_13_08_baseline](=.md#wp_13_08_baseline)
 
-### [SUP_8_BP_6](@.md#sup_8_bp_6) Summarize and communicate configuration status
+### [SUP_8_BP_6](@) Summarize and communicate configuration status
 
 ```yaml
 Type: BasePractice
@@ -123,7 +123,7 @@ The practice shall produce or update:
 - [wp_14_01_change_history](=.md#wp_14_01_change_history)
 - [wp_15_56_configuration_status](=.md#wp_15_56_configuration_status)
 
-### [SUP_8_BP_7](@.md#sup_8_bp_7) Ensure completeness and consistency
+### [SUP_8_BP_7](@) Ensure completeness and consistency
 
 ```yaml
 Type: BasePractice
@@ -141,7 +141,7 @@ The practice shall produce or update:
 - [wp_13_08_baseline](=.md#wp_13_08_baseline)
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SUP_8_BP_8](@.md#sup_8_bp_8) Verify backup and recovery mechanisms availability
+### [SUP_8_BP_8](@) Verify backup and recovery mechanisms availability
 
 ```yaml
 Type: BasePractice

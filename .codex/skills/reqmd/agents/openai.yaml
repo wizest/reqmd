@@ -1,4 +1,4 @@
 interface:
   display_name: "ReqMd"
-  short_description: "Create and validate ReqMd requirement documents"
-  default_prompt: "Use $reqmd to update ReqMd requirements and refresh indexes."
+  short_description: "Read, check and edit requirements with the local ReqMd LSP"
+  default_prompt: "Use $reqmd. Start with task_context, check drafts before edits, and report verified results."

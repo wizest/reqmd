@@ -1,4 +1,4 @@
-# [MLE_2_PROCESS](@.md#mle_2_process) Machine Learning Architecture
+# [MLE_2_PROCESS](@) Machine Learning Architecture
 
 
 Source: Automotive SPICE PAM v4.0, section MLE.2 Machine Learning Architecture.
@@ -19,7 +19,7 @@ The purpose is to establish an ML architecture supporting training and deploymen
 
 ## Base practices
 
-### [MLE_2_BP_1](@.md#mle_2_bp_1) Develop ML architecture
+### [MLE_2_BP_1](@) Develop ML architecture
 
 ```yaml
 Type: BasePractice
@@ -38,7 +38,7 @@ The practice shall produce or update:
 - [wp_01_54_hyperparameter](=.md#wp_01_54_hyperparameter)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MLE_2_BP_2](@.md#mle_2_bp_2) Determine hyperparameter ranges and initial values
+### [MLE_2_BP_2](@) Determine hyperparameter ranges and initial values
 
 ```yaml
 Type: BasePractice
@@ -53,7 +53,7 @@ The practice shall produce or update:
 - [wp_04_51_ml_architecture](=.md#wp_04_51_ml_architecture)
 - [wp_01_54_hyperparameter](=.md#wp_01_54_hyperparameter)
 
-### [MLE_2_BP_3](@.md#mle_2_bp_3) Analyze ML architectural elements
+### [MLE_2_BP_3](@) Analyze ML architectural elements
 
 ```yaml
 Type: BasePractice
@@ -70,7 +70,7 @@ The practice shall produce or update:
 - [wp_04_51_ml_architecture](=.md#wp_04_51_ml_architecture)
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [MLE_2_BP_4](@.md#mle_2_bp_4) Define interfaces of the ML architectural elements
+### [MLE_2_BP_4](@) Define interfaces of the ML architectural elements
 
 ```yaml
 Type: BasePractice
@@ -84,7 +84,7 @@ The practice shall produce or update:
 
 - [wp_04_51_ml_architecture](=.md#wp_04_51_ml_architecture)
 
-### [MLE_2_BP_5](@.md#mle_2_bp_5) Define resource consumption objectives for the ML architectural elements
+### [MLE_2_BP_5](@) Define resource consumption objectives for the ML architectural elements
 
 ```yaml
 Type: BasePractice
@@ -98,7 +98,7 @@ The practice shall produce or update:
 
 - [wp_04_51_ml_architecture](=.md#wp_04_51_ml_architecture)
 
-### [MLE_2_BP_6](@.md#mle_2_bp_6) Ensure consistency and establish bidirectional traceability
+### [MLE_2_BP_6](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -115,7 +115,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [MLE_2_BP_7](@.md#mle_2_bp_7) Communicate agreed ML architecture
+### [MLE_2_BP_7](@) Communicate agreed ML architecture
 
 ```yaml
 Type: BasePractice

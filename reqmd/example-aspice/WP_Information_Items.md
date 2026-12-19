@@ -1,10 +1,10 @@
-# [WP_INFORMATION_ITEMS](@.md#wp_information_items) Work Product Information Items
+# [WP_INFORMATION_ITEMS](@) Work Product Information Items
 
 Source: Automotive SPICE PAM v4.0, Annex B Information Item Characteristics.
 
 This document rewrites Annex B information item characteristics as ReqMd sections and links each item to its `wp_*` helper.
 
-## [WP_01_03](@.md#wp_01_03) Software component
+## [WP_01_03](@) Software component
 
 ```yaml
 Type: WorkProduct
@@ -19,7 +19,7 @@ When [wp_01_03_software_component](=.md#wp_01_03_software_component) is produced
 - Software element in the software architecture above the software unit level.
 - Represented by a design model element or executable code such as libs or scripts and a configuration description, if applicable.
 
-## [WP_01_50](@.md#wp_01_50) Integrated software
+## [WP_01_50](@) Integrated software
 
 ```yaml
 Type: WorkProduct
@@ -35,7 +35,7 @@ When [wp_01_50_integrated_software](=.md#wp_01_50_integrated_software) is produc
   - application parameter files (being a technical implementation solution for configurability-oriented requirements)
   - all configured software elements
 
-## [WP_01_52](@.md#wp_01_52) Configuration item list
+## [WP_01_52](@) Configuration item list
 
 ```yaml
 Type: WorkProduct
@@ -51,7 +51,7 @@ When [wp_01_52_configuration_item_list](=.md#wp_01_52_configuration_item_list) i
 - The name of work products and an associated reference (to file, to tool artifact)
 - Configuration item attributes and properties
 
-## [WP_01_53](@.md#wp_01_53) Trained ML model
+## [WP_01_53](@) Trained ML model
 
 ```yaml
 Type: WorkProduct
@@ -65,7 +65,7 @@ When [wp_01_53_trained_ml_model](=.md#wp_01_53_trained_ml_model) is produced, th
 
 - The trained ML model is the output of the training process. It consists of the software representing the ML architecture, the set of weights which were optimized during the training, and the final set of hyperparameters.
 
-## [WP_01_54](@.md#wp_01_54) Hyperparameter
+## [WP_01_54](@) Hyperparameter
 
 ```yaml
 Type: WorkProduct
@@ -86,7 +86,7 @@ When [wp_01_54_hyperparameter](=.md#wp_01_54_hyperparameter) is produced, the in
   - Initial value
   - Final value upon communicating the results of the ML training
 
-## [WP_02_01](@.md#wp_02_01) Commitment / agreement
+## [WP_02_01](@) Commitment / agreement
 
 ```yaml
 Type: WorkProduct
@@ -107,7 +107,7 @@ When [wp_02_01_commitment_agreement](=.md#wp_02_01_commitment_agreement) is prod
   - equipment
   - facilities
 
-## [WP_03_06](@.md#wp_03_06) Process performance information
+## [WP_03_06](@) Process performance information
 
 ```yaml
 Type: WorkProduct
@@ -141,7 +141,7 @@ When [wp_03_06_process_performance_information](=.md#wp_03_06_process_performanc
     - up time
     - job run time
 
-## [WP_03_50](@.md#wp_03_50) Verification Measure data
+## [WP_03_50](@) Verification Measure data
 
 ```yaml
 Type: WorkProduct
@@ -161,7 +161,7 @@ When [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_dat
   - reviews such as optical inspections a findings record
   - analyses: values
 
-## [WP_03_51](@.md#wp_03_51) ML data set
+## [WP_03_51](@) ML data set
 
 ```yaml
 Type: WorkProduct
@@ -175,7 +175,7 @@ When [wp_03_51_ml_data_set](=.md#wp_03_51_ml_data_set) is produced, the informat
 
 - Selection of ML Data for e.g., ML model training (ML Training and Validation Data Set) or test of the trained and deployed ML model (ML Test Data Set).
 
-## [WP_03_53](@.md#wp_03_53) ML data
+## [WP_03_53](@) ML data
 
 ```yaml
 Type: WorkProduct
@@ -194,7 +194,7 @@ When [wp_03_53_ml_data](=.md#wp_03_53_ml_data) is produced, the information item
   - Data created by an algorithm
   - Data might be processed to create additional data. E.g., processing could add noise, change colors or merge pictures.
 
-## [WP_03_54](@.md#wp_03_54) Hardware production data
+## [WP_03_54](@) Hardware production data
 
 ```yaml
 Type: WorkProduct
@@ -215,7 +215,7 @@ When [wp_03_54_hardware_production_data](=.md#wp_03_54_hardware_production_data)
   - Acceptance criteria
 - In case of semiconductor development: mask data (GDS2)
 
-## [WP_04_04](@.md#wp_04_04) Software architecture
+## [WP_04_04](@) Software architecture
 
 ```yaml
 Type: WorkProduct
@@ -245,7 +245,7 @@ When [wp_04_04_software_architecture](=.md#wp_04_04_software_architecture) is pr
   - interactions between software components
 - Explanatory annotations, e.g, with natural language, for single elements or entire diagrams/models.
 
-## [WP_04_05](@.md#wp_04_05) Software detailed design
+## [WP_04_05](@) Software detailed design
 
 ```yaml
 Type: WorkProduct
@@ -269,7 +269,7 @@ When [wp_04_05_software_detailed_design](=.md#wp_04_05_software_detailed_design)
   - semi-formal languages (e.g, UML, SysML)
   - formal languages (e.g, model-based approach)
 
-## [WP_04_06](@.md#wp_04_06) System architecture
+## [WP_04_06](@) System architecture
 
 ```yaml
 Type: WorkProduct
@@ -325,7 +325,7 @@ When [wp_04_06_system_architecture](=.md#wp_04_06_system_architecture) is produc
   - Interactions between system elements such as inertia of mechanical components to be reflected by the ECU, signal propagation and processing time through the hardware and software and e.g., bus systems
 - Explanatory annotations, e.g., with natural language, for single elements or entire diagrams/models.
 
-## [WP_04_51](@.md#wp_04_51) ML architecture
+## [WP_04_51](@) ML architecture
 
 ```yaml
 Type: WorkProduct
@@ -346,7 +346,7 @@ When [wp_04_51_ml_architecture](=.md#wp_04_51_ml_architecture) is produced, the 
   - resource consumption objectives are defined
   - ML architecture contains allocated ML requirements
 
-## [WP_04_52](@.md#wp_04_52) Hardware architecture
+## [WP_04_52](@) Hardware architecture
 
 ```yaml
 Type: WorkProduct
@@ -369,7 +369,7 @@ When [wp_04_52_hardware_architecture](=.md#wp_04_52_hardware_architecture) is pr
 - Describes all hardware variants to be developed
 - Describes power supply, thermal and grounding concepts
 
-## [WP_04_53](@.md#wp_04_53) Hardware detailed design
+## [WP_04_53](@) Hardware detailed design
 
 ```yaml
 Type: WorkProduct
@@ -387,7 +387,7 @@ When [wp_04_53_hardware_detailed_design](=.md#wp_04_53_hardware_detailed_design)
 - Describes the conclusions and decisions based on e.g., analysis reports, datasheets, application notes
 - Describes the constraints for layout
 
-## [WP_04_54](@.md#wp_04_54) Hardware Schematics
+## [WP_04_54](@) Hardware Schematics
 
 ```yaml
 Type: WorkProduct
@@ -404,7 +404,7 @@ When [wp_04_54_hardware_schematics](=.md#wp_04_54_hardware_schematics) is produc
 - Specifies the unique identification of all hardware parts
 - Specifies unique variant identification
 
-## [WP_04_55](@.md#wp_04_55) Hardware Layout
+## [WP_04_55](@) Hardware Layout
 
 ```yaml
 Type: WorkProduct
@@ -420,7 +420,7 @@ When [wp_04_55_hardware_layout](=.md#wp_04_55_hardware_layout) is produced, the 
 - Specifies manufacturing data e.g., circuit paths (width, routing), vias, testing points, number of layers, drillings, material of the PCB, shape, soldering resist mask, PCB coating
 - Specifies a unique layout identification
 
-## [WP_04_56](@.md#wp_04_56) Hardware element interface
+## [WP_04_56](@) Hardware element interface
 
 ```yaml
 Type: WorkProduct
@@ -438,7 +438,7 @@ When [wp_04_56_hardware_element_interface](=.md#wp_04_56_hardware_element_interf
   - electrical interconnections
   - thermal interfaces between hardware elements (heat dissipation)
 
-## [WP_06_04](@.md#wp_06_04) Training material
+## [WP_06_04](@) Training material
 
 ```yaml
 Type: WorkProduct
@@ -454,7 +454,7 @@ When [wp_06_04_training_material](=.md#wp_06_04_training_material) is produced, 
 - Coverage of system, application, operations, maintenance as appropriate to the application
 - Course listings and availability
 
-## [WP_06_50](@.md#wp_06_50) Integration sequence instruction
+## [WP_06_50](@) Integration sequence instruction
 
 ```yaml
 Type: WorkProduct
@@ -470,7 +470,7 @@ When [wp_06_50_integration_sequence_instruction](=.md#wp_06_50_integration_seque
 - necessary sequence or ordering of integration
 - preconditions for starting system integration
 
-## [WP_06_51](@.md#wp_06_51) Tailoring guideline
+## [WP_06_51](@) Tailoring guideline
 
 ```yaml
 Type: WorkProduct
@@ -487,7 +487,7 @@ When [wp_06_51_tailoring_guideline](=.md#wp_06_51_tailoring_guideline) is produc
 - Requirements for the defined process to ensure integrity and consistency of the defined process
 - Subset of process assets that is essential for the defined process
 
-## [WP_06_52](@.md#wp_06_52) Backup and recovery mechanism information
+## [WP_06_52](@) Backup and recovery mechanism information
 
 ```yaml
 Type: WorkProduct
@@ -502,7 +502,7 @@ When [wp_06_52_backup_and_recovery_mechanism_information](=.md#wp_06_52_backup_a
 - Description / confirmation of existing backup and recovery mechanisms
 - References to corresponding procedures or regulations
 
-## [WP_07_04](@.md#wp_07_04) Process metric
+## [WP_07_04](@) Process metric
 
 ```yaml
 Type: WorkProduct
@@ -522,7 +522,7 @@ When [wp_07_04_process_metric](=.md#wp_07_04_process_metric) is produced, the in
 - Measures the impact of process change
 - Measures the efficiency of the process
 
-## [WP_07_05](@.md#wp_07_05) Project metric
+## [WP_07_05](@) Project metric
 
 ```yaml
 Type: WorkProduct
@@ -546,7 +546,7 @@ When [wp_07_05_project_metric](=.md#wp_07_05_project_metric) is produced, the in
   - product's development is within the resource commitments allocated
 - References any goals established
 
-## [WP_07_06](@.md#wp_07_06) Quality metric
+## [WP_07_06](@) Quality metric
 
 ```yaml
 Type: WorkProduct
@@ -567,7 +567,7 @@ When [wp_07_06_quality_metric](=.md#wp_07_06_quality_metric) is produced, the in
   - portability
 - Measures quality attributes of the "end customer" quality perception Note: Refer ISO/IEC 25010 for detailed information on measurement of product quality.
 
-## [WP_07_08](@.md#wp_07_08) Service level metric
+## [WP_07_08](@) Service level metric
 
 ```yaml
 Type: WorkProduct
@@ -589,7 +589,7 @@ When [wp_07_08_service_level_metric](=.md#wp_07_08_service_level_metric) is prod
   - up time
   - job run time
 
-## [WP_07_51](@.md#wp_07_51) Measurement result
+## [WP_07_51](@) Measurement result
 
 ```yaml
 Type: WorkProduct
@@ -630,7 +630,7 @@ When [wp_07_51_measurement_result](=.md#wp_07_51_measurement_result) is produced
 - Benchmarking data
 - Customer satisfaction survey
 
-## [WP_07_61](@.md#wp_07_61) Quantitative process metric
+## [WP_07_61](@) Quantitative process metric
 
 ```yaml
 Type: WorkProduct
@@ -646,7 +646,7 @@ When [wp_07_61_quantitative_process_metric](=.md#wp_07_61_quantitative_process_m
 - Relation of the quantitatively measurable indicators to process elements in process descriptions or repositories and tools
 - Process measurement metrics for the calculation of the quantitatively measurable indicators, based on data from related process elements, repositories, or tools
 
-## [WP_07_62](@.md#wp_07_62) Process analysis technique
+## [WP_07_62](@) Process analysis technique
 
 ```yaml
 Type: WorkProduct
@@ -661,7 +661,7 @@ When [wp_07_62_process_analysis_technique](=.md#wp_07_62_process_analysis_techni
 - Methods for statistical analysis of process data
 - Frequency of data collection.
 
-## [WP_07_63](@.md#wp_07_63) Process control limits
+## [WP_07_63](@) Process control limits
 
 ```yaml
 Type: WorkProduct
@@ -675,7 +675,7 @@ When [wp_07_63_process_control_limits](=.md#wp_07_63_process_control_limits) is 
 
 - Quantitative control limits for the quantitative process metrics
 
-## [WP_07_64](@.md#wp_07_64) Process measurement data
+## [WP_07_64](@) Process measurement data
 
 ```yaml
 Type: WorkProduct
@@ -693,7 +693,7 @@ When [wp_07_64_process_measurement_data](=.md#wp_07_64_process_measurement_data)
 - Storage and retrieval
 - Effective controls over access
 
-## [WP_15_57](@.md#wp_15_57) Quantitative process analysis results
+## [WP_15_57](@) Quantitative process analysis results
 
 ```yaml
 Type: WorkProduct
@@ -707,7 +707,7 @@ When [wp_15_57_quantitative_process_analysis_results](=.md#wp_15_57_quantitative
 
 - Deviations, and distributions, of the quantitative performance of individual process instances performance from the established quantitative control limits (special causes of variations)
 
-## [WP_08_66](@.md#wp_08_66) Measures against deviations in quantitative process analysis
+## [WP_08_66](@) Measures against deviations in quantitative process analysis
 
 ```yaml
 Type: WorkProduct
@@ -722,7 +722,7 @@ When [wp_08_66_measures_against_deviations_in_quantitative_process_analysis](=.m
 - Definition of counter measures actions to address each assignable cause of special causes of variation, or common causes of variation
 - Effective implementation of these counter measures
 
-## [WP_15_58](@.md#wp_15_58) Common cause of variation analysis results
+## [WP_15_58](@) Common cause of variation analysis results
 
 ```yaml
 Type: WorkProduct
@@ -738,7 +738,7 @@ When [wp_15_58_common_cause_of_variation_analysis_results](=.md#wp_15_58_common_
   - deviations of the quantitative performance of all process instances from the established quantitative control limits
   - distributions of the quantitative performance of all process instances within established quantitative control limits
 
-## [WP_08_53](@.md#wp_08_53) Scope of work
+## [WP_08_53](@) Scope of work
 
 ```yaml
 Type: WorkProduct
@@ -760,7 +760,7 @@ When [wp_08_53_scope_of_work](=.md#wp_08_53_scope_of_work) is produced, the info
 - Reuse options
 - Integration of third party deliveries
 
-## [WP_08_54](@.md#wp_08_54) Feasibility analysis
+## [WP_08_54](@) Feasibility analysis
 
 ```yaml
 Type: WorkProduct
@@ -774,7 +774,7 @@ When [wp_08_54_feasibility_analysis](=.md#wp_08_54_feasibility_analysis) is prod
 
 - Statement about the ability of the project to achieve the project objectives with available resources
 
-## [WP_08_55](@.md#wp_08_55) Risk measure
+## [WP_08_55](@) Risk measure
 
 ```yaml
 Type: WorkProduct
@@ -799,7 +799,7 @@ When [wp_08_55_risk_measure](=.md#wp_08_55_risk_measure) is produced, the inform
   - recommended alternative(s)
   - justifications
 
-## [WP_08_56](@.md#wp_08_56) Schedule
+## [WP_08_56](@) Schedule
 
 ```yaml
 Type: WorkProduct
@@ -819,7 +819,7 @@ When [wp_08_56_schedule](=.md#wp_08_56_schedule) is produced, the information it
 
 > NOTE: A schedule is consistent with the defined work packages; see 14-10.
 
-## [WP_08_57](@.md#wp_08_57) Validation Measure Selection Set
+## [WP_08_57](@) Validation Measure Selection Set
 
 ```yaml
 Type: WorkProduct
@@ -834,7 +834,7 @@ When [wp_08_57_validation_measure_selection_set](=.md#wp_08_57_validation_measur
 - Include criteria for re-validation in the case of changes (regression).
 - Identification of validation measures, also for regression
 
-## [WP_08_58](@.md#wp_08_58) Verification Measure Selection Set
+## [WP_08_58](@) Verification Measure Selection Set
 
 ```yaml
 Type: WorkProduct
@@ -849,7 +849,7 @@ When [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_me
 - Include criteria for re-verification in the case of changes (regression).
 - Identification of verification measures, also for regression testing
 
-## [WP_08_59](@.md#wp_08_59) Validation Measure
+## [WP_08_59](@) Validation Measure
 
 ```yaml
 Type: WorkProduct
@@ -869,7 +869,7 @@ When [wp_08_59_validation_measure](=.md#wp_08_59_validation_measure) is produced
 - Necessary validation environment & infrastructure
 - Necessary sequence or ordering
 
-## [WP_08_60](@.md#wp_08_60) Verification Measure
+## [WP_08_60](@) Verification Measure
 
 ```yaml
 Type: WorkProduct
@@ -889,7 +889,7 @@ When [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure) is prod
 - Necessary verification environment & infrastructure
 - Necessary sequence or ordering
 
-## [WP_08_61](@.md#wp_08_61) Resource allocation
+## [WP_08_61](@) Resource allocation
 
 ```yaml
 Type: WorkProduct
@@ -910,7 +910,7 @@ When [wp_08_61_resource_allocation](=.md#wp_08_61_resource_allocation) is produc
 
 > NOTE: Resources to be allocated include, for example, personnel/human resources for project roles and physical and material resources such as special/limited equipment, tools, licenses, test hardware, test vehicles, climate chambers, etc.
 
-## [WP_08_62](@.md#wp_08_62) Communication matrix
+## [WP_08_62](@) Communication matrix
 
 ```yaml
 Type: WorkProduct
@@ -929,7 +929,7 @@ When [wp_08_62_communication_matrix](=.md#wp_08_62_communication_matrix) is prod
 - Communication means and frequency
 - Documentation needs of the communication (e.g., type of communication record)
 
-## [WP_08_63](@.md#wp_08_63) Process Monitoring Method
+## [WP_08_63](@) Process Monitoring Method
 
 ```yaml
 Type: WorkProduct
@@ -944,7 +944,7 @@ When [wp_08_63_process_monitoring_method](=.md#wp_08_63_process_monitoring_metho
 - Measures including criteria for monitoring effectiveness, suitability, and adequacy of the standard process
 - Method for collecting and analyzing the monitoring measures
 
-## [WP_08_64](@.md#wp_08_64) ML test approach
+## [WP_08_64](@) ML test approach
 
 ```yaml
 Type: WorkProduct
@@ -964,7 +964,7 @@ When [wp_08_64_ml_test_approach](=.md#wp_08_64_ml_test_approach) is produced, th
   - entry and exit criteria for the ML testing
   - the required ML testing infrastructure and environment configuration
 
-## [WP_08_65](@.md#wp_08_65) ML training and validation approach
+## [WP_08_65](@) ML training and validation approach
 
 ```yaml
 Type: WorkProduct
@@ -985,7 +985,7 @@ When [wp_08_65_ml_training_and_validation_approach](=.md#wp_08_65_ml_training_an
   - if required, actions to organize the data set and training environment
 - The ML training and validation approach may additionally include robustification methods like random dropout
 
-## [WP_10_00](@.md#wp_10_00) Process description
+## [WP_10_00](@) Process description
 
 ```yaml
 Type: WorkProduct
@@ -1006,7 +1006,7 @@ When [wp_10_00_process_description](=.md#wp_10_00_process_description) is produc
   - templates
   - specific methods/work instructions
 
-## [WP_10_50](@.md#wp_10_50) Role description
+## [WP_10_50](@) Role description
 
 ```yaml
 Type: WorkProduct
@@ -1023,7 +1023,7 @@ When [wp_10_50_role_description](=.md#wp_10_50_role_description) is produced, th
 - Responsibilities and authorities
 - Required competencies, skills, and experience
 
-## [WP_10_51](@.md#wp_10_51) Qualification method description
+## [WP_10_51](@) Qualification method description
 
 ```yaml
 Type: WorkProduct
@@ -1040,7 +1040,7 @@ When [wp_10_51_qualification_method_description](=.md#wp_10_51_qualification_met
 - Mentoring/coaching concepts
 - Self-learning material
 
-## [WP_10_52](@.md#wp_10_52) Process resource and infrastructure description
+## [WP_10_52](@) Process resource and infrastructure description
 
 ```yaml
 Type: WorkProduct
@@ -1058,7 +1058,7 @@ When [wp_10_52_process_resource_and_infrastructure_description](=.md#wp_10_52_pr
 - Required services
 - Required samples
 
-## [WP_11_03](@.md#wp_11_03) Release note
+## [WP_11_03](@) Release note
 
 ```yaml
 Type: WorkProduct
@@ -1090,7 +1090,7 @@ When [wp_11_03_release_note](=.md#wp_11_03_release_note) is produced, the inform
 - Copyright and license information
 - The release note may include an introduction, the environmental requirements, installation procedures, product invocation, new feature identification and a list of defect resolutions, known defects and workarounds
 
-## [WP_11_04](@.md#wp_11_04) Product release package
+## [WP_11_04](@) Product release package
 
 ```yaml
 Type: WorkProduct
@@ -1111,7 +1111,7 @@ When [wp_11_04_product_release_package](=.md#wp_11_04_product_release_package) i
   - installation instructions
   - release letter
 
-## [WP_11_05](@.md#wp_11_05) Software Unit
+## [WP_11_05](@) Software Unit
 
 ```yaml
 Type: WorkProduct
@@ -1126,7 +1126,7 @@ When [wp_11_05_software_unit](=.md#wp_11_05_software_unit) is produced, the info
 - a representation of a software element at the lowest level in a conceptual model, which is decided not to be further subdivided and that is a part of a software component, or
 - a representation of a software unit under verification such as commented source code, auto-code, an object file, a library, an executable, or an executable model as input to verification
 
-## [WP_11_06](@.md#wp_11_06) Integrated System
+## [WP_11_06](@) Integrated System
 
 ```yaml
 Type: WorkProduct
@@ -1142,7 +1142,7 @@ When [wp_11_06_integrated_system](=.md#wp_11_06_integrated_system) is produced, 
 - Application parameter files (being a technical implementation solution for configurability-oriented requirements)
 - All configured elements for the product release are included
 
-## [WP_11_50](@.md#wp_11_50) Deployed ML model
+## [WP_11_50](@) Deployed ML model
 
 ```yaml
 Type: WorkProduct
@@ -1157,7 +1157,7 @@ When [wp_11_50_deployed_ml_model](=.md#wp_11_50_deployed_ml_model) is produced, 
 - It is derived from the trained ML model (see 01-53) and is to be integrated into the target system.
 - It may differ from the trained ML model which often requires powerful hardware and uses interpretative languages.
 
-## [WP_12_03](@.md#wp_12_03) Reuse candidate
+## [WP_12_03](@) Reuse candidate
 
 ```yaml
 Type: WorkProduct
@@ -1176,7 +1176,7 @@ When [wp_12_03_reuse_candidate](=.md#wp_12_03_reuse_candidate) is produced, the 
 - Identifies the issues/risks of reusing the component including specific requirements (hardware, software, resource and other reuse components)
 - Identifies the person who will be qualifying the reuse candidate
 
-## [WP_13_06](@.md#wp_13_06) Delivery evidence
+## [WP_13_06](@) Delivery evidence
 
 ```yaml
 Type: WorkProduct
@@ -1195,7 +1195,7 @@ When [wp_13_06_delivery_evidence](=.md#wp_13_06_delivery_evidence) is produced, 
   - delivery date
   - receipt of delivered product
 
-## [WP_13_07](@.md#wp_13_07) Problem
+## [WP_13_07](@) Problem
 
 ```yaml
 Type: WorkProduct
@@ -1216,7 +1216,7 @@ When [wp_13_07_problem](=.md#wp_13_07_problem) is produced, the information item
   - Transitions between states with conditions and authorities
 - Identifies the expected closure date
 
-## [WP_13_08](@.md#wp_13_08) Baseline
+## [WP_13_08](@) Baseline
 
 ```yaml
 Type: WorkProduct
@@ -1234,7 +1234,7 @@ When [wp_13_08_baseline](=.md#wp_13_08_baseline) is produced, the information it
 
 > NOTE: This should be established before a release to identify consistent and complete delivery.
 
-## [WP_13_09](@.md#wp_13_09) Meeting support evidence
+## [WP_13_09](@) Meeting support evidence
 
 ```yaml
 Type: WorkProduct
@@ -1256,7 +1256,7 @@ When [wp_13_09_meeting_support_evidence](=.md#wp_13_09_meeting_support_evidence)
   - any open issues
   - next meeting if any
 
-## [WP_13_13](@.md#wp_13_13) Product release approval
+## [WP_13_13](@) Product release approval
 
 ```yaml
 Type: WorkProduct
@@ -1275,7 +1275,7 @@ When [wp_13_13_product_release_approval](=.md#wp_13_13_product_release_approval)
   - the date released
   - Evidence of supplier approval
 
-## [WP_13_14](@.md#wp_13_14) Progress status
+## [WP_13_14](@) Progress status
 
 ```yaml
 Type: WorkProduct
@@ -1296,7 +1296,7 @@ When [wp_13_14_progress_status](=.md#wp_13_14_progress_status) is produced, the 
   - status of actual quality against planned quality
 - Record of any deviations from planned activities and reason why
 
-## [WP_13_16](@.md#wp_13_16) Change request
+## [WP_13_16](@) Change request
 
 ```yaml
 Type: WorkProduct
@@ -1320,7 +1320,7 @@ When [wp_13_16_change_request](=.md#wp_13_16_change_request) is produced, the in
   - person who changed a status
   - rationale for changing a status
 
-## [WP_13_18](@.md#wp_13_18) Quality conformance evidence
+## [WP_13_18](@) Quality conformance evidence
 
 ```yaml
 Type: WorkProduct
@@ -1338,7 +1338,7 @@ When [wp_13_18_quality_conformance_evidence](=.md#wp_13_18_quality_conformance_e
 - Identifies the associated quality criteria
 - Identifies any associated measurements using the information
 
-## [WP_13_19](@.md#wp_13_19) Review evidence
+## [WP_13_19](@) Review evidence
 
 ```yaml
 Type: WorkProduct
@@ -1366,7 +1366,7 @@ When [wp_13_19_review_evidence](=.md#wp_13_19_review_evidence) is produced, the 
   - non-conformances
   - improvement suggestions
 
-## [WP_13_24](@.md#wp_13_24) Validation results
+## [WP_13_24](@) Validation results
 
 ```yaml
 Type: WorkProduct
@@ -1385,7 +1385,7 @@ When [wp_13_24_validation_results](=.md#wp_13_24_validation_results) is produced
 - Information about the validation execution (date, participants etc.)
 - Abstraction or summary of validation results
 
-## [WP_13_25](@.md#wp_13_25) Verification results
+## [WP_13_25](@) Verification results
 
 ```yaml
 Type: WorkProduct
@@ -1404,7 +1404,7 @@ When [wp_13_25_verification_results](=.md#wp_13_25_verification_results) is prod
 - Information about the verification execution (date, "object-under- verification", etc.)
 - Abstraction or summary of verification results
 
-## [WP_13_50](@.md#wp_13_50) ML test results
+## [WP_13_50](@) ML test results
 
 ```yaml
 Type: WorkProduct
@@ -1423,7 +1423,7 @@ When [wp_13_50_ml_test_results](=.md#wp_13_50_ml_test_results) is produced, the 
 - Information about the test execution (date, participants, model version etc.)
 - Abstraction or summary of ML test results
 
-## [WP_13_51](@.md#wp_13_51) Consistency Evidence
+## [WP_13_51](@) Consistency Evidence
 
 ```yaml
 Type: WorkProduct
@@ -1446,7 +1446,7 @@ When [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence) is prod
   - maintaining revision histories in documents
   - providing change commenting (via e.g., meta-information) of database or repository entries Note: This evidence can be accompanied by e.g., Definition of Done (DoD) approaches.
 
-## [WP_13_52](@.md#wp_13_52) Communication Evidence
+## [WP_13_52](@) Communication Evidence
 
 ```yaml
 Type: WorkProduct
@@ -1470,7 +1470,7 @@ When [wp_13_52_communication_evidence](=.md#wp_13_52_communication_evidence) is 
   - wikis
   - photo protocol
 
-## [WP_13_55](@.md#wp_13_55) Process resource and infrastructure documentation
+## [WP_13_55](@) Process resource and infrastructure documentation
 
 ```yaml
 Type: WorkProduct
@@ -1490,7 +1490,7 @@ When [wp_13_55_process_resource_and_infrastructure_documentation](=.md#wp_13_55_
   - Samples
 - for non-standard and critical resources and infrastructure.
 
-## [WP_14_01](@.md#wp_14_01) Change history
+## [WP_14_01](@) Change history
 
 ```yaml
 Type: WorkProduct
@@ -1509,7 +1509,7 @@ When [wp_14_01_change_history](=.md#wp_14_01_change_history) is produced, the in
   - change requester information
   - change control record information
 
-## [WP_14_02](@.md#wp_14_02) Corrective action
+## [WP_14_02](@) Corrective action
 
 ```yaml
 Type: WorkProduct
@@ -1528,7 +1528,7 @@ When [wp_14_02_corrective_action](=.md#wp_14_02_corrective_action) is produced, 
 - Contains a status indicator
 - Indicates follow up audit actions
 
-## [WP_14_10](@.md#wp_14_10) Work package
+## [WP_14_10](@) Work package
 
 ```yaml
 Type: WorkProduct
@@ -1550,7 +1550,7 @@ When [wp_14_10_work_package](=.md#wp_14_10_work_package) is produced, the inform
 
 > NOTE: The work package descriptions may be integrated into, or be part of, a schedule; see 08-56.
 
-## [WP_14_50](@.md#wp_14_50) Stakeholder groups list
+## [WP_14_50](@) Stakeholder groups list
 
 ```yaml
 Type: WorkProduct
@@ -1568,7 +1568,7 @@ When [wp_14_50_stakeholder_groups_list](=.md#wp_14_50_stakeholder_groups_list) i
 - representative(s) for each stakeholder group
 - information needs of each stakeholder group
 
-## [WP_14_53](@.md#wp_14_53) Role Assignment
+## [WP_14_53](@) Role Assignment
 
 ```yaml
 Type: WorkProduct
@@ -1585,7 +1585,7 @@ When [wp_14_53_role_assignment](=.md#wp_14_53_role_assignment) is produced, the 
   - required skills vs existing skills
   - required experience and trainings based on identified competencies / skills gap
 
-## [WP_14_54](@.md#wp_14_54) Hardware Bill of materials
+## [WP_14_54](@) Hardware Bill of materials
 
 ```yaml
 Type: WorkProduct
@@ -1599,7 +1599,7 @@ When [wp_14_54_hardware_bill_of_materials](=.md#wp_14_54_hardware_bill_of_materi
 
 - Uniquely identifies type, supplier, and amount of the complete set of all hardware parts of the hardware
 
-## [WP_15_06](@.md#wp_15_06) Project status
+## [WP_15_06](@) Project status
 
 ```yaml
 Type: WorkProduct
@@ -1618,7 +1618,7 @@ When [wp_15_06_project_status](=.md#wp_15_06_project_status) is produced, the in
 - issues which may affect the ability of the project to achieve its goals
 - contingency actions
 
-## [WP_15_07](@.md#wp_15_07) Reuse analysis evidence
+## [WP_15_07](@) Reuse analysis evidence
 
 ```yaml
 Type: WorkProduct
@@ -1636,7 +1636,7 @@ When [wp_15_07_reuse_analysis_evidence](=.md#wp_15_07_reuse_analysis_evidence) i
 - Identification of reuse infrastructure
 - Identification of known defects
 
-## [WP_15_09](@.md#wp_15_09) Risk status
+## [WP_15_09](@) Risk status
 
 ```yaml
 Type: WorkProduct
@@ -1655,7 +1655,7 @@ When [wp_15_09_risk_status](=.md#wp_15_09_risk_status) is produced, the informat
   - categories and risk thresholds, e.g., for prioritization or setting a status
   - risk treatment activities in progress
 
-## [WP_15_12](@.md#wp_15_12) Problem status
+## [WP_15_12](@) Problem status
 
 ```yaml
 Type: WorkProduct
@@ -1672,7 +1672,7 @@ When [wp_15_12_problem_status](=.md#wp_15_12_problem_status) is produced, the in
   - by problem categories/classification
   - by problem resolution stage
 
-## [WP_15_13](@.md#wp_15_13) Assessment/audit report
+## [WP_15_13](@) Assessment/audit report
 
 ```yaml
 Type: WorkProduct
@@ -1701,7 +1701,7 @@ When [wp_15_13_assessment_audit_report](=.md#wp_15_13_assessment_audit_report) i
   - Data
   - identifies the gaps, potentials, weaknesses or non-conformances that require corrective actions
 
-## [WP_15_16](@.md#wp_15_16) Improvement opportunity
+## [WP_15_16](@) Improvement opportunity
 
 ```yaml
 Type: WorkProduct
@@ -1719,7 +1719,7 @@ When [wp_15_16_improvement_opportunity](=.md#wp_15_16_improvement_opportunity) i
 - Identifies the value (expected benefit) in performing the improvement
 - Identifies the penalty for not making the improvement
 
-## [WP_15_51](@.md#wp_15_51) Analysis Results
+## [WP_15_51](@) Analysis Results
 
 ```yaml
 Type: WorkProduct
@@ -1748,7 +1748,7 @@ When [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results) is produced, th
   - feasibility
   - validity
 
-## [WP_15_52](@.md#wp_15_52) Verification Results
+## [WP_15_52](@) Verification Results
 
 ```yaml
 Type: WorkProduct
@@ -1767,7 +1767,7 @@ When [wp_15_52_verification_results](=.md#wp_15_52_verification_results) is prod
 - information about the test execution (date, tester name etc.)
 - Abstraction or summary of verification results
 
-## [WP_15_54](@.md#wp_15_54) Tailoring documentation
+## [WP_15_54](@) Tailoring documentation
 
 ```yaml
 Type: WorkProduct
@@ -1782,7 +1782,7 @@ When [wp_15_54_tailoring_documentation](=.md#wp_15_54_tailoring_documentation) i
 - Applied criteria for tailoring,
 - Evidence that the defined process is tailored from the standard process according to the defined criteria
 
-## [WP_15_55](@.md#wp_15_55) Problem analysis evidence
+## [WP_15_55](@) Problem analysis evidence
 
 ```yaml
 Type: WorkProduct
@@ -1803,7 +1803,7 @@ When [wp_15_55_problem_analysis_evidence](=.md#wp_15_55_problem_analysis_evidenc
   - Affected parties
   - Potential solution (if known)
 
-## [WP_15_56](@.md#wp_15_56) Configuration status
+## [WP_15_56](@) Configuration status
 
 ```yaml
 Type: WorkProduct
@@ -1819,7 +1819,7 @@ When [wp_15_56_configuration_status](=.md#wp_15_56_configuration_status) is prod
 - Analysis of the configuration management overall state
 - Identification of baselines made
 
-## [WP_16_03](@.md#wp_16_03) Configuration management system
+## [WP_16_03](@) Configuration management system
 
 ```yaml
 Type: WorkProduct
@@ -1837,7 +1837,7 @@ When [wp_16_03_configuration_management_system](=.md#wp_16_03_configuration_mana
 - Ability to report configuration status
 - Has to cover all relevant tools
 
-## [WP_16_06](@.md#wp_16_06) Process repository
+## [WP_16_06](@) Process repository
 
 ```yaml
 Type: WorkProduct
@@ -1852,7 +1852,7 @@ When [wp_16_06_process_repository](=.md#wp_16_06_process_repository) is produced
 - Contains process descriptions
 - Supports multiple presentations of process assets
 
-## [WP_16_50](@.md#wp_16_50) Organizational structure
+## [WP_16_50](@) Organizational structure
 
 ```yaml
 Type: WorkProduct
@@ -1867,7 +1867,7 @@ When [wp_16_50_organizational_structure](=.md#wp_16_50_organizational_structure)
 - Disciplinary reporting line
 - Organizational units and sub-units, if applicable
 
-## [WP_16_52](@.md#wp_16_52) ML data management system
+## [WP_16_52](@) ML data management system
 
 ```yaml
 Type: WorkProduct
@@ -1884,7 +1884,7 @@ When [wp_16_52_ml_data_management_system](=.md#wp_16_52_ml_data_management_syste
 - Provides the data for different purposes, e.g., training, testing
 - Supports the relevant sources of ML data
 
-## [WP_17_00](@.md#wp_17_00) Requirement
+## [WP_17_00](@) Requirement
 
 ```yaml
 Type: WorkProduct
@@ -1924,7 +1924,7 @@ When [wp_17_00_requirement](=.md#wp_17_00_requirement) is produced, the informat
   - requirements resulting from lessons learned
   - safety related requirements derived from the technical safety concept
 
-## [WP_17_05](@.md#wp_17_05) Requirements for work products
+## [WP_17_05](@) Requirements for work products
 
 ```yaml
 Type: WorkProduct
@@ -1948,7 +1948,7 @@ When [wp_17_05_requirements_for_work_products](=.md#wp_17_05_requirements_for_wo
   - Maintenance and disposal of the documents
   - May be specific for certain types of documents
 
-## [WP_17_54](@.md#wp_17_54) Requirement Attribute
+## [WP_17_54](@) Requirement Attribute
 
 ```yaml
 Type: WorkProduct
@@ -1965,7 +1965,7 @@ When [wp_17_54_requirement_attribute](=.md#wp_17_54_requirement_attribute) is pr
 
 > NOTE: Usage of requirements attributes may further support analysis of requirements.
 
-## [WP_17_55](@.md#wp_17_55) Resource needs
+## [WP_17_55](@) Resource needs
 
 ```yaml
 Type: WorkProduct
@@ -1984,7 +1984,7 @@ When [wp_17_55_resource_needs](=.md#wp_17_55_resource_needs) is produced, the in
 
 > NOTE: Needs are derived from the work breakdown structure and schedule.
 
-## [WP_17_57](@.md#wp_17_57) Special Characteristics
+## [WP_17_57](@) Special Characteristics
 
 ```yaml
 Type: WorkProduct
@@ -2002,7 +2002,7 @@ When [wp_17_57_special_characteristics](=.md#wp_17_57_special_characteristics) i
 
 > NOTE: A typical method for identifying and rating special characteristics is an FMEA.
 
-## [WP_18_00](@.md#wp_18_00) Standard
+## [WP_18_00](@) Standard
 
 ```yaml
 Type: WorkProduct
@@ -2019,7 +2019,7 @@ When [wp_18_00_standard](=.md#wp_18_00_standard) is produced, the information it
 - Conformance to requirements can be demonstrated
 - Provisions for tailoring or exception to the requirements are included
 
-## [WP_18_06](@.md#wp_18_06) Product release criteria
+## [WP_18_06](@) Product release criteria
 
 ```yaml
 Type: WorkProduct
@@ -2039,7 +2039,7 @@ When [wp_18_06_product_release_criteria](=.md#wp_18_06_product_release_criteria)
   - limit for open defects
   - change control status
 
-## [WP_18_07](@.md#wp_18_07) Quality criteria
+## [WP_18_07](@) Quality criteria
 
 ```yaml
 Type: WorkProduct
@@ -2058,7 +2058,7 @@ When [wp_18_07_quality_criteria](=.md#wp_18_07_quality_criteria) is produced, th
 - Defines what constitutes the performance of the defined tasks
 - Establishes expected performance attributes
 
-## [WP_18_52](@.md#wp_18_52) Escalation path
+## [WP_18_52](@) Escalation path
 
 ```yaml
 Type: WorkProduct
@@ -2074,7 +2074,7 @@ When [wp_18_52_escalation_path](=.md#wp_18_52_escalation_path) is produced, the 
 - Identifies stakeholders to be included in the escalation path
 - Identifies levels of escalation
 
-## [WP_18_53](@.md#wp_18_53) Configuration item selection criteria
+## [WP_18_53](@) Configuration item selection criteria
 
 ```yaml
 Type: WorkProduct
@@ -2088,7 +2088,7 @@ When [wp_18_53_configuration_item_selection_criteria](=.md#wp_18_53_configuratio
 
 - Identify types of work products to be subject to configuration control
 
-## [WP_18_57](@.md#wp_18_57) Change analysis criteria
+## [WP_18_57](@) Change analysis criteria
 
 ```yaml
 Type: WorkProduct
@@ -2106,7 +2106,7 @@ When [wp_18_57_change_analysis_criteria](=.md#wp_18_57_change_analysis_criteria)
   - risks
   - benefits
 
-## [WP_18_58](@.md#wp_18_58) Process performance objectives
+## [WP_18_58](@) Process performance objectives
 
 ```yaml
 Type: WorkProduct
@@ -2126,7 +2126,7 @@ When [wp_18_58_process_performance_objectives](=.md#wp_18_58_process_performance
   - Process-specific deadlines in line with milestones, or frequency of activities (o e.g., dates for deliveries to the customer, quality gates)
   - Metrics (e.g., max. number of open change requests per release, max. ratio of configuration items in status "in work" at certain milestones before next delivery / release date)
 
-## [WP_18_59](@.md#wp_18_59) Review and approval criteria for work products
+## [WP_18_59](@) Review and approval criteria for work products
 
 ```yaml
 Type: WorkProduct
@@ -2145,7 +2145,7 @@ When [wp_18_59_review_and_approval_criteria_for_work_products](=.md#wp_18_59_rev
   - Review method(s) to be used
   - Criteria for approval
 
-## [WP_18_70](@.md#wp_18_70) Business goals
+## [WP_18_70](@) Business goals
 
 ```yaml
 Type: WorkProduct
@@ -2165,7 +2165,7 @@ When [wp_18_70_business_goals](=.md#wp_18_70_business_goals) is produced, the in
 - Timeframe for achievement
 - Authorization at the highest level
 
-## [WP_18_80](@.md#wp_18_80) Improvement opportunity
+## [WP_18_80](@) Improvement opportunity
 
 ```yaml
 Type: WorkProduct
@@ -2186,7 +2186,7 @@ When [wp_18_80_improvement_opportunity](=.md#wp_18_80_improvement_opportunity) i
 - Activities to be performed to keep all those affected by the improvement informed
 - Priorities
 
-## [WP_18_81](@.md#wp_18_81) Improvement evaluation results
+## [WP_18_81](@) Improvement evaluation results
 
 ```yaml
 Type: WorkProduct
@@ -2202,7 +2202,7 @@ When [wp_18_81_improvement_evaluation_results](=.md#wp_18_81_improvement_evaluat
 - Expected benefit
 - Conditions, constraints, assumptions
 
-## [WP_19_01](@.md#wp_19_01) Process performance strategy
+## [WP_19_01](@) Process performance strategy
 
 ```yaml
 Type: WorkProduct
@@ -2223,7 +2223,7 @@ When [wp_19_01_process_performance_strategy](=.md#wp_19_01_process_performance_s
   - disciplines (e.g., different configuration management approaches for software and hardware, or combined approaches)
   - options due to socio-cultural differences
 
-## [WP_19_50](@.md#wp_19_50) ML data quality approach
+## [WP_19_50](@) ML data quality approach
 
 ```yaml
 Type: WorkProduct

@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import argparse
 import re
+from reqmd_core import graph_for, traverse
 from pathlib import Path
+
+from update_index import index_path
 
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -42,13 +45,15 @@ def rel(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
-def iter_index_sections(path: Path):
+def iter_index_sections(path: Path, text: str | None = None):
     kind = index_kind(path)
     current_label: str | None = None
     current_slug: str | None = None
     links: list[tuple[str, str]] = []
 
-    for line in read_text(path).splitlines():
+    if text is None:
+        text = read_text(path)
+    for line in text.splitlines():
         if line.startswith("## "):
             if current_label is not None and current_slug is not None:
                 yield current_label, current_slug, links
@@ -93,45 +98,43 @@ def collect_indexes(root: Path):
     return sections
 
 
-def matches(section, terms: set[str]) -> bool:
-    labels = {section["label"], section["slug"]}
-    return any(term in labels for term in terms)
-
-
-def link_matches(links: list[tuple[str, str]], terms: set[str]) -> bool:
-    for label, target in links:
-        target_fragment = target.split("#", 1)[1] if "#" in target else ""
-        if label in terms or slug(label) in terms or target_fragment in terms:
-            return True
-    return False
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Analyze ReqMd impact from indexes")
     parser.add_argument("root", help="Requirement root to scan")
-    parser.add_argument("terms", nargs="+", help="Identifiers or helpers to analyze")
+    parser.add_argument("terms", nargs="+", help="Names or root-relative index fragments such as sys/=#signal")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    terms = set(args.terms)
-    terms.update(slug(term) for term in args.terms)
-
     sections = collect_indexes(root)
-    direct = [section for section in sections if matches(section, terms)]
-    reverse = [section for section in sections if not matches(section, terms) and link_matches(section["links"], terms)]
+    def display(key):
+        return f"{rel(key[0], root)}#{key[1]}"
 
-    print("confirmed:")
-    for section in direct:
-        print(f"- {section['label']} ({rel(section['path'], root)}#{section['slug']})")
-        for label, target in section["links"]:
-            print(f"  - {label} -> {target}")
+    nodes = {(s["path"], s["slug"]): s for s in sections}
+    selected = set()
+    for term in args.terms:
+        if "#" in term:
+            base, fragment = term.split("#", 1)
+            candidates = {(index_path(root / "query", base), fragment)} & nodes.keys()
+        else:
+            candidates = {key for key, s in nodes.items() if term in (s["label"], s["slug"])}
+        if len(candidates) != 1:
+            print(f"Ambiguous: {term}; select a path:" if candidates else f"Unknown: {term}")
+            for key in sorted(candidates):
+                print(display(key))
+            return 2
+        selected.update(candidates)
 
-    print("inferred:")
-    for section in reverse:
-        print(f"- {section['label']} ({rel(section['path'], root)}#{section['slug']})")
-
-    print("review needed:")
-    print("- Semantic impact beyond indexed links was not inferred by this script.")
+    graph, broken = graph_for(sections)
+    for start in sorted(selected):
+        print(f"source: {display(start)}")
+        distance = {start: 0}
+        for here, other, depth in traverse(graph, [start]):
+            distance[other] = depth
+            kind = "direct" if depth == 1 else "indirect"
+            print(f"confirmed {kind} depth={depth}: {display(other)} via {display(here)}")
+        for key, dest in sorted(broken):
+            if key in distance:
+                print(f"review needed: {display(key)} -> {dest}")
     return 0
 
 

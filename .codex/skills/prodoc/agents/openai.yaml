@@ -1,4 +1,4 @@
 ﻿interface:
   display_name: "ProDoc"
-  short_description: "Author, validate, and propagate ProDoc documents"
-  default_prompt: "Use $prodoc to author, validate, or propagate a ProDoc document with requirement_specs, knowledge_files, and propagation_docs."
+  short_description: "Review current knowledge and propagate ProDoc changes"
+  default_prompt: "Use $prodoc to run --diagnose on the saved document. Follow the first finding, verify its evidence and stop conditions, recheck, and resume one task using current knowledge."

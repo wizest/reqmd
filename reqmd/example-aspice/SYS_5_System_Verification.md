@@ -1,4 +1,4 @@
-# [SYS_5_PROCESS](@.md#sys_5_process) System Verification
+# [SYS_5_PROCESS](@) System Verification
 
 
 Source: Automotive SPICE PAM v4.0, section SYS.5 System Verification.
@@ -18,7 +18,7 @@ The purpose is to ensure that the system is verified to be consistent with the s
 
 ## Base practices
 
-### [SYS_5_BP_1](@.md#sys_5_bp_1) Specify verification measures for system verification
+### [SYS_5_BP_1](@) Specify verification measures for system verification
 
 ```yaml
 Type: BasePractice
@@ -39,7 +39,7 @@ The practice shall produce or update:
 
 - [wp_08_60_verification_measure](=.md#wp_08_60_verification_measure)
 
-### [SYS_5_BP_2](@.md#sys_5_bp_2) Select verification measures
+### [SYS_5_BP_2](@) Select verification measures
 
 ```yaml
 Type: BasePractice
@@ -55,7 +55,7 @@ The practice shall produce or update:
 
 - [wp_08_58_verification_measure_selection_set](=.md#wp_08_58_verification_measure_selection_set)
 
-### [SYS_5_BP_3](@.md#sys_5_bp_3) Perform verification of the integrated system
+### [SYS_5_BP_3](@) Perform verification of the integrated system
 
 ```yaml
 Type: BasePractice
@@ -72,7 +72,7 @@ The practice shall produce or update:
 - [wp_03_50_verification_measure_data](=.md#wp_03_50_verification_measure_data)
 - [wp_15_52_verification_results](=.md#wp_15_52_verification_results)
 
-### [SYS_5_BP_4](@.md#sys_5_bp_4) Ensure consistency and establish bidirectional traceability
+### [SYS_5_BP_4](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -88,7 +88,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SYS_5_BP_5](@.md#sys_5_bp_5) Summarize and communicate results
+### [SYS_5_BP_5](@) Summarize and communicate results
 
 ```yaml
 Type: BasePractice

@@ -9,9 +9,11 @@ Requirement documents may contain two section kinds:
 - RequirementSection: starts with an identifier link such as `## [SW_BLC_PEDAL_ON](@)`.
 - GeneralSection: does not start with an identifier and is not used for index generation, index validation, or traceability calculation.
 
-Requirement attributes are YAML blocks inside RequirementSection content. Do not add YAML attributes to `@.md` or `=.md`.
+A body fragment is optional. If supplied, it must match the target label anchor. The next heading at any depth ends the current body.
 
-RequirementBody content is written with EARS (Easy Approach to Requirements Syntax) style requirement statements. Use a clear subject and response, and put triggers, states, options, or exception conditions at the front of the sentence when they apply.
+Requirement attributes are optional YAML blocks inside RequirementSection content. Do not add YAML attributes to `@.md` or `=.md`.
+
+RequirementBody content can use EARS (Easy Approach to Requirements Syntax) style requirement statements. Use a clear subject and response, and put triggers, states, options, or exception conditions at the front of the sentence when they apply.
 
 ````markdown
 ## [SW_BLC_PEDAL_ON](@) Brake pedal pressed handling
@@ -30,7 +32,7 @@ This GeneralSection is not indexed.
 
 ## Identifier
 
-- Syntax: `[IDENTIFIER](@)` or `[IDENTIFIER](path/@)`.
+- Use `[IDENTIFIER](@)` for definitions. References may also use `[IDENTIFIER](path/@)`.
 - Use `SCREAMING_SNAKE_CASE`.
 - Regex: `[A-Z][A-Z0-9_]*`.
 - Use stable names; do not rename just because a title changes.
@@ -51,7 +53,7 @@ This GeneralSection is not indexed.
 
 ## Attribute
 
-- Attributes are YAML code blocks in RequirementSection content.
+- Place at most one YAML mapping directly after the heading. Duplicate keys are invalid.
 - Never add YAML blocks to `@.md` or `=.md`.
 - Prefer stable field names such as `Type`, `Status`, `Priority`, `Source`, `Verification`, `Variant`, and `Owner`.
 

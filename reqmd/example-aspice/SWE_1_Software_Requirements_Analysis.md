@@ -1,4 +1,4 @@
-# [SWE_1_PROCESS](@.md#swe_1_process) Software Requirements Analysis
+# [SWE_1_PROCESS](@) Software Requirements Analysis
 
 
 Source: Automotive SPICE PAM v4.0, section SWE.1 Software Requirements Analysis.
@@ -19,7 +19,7 @@ The purpose is to establish a structured and analyzed set of software requiremen
 
 ## Base practices
 
-### [SWE_1_BP_1](@.md#swe_1_bp_1) Specify software requirements
+### [SWE_1_BP_1](@) Specify software requirements
 
 ```yaml
 Type: BasePractice
@@ -38,7 +38,7 @@ The practice shall produce or update:
 
 - [wp_17_00_requirement](=.md#wp_17_00_requirement)
 
-### [SWE_1_BP_2](@.md#swe_1_bp_2) Structure software requirements
+### [SWE_1_BP_2](@) Structure software requirements
 
 ```yaml
 Type: BasePractice
@@ -56,7 +56,7 @@ The practice shall produce or update:
 - [wp_17_00_requirement](=.md#wp_17_00_requirement)
 - [wp_17_54_requirement_attribute](=.md#wp_17_54_requirement_attribute)
 
-### [SWE_1_BP_3](@.md#swe_1_bp_3) Analyze software requirements
+### [SWE_1_BP_3](@) Analyze software requirements
 
 ```yaml
 Type: BasePractice
@@ -73,7 +73,7 @@ The practice shall produce or update:
 
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [SWE_1_BP_4](@.md#swe_1_bp_4) Analyze the impact on the operating environment
+### [SWE_1_BP_4](@) Analyze the impact on the operating environment
 
 ```yaml
 Type: BasePractice
@@ -87,7 +87,7 @@ The practice shall produce or update:
 
 - [wp_15_51_analysis_results](=.md#wp_15_51_analysis_results)
 
-### [SWE_1_BP_5](@.md#swe_1_bp_5) Ensure consistency and establish bidirectional traceability
+### [SWE_1_BP_5](@) Ensure consistency and establish bidirectional traceability
 
 ```yaml
 Type: BasePractice
@@ -106,7 +106,7 @@ The practice shall produce or update:
 
 - [wp_13_51_consistency_evidence](=.md#wp_13_51_consistency_evidence)
 
-### [SWE_1_BP_6](@.md#swe_1_bp_6) Communicate agreed software requirements and impact on the operating environment
+### [SWE_1_BP_6](@) Communicate agreed software requirements and impact on the operating environment
 
 ```yaml
 Type: BasePractice

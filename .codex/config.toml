@@ -1,0 +1,5 @@
+# Project-local server for trusted checkouts. See .codex/skills/reqmd/references/mcp.md.
+[mcp_servers.reqmd]
+command = "python3"
+args = ["-B", ".codex/skills/reqmd/bridge/server.py", "reqmd"]
+startup_timeout_sec = 20
