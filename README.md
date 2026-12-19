@@ -28,14 +28,4 @@
 
 사람과 AI 에이전트는 같은 Markdown 문서, 작성 기준, 근거를 공유합니다. 사람은 개발 의도와 적용할 근거를 결정하고, 에이전트는 이를 바탕으로 문서 초안을 작성하고 변경 영향을 검토합니다. **LSP와 VS Code 확장은 AI 연결 여부와 관계없이** 탐색, 문법·참조 검사, 색인 갱신을 지원합니다. 자동화는 구조와 관계를 확인하고, 개발자는 그 결과를 근거로 요구사항과 설계의 타당성을 판단합니다.
 
-## 자세히 보기
-
-| 하고 싶은 일 | 관련 문서 |
-| --- | --- |
-| 요구사항 작성과 추적 시작하기 | [ReqMd 빠른 시작](reqmd/quick_start.md) · [제동등 예제](reqmd/example/) · [ASPICE 예제](reqmd/example-aspice/) |
-| 지식을 근거로 문서를 작성하고 변경을 반영하기 | [ProDoc 프로젝트 예제](reqmd/example-project/README.md) · [작성 기준·지식·전파·복구 방법](reqmd/programmable_documentation.md) |
-| 형식과 동작 규칙 확인하기 | [ReqMd 형식 사양](reqmd/markdown_for_requirements.md) · [ReqMd 요구사항](reqmd/reqmd.md) · [LSP 사양](reqmd/reqmd-lsp.md) |
-| VS Code에서 사용하기 | [ReqMd 확장](vscode/README.md) · [ProDoc 확장](vscode/prodoc/README.md) · [ProDoc 진단 예시](vscode/prodoc/DIAGNOSTICS.md) |
-| Codex 에이전트와 개발하기 | [ReqMd 스킬](.codex/skills/reqmd/SKILL.md) · [ProDoc 스킬](.codex/skills/prodoc/SKILL.md) · [ReqMd MCP·CLI](.codex/skills/reqmd/references/mcp.md) |
-
 [MIT License](LICENSE)
